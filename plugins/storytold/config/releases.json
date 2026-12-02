@@ -3,186 +3,186 @@
     "cadcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 75349379,
-          "name": "cadcraft-0.20.1-linux-x86_64.tar.gz",
-          "sha256": "57b6f1b41b4f3c542a82f103202ed1a779440e5ff8d25c08ef66abda1a8cb1b9"
+          "bytes": 91398806,
+          "name": "cadcraft-0.21.0-linux-x86_64.tar.gz",
+          "sha256": "b636a7e7e5a417f3f3425167013b848a9829b961f21372603654a5523524dff4"
         },
         "macos": {
-          "bytes": 62968157,
-          "name": "cadcraft-cli-0.20.1-macos-universal.zip",
-          "sha256": "2754055a4f318d028fb9cc7aac0a98987d21c2b5c20f079ca2feb1469f28fb3b"
+          "bytes": 71861325,
+          "name": "cadcraft-cli-0.21.0-macos-universal.zip",
+          "sha256": "18419d96cc384c04c1939c35e3e73fd1958f195440a36d67004469122ff4b202"
         },
         "windows-x64": {
-          "bytes": 74430553,
-          "name": "cadcraft-0.20.1-windows-x64-portable.zip",
-          "sha256": "76904b4accff32fbc995adc9bb0137ecd982aa403cf79a281e3f10b48ca14778"
+          "bytes": 91111794,
+          "name": "cadcraft-0.21.0-windows-x64-portable.zip",
+          "sha256": "643844ba39f53e830cc950a31be0219b1768fd9ef250964ce0d417115be79ef2"
         }
       },
-      "commit": "7526dc62c14e71b3c8d46e73bbf1fa29ef506af1",
+      "commit": "8c0f7658a3cadea9c9b303bd1cc80b5108328bc6",
       "smoke_tool": "inspect_drawing",
-      "tag": "v0.20.1",
-      "version": "0.20.1"
+      "tag": "v0.21.0",
+      "version": "0.21.0"
     },
     "deckcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 106863031,
-          "name": "deckcraft-0.19.1-linux-x86_64.tar.gz",
-          "sha256": "ec75aaaef10a6dc4813f7ebf0f7fd8f980520c5b3d051ba3d76204c9e5d76fea"
+          "bytes": 111511787,
+          "name": "deckcraft-0.20.0-linux-x86_64.tar.gz",
+          "sha256": "3ba276cb994b598aa20dfc3d32aaa39a025deeac59aeaba2c55c120b07d920c8"
         },
         "macos": {
-          "bytes": 96186280,
-          "name": "deckcraft-cli-0.19.1-macos-universal.zip",
-          "sha256": "1285b14823cd413ee2a666b501f8ba5076ce2ba043938143bc04bf26ec5bf0e8"
+          "bytes": 96301900,
+          "name": "deckcraft-cli-0.20.0-macos-universal.zip",
+          "sha256": "bf4bbf5e44cc6f764c6ef8b6c1aad1479e7ea10871177b0aee752aeeec567dc0"
         },
         "windows-x64": {
-          "bytes": 106499796,
-          "name": "deckcraft-0.19.1-windows-x64-portable.zip",
-          "sha256": "f2b46bf227b389c3e5443080b5c5380d70351706cc5137c1be7014e71152d52d"
+          "bytes": 111137479,
+          "name": "deckcraft-0.20.0-windows-x64-portable.zip",
+          "sha256": "742230a2cc80460cac8346d91454e80bdde6b3d722055a517cf61ab8aa9e14b5"
         }
       },
-      "commit": "4a980c33ddf37eb64157777fcaeab6d19baa5878",
+      "commit": "99f845c691382f9d6e38d224cd19b617ac49096d",
       "smoke_tool": "list_commands",
-      "tag": "v0.19.1",
-      "version": "0.19.1"
+      "tag": "v0.20.0",
+      "version": "0.20.0"
     },
     "designcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 138474586,
-          "name": "designcraft-0.21.1-linux-x86_64.tar.gz",
-          "sha256": "211e74b9f5cee5bfc3cdb46983d0bdb1fdbd09164bfd807f4ff70706935d40ae"
+          "bytes": 138845703,
+          "name": "designcraft-0.22.0-linux-x86_64.tar.gz",
+          "sha256": "cef3956cbbd4df1087bc845200e59e5c478666a40b1829d4b96592e007fd9ba6"
         },
         "macos": {
-          "bytes": 124288184,
-          "name": "designcraft-cli-0.21.1-macos-universal.zip",
-          "sha256": "8148a42e293ba9a83351568ad938410b8868495952679648f7018ad5cd245cf3"
+          "bytes": 124500957,
+          "name": "designcraft-cli-0.22.0-macos-universal.zip",
+          "sha256": "f960151bfabac87b6aa413a7ebe92722127db3c9ce2d02b2b6353627ef0e5680"
         },
         "windows-x64": {
-          "bytes": 139618585,
-          "name": "designcraft-0.21.1-windows-x64-portable.zip",
-          "sha256": "f1eaa551ade4a5494a43fd6b63b5eb3762e89361533752ef2695c9a320bcaf74"
+          "bytes": 140102135,
+          "name": "designcraft-0.22.0-windows-x64-portable.zip",
+          "sha256": "975b67734e1c8f681d31ee070811d30655d7443ece5dafa2598783af818c2b9c"
         }
       },
-      "commit": "7470feae15b824534c842b7888952e63f6493003",
+      "commit": "d1cedf0989c950dabd1204e6e343b40510f42feb",
       "smoke_tool": "inspect_document",
-      "tag": "v0.21.1",
-      "version": "0.21.1"
+      "tag": "v0.22.0",
+      "version": "0.22.0"
     },
     "effectcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 89799368,
-          "name": "effectcraft-0.25.1-linux-x86_64.tar.gz",
-          "sha256": "6f29ff7e0359909fe1dbf6fd3cfd8430a0362349b612c5eb2cfc8fee7b9e2760"
+          "bytes": 101442529,
+          "name": "effectcraft-0.26.0-linux-x86_64.tar.gz",
+          "sha256": "d176035efd5abb0a8b55e387504aa9cf71d00b4fbd562d20f68fadf6fec73757"
         },
         "macos": {
-          "bytes": 85214080,
-          "name": "effectcraft-cli-0.25.1-macos-universal.zip",
-          "sha256": "f498e407a82f6ba08067160025301e64723706efc45c963c495a0f7fed78c8ff"
+          "bytes": 97277056,
+          "name": "effectcraft-cli-0.26.0-macos-universal.zip",
+          "sha256": "07bab56824ada3801cefee396beb901b275196fcbe9da80dc967744dc1703a90"
         },
         "windows-x64": {
-          "bytes": 93964264,
-          "name": "effectcraft-0.25.1-windows-x64-portable.zip",
-          "sha256": "5bd2918c107962d741cabe8501886c73cb9757d1539d239e4293513edce63bae"
+          "bytes": 105762067,
+          "name": "effectcraft-0.26.0-windows-x64-portable.zip",
+          "sha256": "f644a1b66f91051e338f01370fb05932f6115dbfefb197f82d8fa6afa5bea20d"
         }
       },
-      "commit": "f5ce0dc56803a47ea9e483f400ab1c24426caa50",
+      "commit": "c9339144c4ed1c5fc58292273b1c2c81c6116b58",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.25.1",
-      "version": "0.25.1"
+      "tag": "v0.26.0",
+      "version": "0.26.0"
     },
     "figcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 102146855,
-          "name": "figcraft-0.18.1-linux-x86_64.tar.gz",
-          "sha256": "8276d2ac55c6f77f7af3a411a9b00415d3feb0b59607a54523311340e653fc19"
+          "bytes": 117665252,
+          "name": "figcraft-0.19.0-linux-x86_64.tar.gz",
+          "sha256": "fd640e7b3af81a5a8661c808f353ce4f0902d2e05af111f61af9e8d603433b60"
         },
         "macos": {
-          "bytes": 90711341,
-          "name": "figcraft-cli-0.18.1-macos-universal.zip",
-          "sha256": "87efbca334e0925fce328ede159faef2df781b2a167d573888044127bfd4b0de"
+          "bytes": 101751434,
+          "name": "figcraft-cli-0.19.0-macos-universal.zip",
+          "sha256": "435a282994cbcdb35d6dfbf9d52e303fce7b3ab47ed21b8759723704d1a546e7"
         },
         "windows-x64": {
-          "bytes": 102176915,
-          "name": "figcraft-0.18.1-windows-x64-portable.zip",
-          "sha256": "158563f240eea42b939c328569dcf0d1b55545d89cbf035bfd5d354f351b0762"
+          "bytes": 118870178,
+          "name": "figcraft-0.19.0-windows-x64-portable.zip",
+          "sha256": "d7139c1cd72fc07aa48e703a0916ed89ec6df1a276e15ea034fcb45372e32e6c"
         }
       },
-      "commit": "4acc293c2ec941ac1400837ee7e3ab51780399f8",
+      "commit": "929ccc1e7596bedc6f93b7b1496ec045648ecfc7",
       "smoke_tool": "inspect_document",
-      "tag": "v0.18.1",
-      "version": "0.18.1"
+      "tag": "v0.19.0",
+      "version": "0.19.0"
     },
     "filmcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 112162847,
-          "name": "filmcraft-0.20.1-linux-x86_64.tar.gz",
-          "sha256": "3e4fea3cb8d473e68f189a0a8792ba46160fab507adab3ab8920073fd41f24fa"
+          "bytes": 121371233,
+          "name": "filmcraft-0.21.0-linux-x86_64.tar.gz",
+          "sha256": "4023f8c864ee2bf9b66319cd5b6e719e66c5f49b892720ae78bf62253af8d39d"
         },
         "macos": {
-          "bytes": 100056028,
-          "name": "filmcraft-cli-0.20.1-macos-universal.zip",
-          "sha256": "1651d9defb54f853cbd69016428bb9f72a7bf26d56e4755b8e2a79535fd0ac82"
+          "bytes": 103205226,
+          "name": "filmcraft-cli-0.21.0-macos-universal.zip",
+          "sha256": "edabb29c2e2ff310e34fde6507283d2f56bda784231ac487719c2f755bfe0085"
         },
         "windows-x64": {
-          "bytes": 113447048,
-          "name": "filmcraft-0.20.1-windows-x64-portable.zip",
-          "sha256": "bfb00e2089df5f13e6f76aab117a4572a8d005d009c5818989688b140a502710"
+          "bytes": 122916385,
+          "name": "filmcraft-0.21.0-windows-x64-portable.zip",
+          "sha256": "59aa7c7f8e4ad2bb14ce58622b4d22d7ed0142172c5597a6a3f81f6eb20862da"
         }
       },
-      "commit": "cedf0c9bd060eb06a977d532402be2097c9ebe42",
+      "commit": "1d72183dba1a424c16404741982472f98e294253",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.20.1",
-      "version": "0.20.1"
+      "tag": "v0.21.0",
+      "version": "0.21.0"
     },
     "gridcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 53007583,
-          "name": "gridcraft-0.19.1-linux-x86_64.tar.gz",
-          "sha256": "8d97bba2d5bb00fd69ed55064852c1fd914de40d5ecd55ca01c8df81b828946d"
+          "bytes": 63805153,
+          "name": "gridcraft-0.20.0-linux-x86_64.tar.gz",
+          "sha256": "c990bb81168d50382ac5194b09cb93db4cd37a21ccd517c190f5557f57233165"
         },
         "macos": {
-          "bytes": 16006487,
-          "name": "gridcraft-cli-0.19.1-macos-universal.zip",
-          "sha256": "7c2895ebad0bbd92b65c622ba7e22ada56e0498065dfdbd433111ba1e225eb8a"
+          "bytes": 21049868,
+          "name": "gridcraft-cli-0.20.0-macos-universal.zip",
+          "sha256": "bc35bdc767ee4e058688d4c96b70946163bfb2ed5aea009af6d9521d2b14f9cd"
         },
         "windows-x64": {
-          "bytes": 52149109,
-          "name": "gridcraft-0.19.1-windows-x64-portable.zip",
-          "sha256": "0b4bf8535f4904fac654326a360ff6d74ea6f4d184a8257c106388fafe74c9ac"
+          "bytes": 63113797,
+          "name": "gridcraft-0.20.0-windows-x64-portable.zip",
+          "sha256": "947fc02b71b3b9a7ee69fa4e3f3c769427349f2e2da588a2c06bf471021563ca"
         }
       },
-      "commit": "476448d7d9f3a5f8e93fcf7d98b47fd52293fe7f",
+      "commit": "fc9fd456b70041e7beced6d295085b83349c3ea3",
       "smoke_tool": "inspect_workbook",
-      "tag": "v0.19.1",
-      "version": "0.19.1"
+      "tag": "v0.20.0",
+      "version": "0.20.0"
     },
     "lightcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 122565778,
-          "name": "lightcraft-0.21.1-linux-x86_64.tar.gz",
-          "sha256": "b123de16915809a79e64ba4ee3aee9e1cded6ef23b737c06f81cdc7e2f286d62"
+          "bytes": 132750801,
+          "name": "lightcraft-0.22.0-linux-x86_64.tar.gz",
+          "sha256": "103b3178047be768d29f88616308604a3474c305575bd42f922103939f15246c"
         },
         "macos": {
-          "bytes": 121480540,
-          "name": "lightcraft-cli-0.21.1-macos-universal.zip",
-          "sha256": "58086b9d224d02b5ec9ed08e76da04ba1dc5d51d3c285cdea417358fa7ea06e2"
+          "bytes": 131905735,
+          "name": "lightcraft-cli-0.22.0-macos-universal.zip",
+          "sha256": "ebe8f7f8f8e552d95cb46a5c698c4841e6028430882b5c30f2efed01ea4d6fb0"
         },
         "windows-x64": {
-          "bytes": 122883614,
-          "name": "lightcraft-0.21.1-windows-x64-portable.zip",
-          "sha256": "c2f195a4611bd7a314675c090b71e46e14001a232ba825edd5b6ea0ea7f616da"
+          "bytes": 134076804,
+          "name": "lightcraft-0.22.0-windows-x64-portable.zip",
+          "sha256": "7be5bb8028fc79345483e0312a9c9114e62a211e505d4b59bf09474a61032f19"
         }
       },
-      "commit": "361e3bc0c838ffe5e5cea515b1fe5b71951989c6",
+      "commit": "84fad67b66816941bd8b35adf86f60ec5155413c",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.21.1",
-      "version": "0.21.1"
+      "tag": "v0.22.0",
+      "version": "0.22.0"
     },
     "materialcraft": {
       "assets": {
@@ -210,25 +210,25 @@
     "pdfcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 50684127,
-          "name": "pdfcraft-cli-0.22.0-linux-x86_64.tar.gz",
-          "sha256": "c9420654f839b9fb7a84923bf0fcf2fb13d2aa847dba39c305d9138c6961fcfb"
+          "bytes": 51423137,
+          "name": "pdfcraft-cli-0.23.1-linux-x86_64.tar.gz",
+          "sha256": "3e64fea393c1cc9023ac330a723ee5b2a8a416544b362326b47fb17bd3ed4ba6"
         },
         "macos": {
-          "bytes": 101977216,
-          "name": "pdfcraft-cli-0.22.0-macos-universal.zip",
-          "sha256": "d9b8a88070895e6d5ccf3cc53d1de353622b60bd8af993e1c3959b4be1caf0da"
+          "bytes": 103528926,
+          "name": "pdfcraft-cli-0.23.1-macos-universal.zip",
+          "sha256": "f1901ffece315319002e7e90bfb3ceba514e6169b015d517f50a3dbb64806f3f"
         },
         "windows-x64": {
-          "bytes": 133565158,
-          "name": "pdfcraft-0.22.0-windows-x64-portable.zip",
-          "sha256": "193394d15b923510e917912c0142b38119a8d4369b30693d97ef086444e9e314"
+          "bytes": 165646561,
+          "name": "pdfcraft-0.23.1-windows-x64-portable.zip",
+          "sha256": "a812c4e8726d915a1cbc333533d294036281160137b6bdb63fefbbee9ce5c080"
         }
       },
-      "commit": "ac140f809d554981a5276d748e6193fcf4d4bdfa",
+      "commit": "b4ac369611fa8433b657615135f913b1e7952cbd",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.22.0",
-      "version": "0.22.0"
+      "tag": "v0.23.1",
+      "version": "0.23.1"
     },
     "photocraft": {
       "assets": {
@@ -256,25 +256,25 @@
     "soundcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 21894484,
-          "name": "soundcraft-0.20.1-linux-x86_64.tar.gz",
-          "sha256": "caefcf85c4f1138717d592d31ce5be07f2fca616ec36d63fac6760cdefbe28a9"
+          "bytes": 29552527,
+          "name": "soundcraft-0.21.0-linux-x86_64.tar.gz",
+          "sha256": "865c004305f8704fc5568b94a28db6f6ce5c2809a0a3ce34a02f62c07fdacf98"
         },
         "macos": {
-          "bytes": 9011758,
-          "name": "soundcraft-cli-0.20.1-macos-universal.zip",
-          "sha256": "866fcbfe32179e6652159385b4f676ba756e1cadb88fac3e9173e9643f763b51"
+          "bytes": 9862432,
+          "name": "soundcraft-cli-0.21.0-macos-universal.zip",
+          "sha256": "8f765ae92917254b5231d75e89acf903f7258f23d1604305385fbe93efcdb6a7"
         },
         "windows-x64": {
-          "bytes": 19876437,
-          "name": "soundcraft-0.20.1-windows-x64-portable.zip",
-          "sha256": "9769223e26f727866b249fc5176caa8b3791a98c7d89e901b78f5f48aff03b82"
+          "bytes": 27507634,
+          "name": "soundcraft-0.21.0-windows-x64-portable.zip",
+          "sha256": "52d35b6977e48404110b3a70f5b817191543d51906da609e12940d0abd89ae90"
         }
       },
-      "commit": "a52bbdccbe15342f44e0de1906bf71a621e7a68f",
+      "commit": "8e700934fd37f74377b21d8625329ac517012e54",
       "smoke_tool": "inspect_session",
-      "tag": "v0.20.1",
-      "version": "0.20.1"
+      "tag": "v0.21.0",
+      "version": "0.21.0"
     },
     "texturecraft": {
       "assets": {
@@ -302,25 +302,25 @@
     "vectorcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 157661878,
-          "name": "vectorcraft-0.24.1-linux-x86_64.tar.gz",
-          "sha256": "a090514252fde145495ac6fc65d6ff1311d698998e57ba434d5d0896c3d1fbfa"
+          "bytes": 228159264,
+          "name": "vectorcraft-0.25.1-linux-x86_64.tar.gz",
+          "sha256": "cb648713829a93ba2052110603d9e96f1f61041c39e21c555e3c18b60efe2df4"
         },
         "macos": {
-          "bytes": 133990423,
-          "name": "vectorcraft-cli-0.24.1-macos-universal.zip",
-          "sha256": "7f0c8261e5c831d9681e48272f9ba73bf8702dbf6ceb84f98177c7c007faddf2"
+          "bytes": 157620506,
+          "name": "vectorcraft-cli-0.25.1-macos-universal.zip",
+          "sha256": "64afc7dc95b101957ca21b1447ddc6bf73aa09d00260ac2099dcd818d82ccb0c"
         },
         "windows-x64": {
-          "bytes": 162939900,
-          "name": "vectorcraft-0.24.1-windows-x64-portable.zip",
-          "sha256": "589d1c9c7090a05a033462af04042ee0a9dd3a188d7440a9f965799d2d66161d"
+          "bytes": 240486244,
+          "name": "vectorcraft-0.25.1-windows-x64-portable.zip",
+          "sha256": "2b9249c9deec9a300b626adb2a9aede38d83da51439c92c0f3da28e6c1cacd52"
         }
       },
-      "commit": "f4922aa7ac99a4f6d56fc68a83a44945207ec610",
+      "commit": "89be1ce0f3f7a5c8bda5c024457295dd5c496261",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.24.1",
-      "version": "0.24.1"
+      "tag": "v0.25.1",
+      "version": "0.25.1"
     },
     "wordcraft": {
       "assets": {
@@ -347,7 +347,7 @@
     }
   },
   "basis": "Latest GitHub releases of storytold/<app> on the review date; archive hashes copied from each release's SHA256SUMS.txt; smoke tools verified in the tag's MCP source. Reviewed pins, not binary execution evidence. Sigstore bundles for the extracted CLIs live in config/signatures.json.",
-  "reviewed": "2026-11-27",
+  "reviewed": "2026-12-02",
   "schema_version": 2,
   "signers": {
     "apple_team_id": "DJ6XS33FX8",

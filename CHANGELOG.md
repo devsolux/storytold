@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 1.6.7 — 2026-12-02
 
+Automated release by the Craft release refresh (run 46775383789): 11 pins
+moved on 2026-12-02. Each moved app needs its card and smoke tool rechecked at
+the new tag.
+
+- Pins moved: CADCraft 0.20.1 → 0.21.0, DeckCraft 0.19.1 → 0.20.0, DesignCraft
+  0.21.1 → 0.22.0, EffectCraft 0.25.1 → 0.26.0, FigCraft 0.18.1 → 0.19.0,
+  FilmCraft 0.20.1 → 0.21.0, GridCraft 0.19.1 → 0.20.0, LightCraft 0.21.1 →
+  0.22.0, PdfCraft 0.22.0 → 0.23.1, SoundCraft 0.20.1 → 0.21.0, VectorCraft
+  0.24.1 → 0.25.1.
 - Cards: DeckCraft, DesignCraft, EffectCraft, PdfCraft and WordCraft rechecked
   at the pins 1.6.6 moved, with the findings in the source ledger. No launch or
   smoke tool changed and no tool was removed; PdfCraft gained eight tools.
