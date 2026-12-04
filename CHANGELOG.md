@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.8 — 2026-12-04
+
+Automated release by the Craft release refresh (run 47349628406): 3 pins moved
+on 2026-12-04. Each moved app needs its card and smoke tool rechecked at the
+new tag.
+
+- Pins moved: PdfCraft 0.23.1 → 0.23.2, VectorCraft 0.25.1 → 0.25.2, WordCraft
+  0.19.1 → 0.20.0.
+
 ## 1.6.7 — 2026-12-02
 
 Automated release by the Craft release refresh (run 46775383789): 11 pins

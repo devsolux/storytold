@@ -210,25 +210,25 @@
     "pdfcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 51423137,
-          "name": "pdfcraft-cli-0.23.1-linux-x86_64.tar.gz",
-          "sha256": "3e64fea393c1cc9023ac330a723ee5b2a8a416544b362326b47fb17bd3ed4ba6"
+          "bytes": 51436314,
+          "name": "pdfcraft-cli-0.23.2-linux-x86_64.tar.gz",
+          "sha256": "39a39bffa0509b3579639c6588024a7bc3b5e749d7701a41ec41ddcc95b7e4d1"
         },
         "macos": {
-          "bytes": 103528926,
-          "name": "pdfcraft-cli-0.23.1-macos-universal.zip",
-          "sha256": "f1901ffece315319002e7e90bfb3ceba514e6169b015d517f50a3dbb64806f3f"
+          "bytes": 103536584,
+          "name": "pdfcraft-cli-0.23.2-macos-universal.zip",
+          "sha256": "f071830bfe1db6511787296131abba08a6ba450a1871da2c10fe7b6377141bf4"
         },
         "windows-x64": {
-          "bytes": 165646561,
-          "name": "pdfcraft-0.23.1-windows-x64-portable.zip",
-          "sha256": "a812c4e8726d915a1cbc333533d294036281160137b6bdb63fefbbee9ce5c080"
+          "bytes": 165738879,
+          "name": "pdfcraft-0.23.2-windows-x64-portable.zip",
+          "sha256": "8ff837be2c27953da6e22eea943915e491352eb0c7e70440850d88712ab17f4d"
         }
       },
-      "commit": "b4ac369611fa8433b657615135f913b1e7952cbd",
+      "commit": "1955e5635f37405e001a086eb00f06762d3296a7",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.23.1",
-      "version": "0.23.1"
+      "tag": "v0.23.2",
+      "version": "0.23.2"
     },
     "photocraft": {
       "assets": {
@@ -302,52 +302,52 @@
     "vectorcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 228159264,
-          "name": "vectorcraft-0.25.1-linux-x86_64.tar.gz",
-          "sha256": "cb648713829a93ba2052110603d9e96f1f61041c39e21c555e3c18b60efe2df4"
+          "bytes": 228289563,
+          "name": "vectorcraft-0.25.2-linux-x86_64.tar.gz",
+          "sha256": "41d607979bdbe012f8cd601ea23762123026a4db0ed4471aaee82d1146331037"
         },
         "macos": {
-          "bytes": 157620506,
-          "name": "vectorcraft-cli-0.25.1-macos-universal.zip",
-          "sha256": "64afc7dc95b101957ca21b1447ddc6bf73aa09d00260ac2099dcd818d82ccb0c"
+          "bytes": 157830782,
+          "name": "vectorcraft-cli-0.25.2-macos-universal.zip",
+          "sha256": "8961ff1b74fe508cd115a860e48d1697167eeb8e3b8e66e477c37d09837a5607"
         },
         "windows-x64": {
-          "bytes": 240486244,
-          "name": "vectorcraft-0.25.1-windows-x64-portable.zip",
-          "sha256": "2b9249c9deec9a300b626adb2a9aede38d83da51439c92c0f3da28e6c1cacd52"
+          "bytes": 240676409,
+          "name": "vectorcraft-0.25.2-windows-x64-portable.zip",
+          "sha256": "f54a1d01ec29655173078e9632f239d7349ba5a1965531bb2ed06c0e414486fe"
         }
       },
-      "commit": "89be1ce0f3f7a5c8bda5c024457295dd5c496261",
+      "commit": "b8e28a9f71e78638233896dab6fd709b423c83e5",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.25.1",
-      "version": "0.25.1"
+      "tag": "v0.25.2",
+      "version": "0.25.2"
     },
     "wordcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 130256682,
-          "name": "wordcraft-0.19.1-linux-x86_64.tar.gz",
-          "sha256": "ec8d8cc2b9204ac03d1380cec910defdf2e8850d93e9b87d6184eafef61968b4"
+          "bytes": 167021719,
+          "name": "wordcraft-0.20.0-linux-x86_64.tar.gz",
+          "sha256": "f6087e7b4ae3b1ecd4ef9fe9e32db107ca23717cece1a11b7b6140d41ea716af"
         },
         "macos": {
-          "bytes": 114810446,
-          "name": "wordcraft-cli-0.19.1-macos-universal.zip",
-          "sha256": "f008db7e1dd3f81a4f9ba65d34358ed4da8e30ebf9191258bef3f7be2cc32c53"
+          "bytes": 117603683,
+          "name": "wordcraft-cli-0.20.0-macos-universal.zip",
+          "sha256": "166998b57f4234caec1a28c4562b298f0787634ee7e1d1e14fa0495ee92f3d40"
         },
         "windows-x64": {
-          "bytes": 129929601,
-          "name": "wordcraft-0.19.1-windows-x64-portable.zip",
-          "sha256": "15156fb90ad8d1fee5ba154ff87a76e9c85ebe0d013ffadb6e5ff776ec1ae8f2"
+          "bytes": 167125092,
+          "name": "wordcraft-0.20.0-windows-x64-portable.zip",
+          "sha256": "f319789d414d41b015a9ee36ef2b04f68073859fd02684cdb19c52a3c5c0af1f"
         }
       },
-      "commit": "5d658dc033f3139926839bffd6ae0eef558c210c",
+      "commit": "72798d3db1b1e61681e1c5e78007fce4a1ccaf11",
       "smoke_tool": "inspect_document",
-      "tag": "v0.19.1",
-      "version": "0.19.1"
+      "tag": "v0.20.0",
+      "version": "0.20.0"
     }
   },
   "basis": "Latest GitHub releases of storytold/<app> on the review date; archive hashes copied from each release's SHA256SUMS.txt; smoke tools verified in the tag's MCP source. Reviewed pins, not binary execution evidence. Sigstore bundles for the extracted CLIs live in config/signatures.json.",
-  "reviewed": "2026-12-02",
+  "reviewed": "2026-12-04",
   "schema_version": 2,
   "signers": {
     "apple_team_id": "DJ6XS33FX8",
