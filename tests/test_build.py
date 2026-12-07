@@ -213,8 +213,14 @@ class BuildTests(WorkspaceCase):
         # Release and the push gate are offline; only explicit github-* targets publish.
         r=subprocess.run(['make','-n','release','publish-check','PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
         self.assertEqual(r.returncode,0,r.stderr)
-        for word in ('git push','git commit','gh repo','plugin install','plugin add'):
+        for word in ('git push','git commit','gh repo','gh release','plugin install','plugin add'):
             self.assertNotIn(word,r.stdout)
+        # A manual release publishes only the pushed main commit, and only once CI passed on it.
+        r=subprocess.run(['make','-n','github-release','PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
+        self.assertEqual(r.returncode,0,r.stderr)
+        for word in ('scripts/check.py','git rev-parse origin/main','git ls-remote --exit-code --tags','--commit "$SHA"','--target "$SHA"'):
+            self.assertIn(word,r.stdout)
+        self.assertLess(r.stdout.index('"completed success"'),r.stdout.index('gh release create "v$VERSION"'))
 
     def test_new_test_must_not_silently_escape_discovery(self):
         (self.repo/'tests/test_unlisted.py').write_text('def test_regression(): pass\n')

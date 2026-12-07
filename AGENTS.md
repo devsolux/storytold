@@ -59,7 +59,9 @@ A release bumps packaging/project.json and updates CHANGELOG.md,
 docs/verification.md and docs/source-ledger.md together, then passes make
 release, make test-sdk and, with the Claude CLI installed, make host-validate.
 Pushing main, the lightweight `v<version>` tag and the GitHub release happen
-only when the operator asks, never as a side effect of a commit. The one
+only when the operator asks, never as a side effect of a commit. The tag and
+release go through `make github-release`, which publishes only the pushed main
+commit whose CI run has passed. The one
 automated release is the workflow's own: a scheduled run that moves a pin bumps the
 patch version with scripts/bump_release.py in its pull request, and its merge
 job tags the squash commit `v<version>` and publishes that release from the

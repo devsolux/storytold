@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Releases: `make github-release` tags the pushed main commit `v<version>` and
+  publishes its changelog section, the same way the release workflow does, and
+  only once that commit's CI run on main has passed. v1.6.10 was tagged while
+  that run was still going; it was then cancelled by the next push, and the
+  tag's own run failed in a Windows-only test of the install path's form, which
+  `8ba8cd4` fixed on main.
 - Antigravity CLI: the generated plugin adds `.antigravity-plugin/plugin.json`,
   Antigravity's documented manifest for a multi-tool plugin. It carries the shared
   identity plus Antigravity's schema URL, the Storytold display name and logo, and

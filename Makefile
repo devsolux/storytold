@@ -134,7 +134,7 @@ GIT_REMOTE_SSH ?= git@github.com:$(GITHUB_FULL).git
 
 .PHONY: git-check github-check github-auth git-init git-main github-initial-commit \
 	github-repo-create github-metadata github-remote-ssh github-verify github-pull github-push github-bootstrap \
-	github-allow-action github-run-workflow
+	github-allow-action github-run-workflow github-release
 
 git-check:
 	@command -v git >/dev/null 2>&1 || { echo "error: git is required"; exit 1; }
@@ -309,3 +309,25 @@ github-allow-action: github-check ## Repo setting: let the release workflow open
 
 github-run-workflow: github-check ## Trigger the release refresh now, outside its every-third-day schedule (refresh, sign, three-OS verify, PR, auto-merge if enabled)
 	gh workflow run releases.yml --repo $(GITHUB_FULL)
+
+# A release names one commit that CI has already passed: tagging before the run on main finished
+# left v1.6.10 on a commit whose Windows tests failed. Same tag, title and notes as the release workflow.
+github-release: github-check publish-check ## Publishes: tag the pushed main commit v<version> and create its GitHub release, only after CI passed on it
+	@BRANCH=$$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true); \
+	if [ "$$BRANCH" != "main" ]; then echo "error: github-release expects branch main (current: $${BRANCH:-detached})"; exit 1; fi; \
+	if [ -n "$$(git status --porcelain)" ]; then echo "error: the working tree has changes; release only a pushed commit"; exit 1; fi; \
+	git fetch --quiet origin main; \
+	SHA=$$(git rev-parse HEAD); \
+	if [ "$$SHA" != "$$(git rev-parse origin/main)" ]; then echo "error: HEAD is not origin/main; push main first"; exit 1; fi; \
+	VERSION=$$("$(PYTHON)" -c "import json; print(json.load(open('packaging/project.json', encoding='utf-8'))['version'])"); \
+	if git ls-remote --exit-code --tags origin "refs/tags/v$$VERSION" >/dev/null 2>&1; then \
+		echo "error: tag v$$VERSION already exists; a new release needs a new version in packaging/project.json"; exit 1; \
+	fi; \
+	NOTES=$$(awk -v v="$$VERSION" '/^## /{p=($$2==v)} p' CHANGELOG.md); \
+	if ! printf '%s\n' "$$NOTES" | grep -q "^## $$VERSION "; then echo "error: CHANGELOG.md has no $$VERSION section"; exit 1; fi; \
+	CI=$$(gh run list --repo $(GITHUB_FULL) --workflow ci.yml --branch main --event push --commit "$$SHA" \
+		--json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"'); \
+	if [ "$$CI" != "completed success" ]; then \
+		echo "error: CI on main at $$SHA is '$${CI:-not started}', not 'completed success'; release after it passes"; exit 1; \
+	fi; \
+	printf '%s\n' "$$NOTES" | gh release create "v$$VERSION" --repo $(GITHUB_FULL) --target "$$SHA" --title "v$$VERSION" --notes-file - --latest
