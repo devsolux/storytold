@@ -33,12 +33,14 @@ A version change belongs in packaging/project.json. Update the changelog,
 verification report and source ledger; keep original source documents unchanged.
 Then run make release, make test-sdk and, with the Claude CLI installed, make host-validate.
 Push main, wait until the CI run for that push has passed, then run make
-github-release: it tags that commit v<version> and publishes its changelog section,
-and refuses a dirty or unpushed tree, an existing tag, a missing section or a CI
+github-release: it tags that commit v<version> and publishes its changelog section
+with the plugin ZIP, source ZIP and DeepSeek Harness tarball built at that commit
+(each with its .sha256), and refuses a dirty or unpushed tree, an existing tag, a missing section or a CI
 run that has not passed.
 The release workflow is the exception: when it moves a pin, scripts/bump_release.py
 bumps the patch version and writes that release's changelog section in its pull
-request, and the merge job publishes the GitHub release; the moved cards still
+request, and after the merge its release job publishes the GitHub release with
+the same three files; the moved cards still
 need their recheck afterwards.
 
 Builds and tests never commit, push or install. Publishing is explicit: the

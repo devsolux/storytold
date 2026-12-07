@@ -213,7 +213,16 @@ filesystem skill provider. It holds no code, install scripts or dependencies. It
 needs DSH 0.2.2-rc.5 or a later 0.2.x release (`engines.dsh` is
 `>=0.2.2-rc.5 <0.3.0-0`); DSH refuses it on any other version.
 
-Build the self-contained bundle from a clone with Python 3.11 or later:
+Every [release](https://github.com/devsolux/storytold/releases/latest) since 1.6.11 carries the self-contained bundle,
+`storytold-<version>-dsh.tgz`, and its checksum file. Download both into one
+folder and check the tarball there:
+
+```bash
+shasum -a 256 -c storytold-<version>-dsh.tgz.sha256
+```
+
+`sha256sum -c` does the same on Linux. Or build the same bytes from a clone with
+Python 3.11 or later; the last command prints the tarball's absolute path:
 
 ```bash
 git clone https://github.com/devsolux/storytold.git
@@ -221,8 +230,8 @@ cd storytold
 python3 scripts/build.py dsh
 ```
 
-The command prints the absolute path of `dist/storytold-<version>-dsh.tgz`. In
-Desktop, open **Plugins**, choose **Add plugin**, enter that path and install.
+In Desktop, open **Plugins**, choose **Add plugin**, enter the tarball's absolute
+path and install.
 **Installed** then lists `storytold`, whose page shows one row,
 `storytold-skills`; start a new session and check that the skill catalog lists
 `craft`. To install without building, enter the absolute path of the clone's
@@ -232,8 +241,8 @@ place.
 Desktop's bundled `dsh` command manages the same profile: launch Desktop once,
 quit it fully, run
 `dsh plugin --profile desktop add /absolute/path/to/storytold-<version>-dsh.tgz`
-and reopen Desktop. To update, build the tarball from an updated clone, remove
-the bundle and add the new tarball. To remove it, uninstall `storytold` on the
+and reopen Desktop. To update, download or build the newer tarball, remove the
+bundle and add the new tarball. To remove it, uninstall `storytold` on the
 **Plugins** page, or run `dsh plugin --profile desktop remove storytold` with
 Desktop closed.
 
@@ -375,7 +384,8 @@ runs the checks and the real `setup` on Linux, Windows and macOS runners, and
 opens one pull request on `bot/releases` for review (set the repository
 variable `STORYTOLD_AUTO_MERGE=true` to merge green runs automatically). A run that moves a pin also bumps Storytold's patch
 version and writes that release's changelog section; merging publishes the
-GitHub release `v<version>`. Users receive the new pins with the next plugin
+GitHub release `v<version>` with the plugin ZIP, source ZIP and DeepSeek Harness
+tarball built from the merged commit. Users receive the new pins with the next plugin
 update.
 
 ## Updating and removing

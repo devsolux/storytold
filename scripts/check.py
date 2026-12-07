@@ -182,6 +182,20 @@ def check() -> dict:
     require(0 <= verify_section.index('scripts/check_bundles.py') < verify_section.index('storytold.py setup'),
             'release verification must assert complete Sigstore bundles before running setup')
     checks.append('release-verification-strict-provenance-after-bundle-check')
+    # A job holding the write token runs no repository code: the release files are built read-only from the
+    # merged commit, and the one step that creates the release checks and attaches them.
+    jobs = dict(re.findall(r'^  ([a-z-]+):\n((?:(?:    .*)?\n)*)', refresh.split('\njobs:\n', 1)[1], re.M))
+    require({'refresh', 'publish', 'verify', 'merge', 'assets', 'release'} <= set(jobs), 'release workflow jobs missing')
+    for name, body in sorted(jobs.items()):
+        if 'contents: write' in body:
+            require(not re.search(r'\bpython\b|scripts/', body),
+                    f'release workflow job {name} holds the write token and must run no repository code')
+    require('contents: read' in jobs['assets'] and 'contents: write' not in jobs['assets']
+            and all(f'scripts/build.py {kind}' in jobs['assets'] for kind in ('plugin', 'source', 'dsh')),
+            'release files are built read-only from the merged commit')
+    require('actions/checkout' not in jobs['release'] and 'sha256sum -c' in jobs['release'] and '--latest "$@"' in jobs['release'],
+            'the release job checks the built files and publishes them with the release')
+    checks.append('release-files-built-read-only-and-attached')
     for filename, expected in ORIGINAL_HASHES.items():
         require(digest(files['docs/sources/' + filename]) == expected, 'supplied source modified: ' + filename)
         checks.append('source-sha256:' + filename)

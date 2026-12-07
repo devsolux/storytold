@@ -225,7 +225,17 @@ enthält keinen Code, keine Installationsskripte und keine Abhängigkeiten. Es
 setzt DSH 0.2.2-rc.5 oder ein späteres 0.2.x-Release voraus (`engines.dsh` ist
 `>=0.2.2-rc.5 <0.3.0-0`); jede andere Version lehnt DSH ab.
 
-Bauen Sie das eigenständige Bundle aus einem Clone mit Python 3.11 oder neuer:
+Jedes [Release](https://github.com/devsolux/storytold/releases/latest) seit 1.6.11 enthält das eigenständige Bundle,
+`storytold-<version>-dsh.tgz`, samt Prüfsummendatei. Laden Sie beide in einen
+Ordner und prüfen Sie das Tarball dort:
+
+```bash
+shasum -a 256 -c storytold-<version>-dsh.tgz.sha256
+```
+
+Unter Linux leistet `sha256sum -c` dasselbe. Oder bauen Sie dieselben Bytes aus
+einem Clone mit Python 3.11 oder neuer; der letzte Befehl gibt den absoluten
+Pfad des Tarballs aus:
 
 ```bash
 git clone https://github.com/devsolux/storytold.git
@@ -233,9 +243,8 @@ cd storytold
 python3 scripts/build.py dsh
 ```
 
-Der Befehl gibt den absoluten Pfad von `dist/storytold-<version>-dsh.tgz` aus.
-Öffnen Sie in Desktop **Plugins**, wählen Sie **Add plugin**, geben Sie diesen
-Pfad ein und installieren Sie. **Installed** führt danach `storytold`, dessen
+Öffnen Sie in Desktop **Plugins**, wählen Sie **Add plugin**, geben Sie den
+absoluten Pfad des Tarballs ein und installieren Sie. **Installed** führt danach `storytold`, dessen
 Seite eine Zeile zeigt, `storytold-skills`; starten Sie eine neue Sitzung und
 prüfen Sie, dass der Skill-Katalog `craft` enthält. Ohne Build geben Sie
 stattdessen den absoluten Pfad des Verzeichnisses `plugins/storytold` im Clone
@@ -244,9 +253,8 @@ ein; DSH verlinkt dann den Clone, der daher an seinem Ort bleiben muss.
 Der mitgelieferte `dsh`-Befehl von Desktop verwaltet dasselbe Profil: Desktop
 einmal starten, vollständig beenden,
 `dsh plugin --profile desktop add /absoluter/pfad/zu/storytold-<version>-dsh.tgz`
-ausführen und Desktop wieder öffnen. Zum Aktualisieren das Tarball aus einem
-aktualisierten Clone bauen, das Bundle entfernen und das neue Tarball
-hinzufügen. Zum Entfernen `storytold` auf der Seite **Plugins** deinstallieren
+ausführen und Desktop wieder öffnen. Zum Aktualisieren das neuere Tarball laden oder
+bauen, das Bundle entfernen und das neue Tarball hinzufügen. Zum Entfernen `storytold` auf der Seite **Plugins** deinstallieren
 oder bei geschlossenem Desktop `dsh plugin --profile desktop remove storytold`
 ausführen.
 
@@ -396,7 +404,8 @@ einen Pull Request auf `bot/releases` (setze die Repository-Variable
 `STORYTOLD_AUTO_MERGE=true`, um grüne Läufe automatisch zu mergen). Ein Lauf,
 der einen Pin bewegt, erhöht außerdem die Patch-Version von Storytold und
 schreibt den Changelog-Abschnitt dieses Releases; das Mergen veröffentlicht das
-GitHub-Release `v<version>`. Nutzer erhalten die neuen Pins mit dem nächsten
+GitHub-Release `v<version>` mit Plugin-ZIP, Quell-ZIP und DeepSeek-Harness-Tarball,
+gebaut aus dem gemergten Commit. Nutzer erhalten die neuen Pins mit dem nächsten
 Plugin-Update.
 
 ## Aktualisieren und entfernen

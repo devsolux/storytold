@@ -79,20 +79,31 @@ class BumpTests(unittest.TestCase):
         self.assertEqual(self.log.read_text(encoding='utf-8'),'# Changelog\n\n'+PREVIOUS)
 
 class WorkflowTests(unittest.TestCase):
-    """The refresh job bumps before it builds and checks; only the merge job, with gh alone, publishes the release."""
-    def test_refresh_bumps_before_build_and_merge_publishes_after_the_merge(self):
+    """The refresh job bumps before it builds and checks; after the merge, a read-only job builds the release
+    files and only the release job, with gh alone, publishes the release with them."""
+    def test_refresh_bumps_before_build_and_release_publishes_after_the_merge(self):
         text=(ROOT/'.github/workflows/releases.yml').read_text(encoding='utf-8')
         refresh=text[text.index('\n  refresh:'):text.index('\n  publish:')];publish=text[text.index('\n  publish:'):text.index('\n  verify:')]
-        merge=text[text.index('\n  merge:'):]
+        merge=text[text.index('\n  merge:'):text.index('\n  assets:')]
+        assets=text[text.index('\n  assets:'):text.index('\n  release:')];release=text[text.index('\n  release:'):]
         self.assertLess(refresh.index('scripts/refresh_releases.py'),refresh.index('scripts/bump_release.py'))
         self.assertLess(refresh.index('scripts/bump_release.py'),refresh.index('scripts/build.py build'))
         self.assertLess(refresh.index('scripts/build.py build'),refresh.index('scripts/check.py'))
         for name in ('packaging/project.json','CHANGELOG.md'):
             self.assertIn(name,refresh);self.assertIn(name,publish)
-        self.assertEqual(text.count('gh release create'),1);self.assertIn('gh release create',merge)
-        self.assertNotIn('python',merge);self.assertNotIn('actions/checkout',merge)
-        self.assertLess(merge.index('--match-head-commit'),merge.index('gh release create'))
-        self.assertIn("needs.refresh.outputs.version != ''",merge);self.assertIn('--target "$MERGED_SHA"',merge)
+        for job in (merge,release):
+            self.assertNotIn('python',job);self.assertNotIn('actions/checkout',job)
+        self.assertIn('--match-head-commit',merge);self.assertIn('sha: ${{ steps.merge.outputs.sha }}',merge)
+        # The files come from the merged commit, built without the write token.
+        self.assertIn('needs: [refresh, merge]',assets);self.assertIn('contents: read',assets);self.assertNotIn('contents: write',assets)
+        self.assertIn('ref: ${{ needs.merge.outputs.sha }}',assets)
+        for kind in ('plugin','source','dsh'):
+            self.assertIn('python scripts/build.py '+kind,assets)
+        self.assertEqual(text.count('gh release create'),1);self.assertIn('gh release create',release)
+        self.assertIn('needs: [refresh, merge, assets]',release)
+        self.assertLess(release.index('sha256sum -c'),release.index('gh release create'))
+        self.assertIn("needs.refresh.outputs.version != ''",release);self.assertIn('MERGED_SHA: ${{ needs.merge.outputs.sha }}',release)
+        self.assertIn('--target "$MERGED_SHA"',release);self.assertIn('--latest "$@"',release)
     def test_the_bot_pull_request_rides_out_a_transient_api_error(self):
         text=(ROOT/'.github/workflows/releases.yml').read_text(encoding='utf-8')
         publish=text[text.index('\n  publish:'):text.index('\n  verify:')];merge=text[text.index('\n  merge:'):]

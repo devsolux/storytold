@@ -63,7 +63,10 @@ below project and user skills. Its one `!!js` value resolves the package's own
 directory from the profile, so the row works where the package manager links or
 copies it. It adds no MCP server, hook, tool or setting, and toggles no other row.
 `scripts/build.py dsh` packs the committed runtime as one deterministic npm
-tarball for Desktop's **Add plugin** field. Workspace `.dsh/skills` or
+tarball for Desktop's **Add plugin** field; every release carries it, with the
+plugin and source ZIPs and their checksums. The release workflow builds them in
+a read-only job from the merged commit, and the job holding the write token only
+checks their checksums and attaches them as it creates the release. Workspace `.dsh/skills` or
 `.agents/skills` links were not added: a symlinked Skill would lose the
 plugin-root `storytold.py`, `config/` and `docs/` its instructions name.
 

@@ -10,7 +10,8 @@ name: Craft release refresh
 # exactly that commit. Nothing reaches main without that pull request; set the
 # repository variable STORYTOLD_AUTO_MERGE=true to let a fully green run merge it
 # and, when a pin moved, tag the merged commit v<version> and publish that GitHub
-# release from the changelog section the pull request added.
+# release from the changelog section the pull request added, with the plugin ZIP,
+# source ZIP and DeepSeek Harness tarball built from that commit attached.
 on:
   schedule:
     # Every third day of the month (1, 4, ..., 28, 31) at 05:23 UTC: never more than three days
@@ -211,10 +212,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Holds the write token and runs only gh: no checkout, no repository code. It merges the verified
-    # commit and, when that commit opened a release, tags it and publishes the release from its changelog.
+    # commit; when that commit opened a release, the assets and release jobs below publish it.
     permissions:
       contents: write
       pull-requests: write
+    outputs:
+      sha: ${{ steps.merge.outputs.sha }}
     steps:
       - name: Merge the reviewed-by-CI pull request
         id: merge
@@ -241,12 +244,55 @@ jobs:
           gh pr merge "$open_pr" --repo "$GITHUB_REPOSITORY" --squash --delete-branch --match-head-commit "$VERIFIED_SHA"
           # The squash commit on main; the release below tags exactly this commit.
           echo "sha=$(gh pr view "$open_pr" --repo "$GITHUB_REPOSITORY" --json mergeCommit --jq .mergeCommit.oid)" >> "$GITHUB_OUTPUT"
-      - name: Publish the next GitHub release from the merged changelog section
-        if: needs.refresh.outputs.version != ''
+  assets:
+    needs: [refresh, merge]
+    if: needs.refresh.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Builds the release files from the merged commit with a read-only token; the release job attaches them.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.merge.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Build the plugin ZIP, source ZIP and DeepSeek Harness tarball, each with its checksum
+        run: |
+          python scripts/build.py plugin
+          python scripts/build.py source
+          python scripts/build.py dsh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: |
+            dist/*.zip
+            dist/*.tgz
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 7
+  release:
+    needs: [refresh, merge, assets]
+    if: needs.refresh.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Holds the write token and runs only gh and sha256sum: no checkout, no repository code. The release
+    # appears with its files in one step, so it is never public without them.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: assets
+      - name: Publish the next GitHub release from the merged changelog section, with the built files
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.refresh.outputs.version }}
-          MERGED_SHA: ${{ steps.merge.outputs.sha }}
+          MERGED_SHA: ${{ needs.merge.outputs.sha }}
         run: |
           if [ -z "$MERGED_SHA" ]; then
             echo "::error::The merge commit is unknown; release v$VERSION was not published."
@@ -263,6 +309,12 @@ jobs:
             echo "::error::CHANGELOG.md at $MERGED_SHA has no $VERSION section; release v$VERSION was not published."
             exit 1
           fi
-          # Creates the lightweight tag v$VERSION at the merged commit along with the release.
-          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$MERGED_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
-          echo "Published release v$VERSION at $MERGED_SHA." >> "$GITHUB_STEP_SUMMARY"
+          # The files must be this version's three archives, each matching the checksum built beside it.
+          set --
+          for name in "storytold-$VERSION-plugin.zip" "storytold-$VERSION-source.zip" "storytold-$VERSION-dsh.tgz"; do
+            (cd assets && sha256sum -c "$name.sha256")
+            set -- "$@" "assets/$name" "assets/$name.sha256"
+          done
+          # Creates the lightweight tag v$VERSION at the merged commit along with the release and its files.
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$MERGED_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest "$@"
+          echo "Published release v$VERSION at $MERGED_SHA with its plugin ZIP, source ZIP and DeepSeek Harness tarball." >> "$GITHUB_STEP_SUMMARY"

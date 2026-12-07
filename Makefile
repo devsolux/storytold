@@ -312,7 +312,7 @@ github-run-workflow: github-check ## Trigger the release refresh now, outside it
 
 # A release names one commit that CI has already passed: tagging before the run on main finished
 # left v1.6.10 on a commit whose Windows tests failed. Same tag, title and notes as the release workflow.
-github-release: github-check publish-check ## Publishes: tag the pushed main commit v<version> and create its GitHub release, only after CI passed on it
+github-release: github-check publish-check ## Publishes: tag the pushed main commit v<version> and create its GitHub release with the built files, only after CI passed on it
 	@BRANCH=$$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true); \
 	if [ "$$BRANCH" != "main" ]; then echo "error: github-release expects branch main (current: $${BRANCH:-detached})"; exit 1; fi; \
 	if [ -n "$$(git status --porcelain)" ]; then echo "error: the working tree has changes; release only a pushed commit"; exit 1; fi; \
@@ -330,4 +330,7 @@ github-release: github-check publish-check ## Publishes: tag the pushed main com
 	if [ "$$CI" != "completed success" ]; then \
 		echo "error: CI on main at $$SHA is '$${CI:-not started}', not 'completed success'; release after it passes"; exit 1; \
 	fi; \
-	printf '%s\n' "$$NOTES" | gh release create "v$$VERSION" --repo $(GITHUB_FULL) --target "$$SHA" --title "v$$VERSION" --notes-file - --latest
+	for KIND in plugin source dsh; do "$(PYTHON)" scripts/build.py $$KIND >/dev/null; done; \
+	DIST=dist/storytold-$$VERSION; \
+	printf '%s\n' "$$NOTES" | gh release create "v$$VERSION" --repo $(GITHUB_FULL) --target "$$SHA" --title "v$$VERSION" --notes-file - --latest \
+		"$$DIST-plugin.zip" "$$DIST-plugin.zip.sha256" "$$DIST-source.zip" "$$DIST-source.zip.sha256" "$$DIST-dsh.tgz" "$$DIST-dsh.tgz.sha256"

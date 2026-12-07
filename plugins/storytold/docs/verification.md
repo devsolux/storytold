@@ -9,6 +9,15 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
+## Release files attached to v1.6.11 — December 7, 2026
+
+The plugin ZIP, source ZIP and DSH tarball were rebuilt from a clean tree at
+`025ed4c`, the v1.6.11 commit, byte-identical to the archives `make release` had
+built for it, and uploaded with their `.sha256` files. GitHub's digest of each
+uploaded archive equals its `.sha256`. The release workflow's new `assets` and
+`release` jobs passed `actionlint` 1.7.12 and the offline checks; they run for the
+first time when a pin move is merged.
+
 ## Executed for 1.6.11 — December 7, 2026
 
 macOS (Darwin 27, arm64) with Python **3.11.18**, plus GitHub:

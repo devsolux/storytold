@@ -105,6 +105,13 @@ class BuildTests(WorkspaceCase):
         overlay="'logo':'./assets/logo.png'})"
         cases=[
             ('README.md',swap_hosts,'installation hosts must be'),
+            # The release workflow's write token never runs repository code, and its release carries the built files.
+            ('.github/workflows/releases.yml',once('      - name: Publish the next GitHub release from the merged changelog section, with the built files\n',
+                                                   '      - run: python scripts/check.py\n'
+                                                   '      - name: Publish the next GitHub release from the merged changelog section, with the built files\n'),
+             'must run no repository code'),
+            ('.github/workflows/releases.yml',once('--latest "$@"','--latest'),'publishes them with the release'),
+            ('.github/workflows/releases.yml',once('          python scripts/build.py dsh\n',''),'built read-only'),
             ('README.DE.md',once('- [Installation](#installation)\n',''),'table of contents must link'),
             ('README.TR.md',once('### Diğer host\'lar\n','### Diğer\n'),'installation hosts must be'),
             ('README.TR.md',once('### Codex CLI\n','### Codex CLI\n\n`<owner>`\n'),'placeholder'),
@@ -221,6 +228,10 @@ class BuildTests(WorkspaceCase):
         for word in ('scripts/check.py','git rev-parse origin/main','git ls-remote --exit-code --tags','--commit "$SHA"','--target "$SHA"'):
             self.assertIn(word,r.stdout)
         self.assertLess(r.stdout.index('"completed success"'),r.stdout.index('gh release create "v$VERSION"'))
+        # The release carries the archives built at that commit, each with its checksum.
+        self.assertLess(r.stdout.index('scripts/build.py $KIND'),r.stdout.index('gh release create "v$VERSION"'))
+        for name in ('plugin.zip','source.zip','dsh.tgz'):
+            self.assertIn(f'"$DIST-{name}" "$DIST-{name}.sha256"',r.stdout)
 
     def test_new_test_must_not_silently_escape_discovery(self):
         (self.repo/'tests/test_unlisted.py').write_text('def test_regression(): pass\n')

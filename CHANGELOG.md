@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Release files: every GitHub release carries the plugin ZIP, the source ZIP and
+  the DeepSeek Harness tarball built from its commit, each with a `.sha256` file;
+  v1.6.11 got them afterwards, byte-identical to a rebuild at its commit. The
+  release workflow builds them in a new read-only `assets` job and publishes the
+  release with them from a `release` job that runs no repository code;
+  `make github-release` builds and attaches the same files, and
+  `scripts/check.py` holds the workflow to that split. The READMEs install DSH
+  Desktop from the release's tarball, or from a build in a clone.
+
 ## 1.6.11 — 2026-12-07
 
 Antigravity CLI and DeepSeek Harness Desktop packaging, an Installation section

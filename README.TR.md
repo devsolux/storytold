@@ -225,8 +225,16 @@ Kod, kurulum betiği ya da bağımlılık içermez. DSH 0.2.2-rc.5 ya da daha ye
 0.2.x sürümü gerektirir (`engines.dsh` değeri `>=0.2.2-rc.5 <0.3.0-0`); DSH başka
 her sürümde onu reddeder.
 
-Kendi kendine yeten paketi Python 3.11 ya da daha yenisiyle bir klondan
-derleyin:
+1.6.11'den bu yana her [sürüm](https://github.com/devsolux/storytold/releases/latest) kendi kendine yeten paketi,
+`storytold-<version>-dsh.tgz` dosyasını, sağlama toplamı dosyasıyla birlikte
+taşır. İkisini aynı klasöre indirin ve arşivi orada denetleyin:
+
+```bash
+shasum -a 256 -c storytold-<version>-dsh.tgz.sha256
+```
+
+Linux'ta `sha256sum -c` aynısını yapar. Ya da aynı baytları Python 3.11 ya da
+daha yenisiyle bir klondan derleyin; son komut arşivin mutlak yolunu yazdırır:
 
 ```bash
 git clone https://github.com/devsolux/storytold.git
@@ -234,9 +242,8 @@ cd storytold
 python3 scripts/build.py dsh
 ```
 
-Komut `dist/storytold-<version>-dsh.tgz` dosyasının mutlak yolunu yazdırır.
-Desktop'ta **Plugins** sayfasını açın, **Add plugin**'i seçin, bu yolu girin ve
-kurun. Ardından **Installed** listesinde `storytold` görünür; sayfası tek bir
+Desktop'ta **Plugins** sayfasını açın, **Add plugin**'i seçin, arşivin mutlak
+yolunu girin ve kurun. Ardından **Installed** listesinde `storytold` görünür; sayfası tek bir
 satır, `storytold-skills`, gösterir. Yeni bir oturum başlatın ve Skill
 kataloğunun `craft`'ı listelediğini denetleyin. Derlemeden kurmak için bunun
 yerine klondaki `plugins/storytold` dizininin mutlak yolunu girin; DSH bu durumda
@@ -245,8 +252,8 @@ klonu bağlar, bu yüzden klonu yerinde tutun.
 Desktop ile gelen `dsh` komutu aynı profili yönetir: Desktop'ı bir kez
 başlatın, tamamen kapatın,
 `dsh plugin --profile desktop add /mutlak/yol/storytold-<version>-dsh.tgz`
-komutunu çalıştırın ve Desktop'ı yeniden açın. Güncellemek için tar arşivini
-güncellenmiş bir klondan derleyin, paketi kaldırın ve yeni arşivi ekleyin.
+komutunu çalıştırın ve Desktop'ı yeniden açın. Güncellemek için daha yeni arşivi
+indirin ya da derleyin, paketi kaldırın ve yeni arşivi ekleyin.
 Kaldırmak için **Plugins** sayfasında `storytold`'u kaldırın ya da Desktop
 kapalıyken `dsh plugin --profile desktop remove storytold` çalıştırın.
 
@@ -395,7 +402,8 @@ yazar, yeni CLI'leri imzalar, eklentiyi yeniden derler, denetimleri ve gerçek
 birleştirmek için depo değişkeni `STORYTOLD_AUTO_MERGE=true` olarak ayarlanır).
 Bir sabitlemeyi taşıyan çalıştırma ayrıca Storytold'un yama sürümünü artırır ve
 o sürümün değişiklik günlüğü bölümünü yazar; birleştirme `v<version>` GitHub
-sürümünü yayımlar. Kullanıcılar yeni sabitlemeleri bir sonraki eklenti
+sürümünü, birleştirilen commit'ten derlenen eklenti ZIP'i, kaynak ZIP'i ve
+DeepSeek Harness arşiviyle birlikte yayımlar. Kullanıcılar yeni sabitlemeleri bir sonraki eklenti
 güncellemesiyle alır.
 
 ## Güncelleme ve kaldırma
