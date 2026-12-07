@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.6.9 — 2026-12-07
 
+Automated release by the Craft release refresh (run 47811757581): 5 pins moved
+on 2026-12-07. Each moved app needs its card and smoke tool rechecked at the
+new tag.
+
+- Pins moved: FigCraft 0.19.0 → 0.20.0, FilmCraft 0.21.0 → 0.21.1, PhotoCraft
+  0.23.1 → 0.24.2, TextureCraft 0.6.1 → 0.7.1, WordCraft 0.20.0 → 0.20.2.
 - More hosts, one Skill: the generated plugin adds `.plugin/plugin.json` (the
   portable manifest byte for byte, for GitHub Copilot CLI) and
   `.cursor-plugin/plugin.json` (the shared `skills/` and logo only), and
