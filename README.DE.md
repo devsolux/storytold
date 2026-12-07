@@ -301,6 +301,30 @@ Marketplace. Diese Ziele ändern den Host-Zustand; Builds und Tests führen sie
 nie aus. Quellen zu Host-Paketierung und Installation sind im
 [Quellenverzeichnis](docs/source-ledger.md) festgehalten.
 
+### Antigravity CLI
+
+Antigravity liest das portable `plugin.json` der generierten Laufzeit und ihr
+`skills/`. `agy plugin install` nimmt eine GitHub-URL nur an, wenn das Plugin im
+Wurzelverzeichnis des Repositorys liegt; das von Storytold liegt in
+`plugins/storytold/`, daher wird aus einem Clone installiert. Installieren Sie
+die CLI über
+[Antigravitys Einstiegsseite](https://antigravity.google/docs/getting-started/?tab=cli),
+dann:
+
+```bash
+git clone https://github.com/devsolux/storytold.git
+agy plugin install "$PWD/storytold/plugins/storytold"
+```
+
+Aus einem Quell-Checkout führt `make install-antigravity-local` dieselbe
+Installation aus. Das Plugin landet in `~/.gemini/config/plugins/storytold/`;
+`agy plugin list` zeigt es, `agy plugin uninstall storytold` entfernt es.
+Antigravity dokumentiert keinen Update-Befehl: Clone aktualisieren,
+deinstallieren und erneut installieren. `setup` registriert keine Server bei
+Antigravity; fügen Sie jeden selbst mit `agy mcp add` hinzu, mit Befehl und
+Argumenten aus `config/portable.mcp.example.json` und den Pfaden, die
+`setup --list` ausgibt. Noch kein Antigravity-Host hat Storytold geladen.
+
 ### Weitere Hosts
 
 Verifiziert sind Claude Code und Codex. Dasselbe Plugin enthält auch Manifeste

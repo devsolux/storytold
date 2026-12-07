@@ -79,7 +79,9 @@ def render(root: Path=ROOT) -> dict[str,bytes]:
     # no rules, agents, commands, hooks or MCP servers that would act before native proof.
     cursor={k:v for k,v in common.items() if k!='keywords'}
     result['.cursor-plugin/plugin.json']=encoded({**cursor,'logo':'./assets/logo.png','skills':'./skills/'})
-    require('.mcp.json' not in result and 'mcp.json' not in result,'unverified native config cannot auto-activate in the distributed plugin')
+    # Antigravity activates a plugin's mcp_config.json and lets .antigravity-plugin/plugin.json shadow plugin.json.
+    require(not {'.mcp.json','mcp.json','mcp_config.json'}&set(result),'unverified native config cannot auto-activate in the distributed plugin')
+    require(not any(n.startswith('.antigravity-plugin/') for n in result),'the portable plugin.json is the only Antigravity manifest')
     result[BUILD_MARKER]=encoded({'schema_version':1,'generator':'storytold_tools.build','version':p['version'],
                                  'files':{name:digest(body) for name,body in sorted(result.items())}})
     return result

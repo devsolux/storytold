@@ -39,7 +39,10 @@ whose `extensions.com.openai` object holds the Codex/OpenAI presentation, the sa
 bytes at `.plugin/plugin.json`, where GitHub Copilot CLI looks, and
 `.cursor-plugin/plugin.json`, which names only the shared `skills/` and the logo.
 The extension replaces the older `.codex-plugin/plugin.json` overlay, so the overlay
-is not generated. The Claude, Codex (`.agents/plugins/`) and Cursor marketplaces
+is not generated. Antigravity reads the root `plugin.json` as it is, from a local
+install of `plugins/storytold/`; the build refuses an `.antigravity-plugin/`
+manifest that would shadow it and a plugin-level `mcp_config.json`, which
+Antigravity would activate. The Claude, Codex (`.agents/plugins/`) and Cursor marketplaces
 point at the same `./plugins/storytold`, and no host gets a copy of the Skill.
 
 Hosts that read instructions from an open workspace instead of an installed

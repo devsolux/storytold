@@ -108,6 +108,10 @@ class BuildTests(WorkspaceCase):
         self.assertEqual(r.returncode,0,r.stderr)
         self.assertIn('claude plugin install storytold@devsolux-storytold',r.stdout)
         self.assertIn('codex plugin add storytold@devsolux-storytold',r.stdout)
+        # agy takes a GitHub URL only for a repository-root plugin, so the local target names the generated runtime.
+        r=subprocess.run(['make','-n','install-antigravity-local','PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertIn('agy plugin install "'+str(self.repo.resolve())+'/plugins/storytold"',r.stdout)
         r=subprocess.run(['make','-n','build','PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
         self.assertNotIn('plugin install',r.stdout);self.assertNotIn('pip install',r.stdout)
         # Release and the push gate are offline; only explicit github-* targets publish.

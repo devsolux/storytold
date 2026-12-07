@@ -157,7 +157,8 @@ def check() -> dict:
     for script in sorted(set(re.findall(r'\bscripts/[A-Za-z0-9_]+\.py\b', files['Makefile'].decode('utf-8')))):
         require(script in names, 'Makefile references a missing script: ' + script)
     checks.append('makefile-script-references')
-    require('.mcp.json' not in names and 'mcp.json' not in names, 'inactive examples only before native proof')
+    require(not any(PurePosixPath(n).name in ('.mcp.json', 'mcp.json', 'mcp_config.json') for n in names),
+            'inactive examples only before native proof')
     # Workspace adapters only point a host at the canonical Skill: no server registration, approvals or copied text.
     require(parse_json(files['.vscode/settings.json']) == {'chat.agentSkillsLocations': {'skills': True}},
             '.vscode/settings.json may only map the canonical skills/ folder')

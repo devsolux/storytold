@@ -8,7 +8,7 @@ export PYTHONDONTWRITEBYTECODE := 1
 PLUGIN := storytold@devsolux-storytold
 REPOSITORY := devsolux/storytold
 
-.PHONY: help setup setup-probe lock-probe doctor refresh-releases sign-releases setup-confined check lint test test-sdk build verify-build publish-check package source release clean host-validate install-claude install-codex install-claude-local install-codex-local
+.PHONY: help setup setup-probe lock-probe doctor refresh-releases sign-releases setup-confined check lint test test-sdk build verify-build publish-check package source release clean host-validate install-claude install-codex install-claude-local install-codex-local install-antigravity-local
 
 help: ## Show maintenance targets; no tools installed or started
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-23s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -100,6 +100,11 @@ install-codex-local: build ## Explicit host-state change: install the local mark
 	@command -v codex >/dev/null || { echo "Codex CLI is required" >&2; exit 1; }
 	codex plugin marketplace add "$(CURDIR)"
 	codex plugin add $(PLUGIN)
+
+# agy installs a GitHub URL only when the plugin sits at the repository root; Storytold's is plugins/storytold.
+install-antigravity-local: build ## Explicit host-state change: install the local plugin into Antigravity
+	@command -v agy >/dev/null || { echo "Antigravity CLI (agy) is required" >&2; exit 1; }
+	agy plugin install "$(CURDIR)/plugins/storytold"
 
 
 # -----------------------------------------------------------------------------

@@ -305,6 +305,29 @@ host durumunu değiştirir; derlemeler ve testler bunları asla çalıştırmaz.
 paketleme ve kurulum kaynakları [kaynak defterinde](docs/source-ledger.md)
 kayıtlıdır.
 
+### Antigravity CLI
+
+Antigravity, üretilen çalışma zamanının taşınabilir `plugin.json` dosyasını ve
+`skills/` klasörünü okur. `agy plugin install` bir GitHub URL'sini yalnızca
+eklenti deponun kökündeyse kabul eder; Storytold'unki `plugins/storytold/`
+içindedir, bu yüzden bir klondan kurun. CLI'yi
+[Antigravity'nin başlangıç sayfasından](https://antigravity.google/docs/getting-started/?tab=cli)
+kurun, ardından:
+
+```bash
+git clone https://github.com/devsolux/storytold.git
+agy plugin install "$PWD/storytold/plugins/storytold"
+```
+
+Bir kaynak kopyasında `make install-antigravity-local` aynı kurulumu yapar.
+Eklenti `~/.gemini/config/plugins/storytold/` altına kurulur; `agy plugin list`
+onu gösterir, `agy plugin uninstall storytold` kaldırır. Antigravity bir
+güncelleme komutu belgelemez: klonu güncelleyin, kaldırın ve yeniden kurun.
+`setup` sunucuları Antigravity'ye kaydetmez; her birini `agy mcp add` ile
+kendiniz ekleyin, komutu ve argümanları `config/portable.mcp.example.json`
+dosyasından, yolları da `setup --list` çıktısından alın. Henüz hiçbir
+Antigravity host'u Storytold'u yüklemedi.
+
 ### Diğer host'lar
 
 Doğrulanmış host'lar Claude Code ve Codex'tir. Aynı eklenti GitHub Copilot CLI

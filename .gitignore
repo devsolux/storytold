@@ -12,6 +12,7 @@ dist/
 installations.lock.json
 .mcp.json
 mcp.json
+mcp_config.json
 .codex/config.toml
 .claude/settings.local.json
 .DS_Store

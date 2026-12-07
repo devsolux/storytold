@@ -11,6 +11,13 @@
   review configuration (`.gemini/`). None registers an MCP server or approves a
   tool; `make check` enforces that. Offline checks only: no Cursor, Copilot,
   Windsurf or VS Code host has loaded them.
+- Antigravity CLI: the READMEs install from a clone with
+  `agy plugin install "$PWD/storytold/plugins/storytold"`, and
+  `make install-antigravity-local` does the same from a source checkout. The
+  portable `plugin.json` validates against Antigravity's plugin schema; the
+  build refuses a plugin-level `mcp_config.json` or `.antigravity-plugin/`
+  manifest. `setup` still registers servers with Claude Code and Codex only;
+  Antigravity has not loaded the plugin yet.
 
 ## 1.6.8 — 2026-12-04
 

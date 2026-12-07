@@ -3376,3 +3376,34 @@ Field names and settings values were taken from its files; the prose is new.
 Only the Claude CLI is installed on the machine that made this change. No
 Cursor, Copilot, Windsurf or VS Code host loaded these files; their acceptance
 is an operator gate.
+
+## Antigravity CLI install — 2026-12-07
+
+Read on 2026-12-07: Antigravity's [plugins](https://antigravity.google/docs/plugins),
+[build plugins](https://antigravity.google/docs/build-plugins),
+[marketplace](https://antigravity.google/docs/marketplace),
+[MCP](https://antigravity.google/docs/mcp) and
+[getting started (CLI)](https://antigravity.google/docs/getting-started/?tab=cli)
+pages, and its [plugin schema](https://antigravity.google/schemas/v1/plugin.json).
+
+- `agy plugin install` takes a marketplace name, a GitHub repository URL or a
+  local path. A subdirectory URL, `owner/repo` shorthand and third-party
+  marketplace files are not documented, so Storytold installs from a clone:
+  `agy plugin install <clone>/plugins/storytold`.
+- The manifest is `<plugin root>/plugin.json`, or
+  `.antigravity-plugin/plugin.json`, which takes precedence. The schema sets
+  `additionalProperties: false` and requires only `name`; the generated
+  `plugin.json` validated against it with no errors. Skills load from `skills/`.
+- Installs land in `~/.gemini/config/plugins/<name>/`. The pages name `list`,
+  `enable`, `disable`, `uninstall` and `validate` subcommands and no update
+  command.
+- A plugin-root `mcp_config.json` registers and activates servers. The build
+  refuses that file and an `.antigravity-plugin/` manifest; Antigravity's own
+  servers go in `~/.gemini/config/mcp_config.json` through `agy mcp add`, which
+  `setup` does not call.
+- The build-plugins page arrived truncated, so its remaining sections, including
+  any note on `.mcp.json`, were not read verbatim.
+
+`agy` is not installed on the machine that made this change. Neither
+`agy plugin validate --strict` nor an install ran; Antigravity acceptance is an
+operator gate.

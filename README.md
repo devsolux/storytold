@@ -285,6 +285,28 @@ installs the local marketplace instead. These targets change host state; builds
 and tests never run them. Host packaging and installation sources are recorded
 in the [source ledger](docs/source-ledger.md).
 
+### Antigravity CLI
+
+Antigravity reads the generated runtime's portable `plugin.json` and its
+`skills/`. `agy plugin install` takes a GitHub URL only when the plugin sits at
+the repository root, and Storytold's sits in `plugins/storytold/`, so install
+from a clone. Install the CLI from
+[Antigravity's getting started page](https://antigravity.google/docs/getting-started/?tab=cli),
+then:
+
+```bash
+git clone https://github.com/devsolux/storytold.git
+agy plugin install "$PWD/storytold/plugins/storytold"
+```
+
+From a source checkout, `make install-antigravity-local` runs the same install.
+The plugin lands in `~/.gemini/config/plugins/storytold/`; `agy plugin list`
+shows it and `agy plugin uninstall storytold` removes it. Antigravity documents
+no update command: pull the clone, uninstall, and install again. `setup` does not
+register servers with Antigravity; add each one yourself with `agy mcp add`,
+taking its command and arguments from `config/portable.mcp.example.json` and the
+paths `setup --list` prints. No Antigravity host has loaded Storytold yet.
+
 ### Other hosts
 
 Claude Code and Codex are the verified hosts. The same plugin also carries
