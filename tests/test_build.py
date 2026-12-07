@@ -18,9 +18,17 @@ class BuildTests(WorkspaceCase):
             p=self.repo/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
     def test_shared_manifest_identity_and_skill(self):
         target=build(self.repo)
-        for name in ('plugin.json','.claude-plugin/plugin.json'):
+        project=json.loads((self.repo/'packaging/project.json').read_text())
+        for name in ('plugin.json','.plugin/plugin.json','.claude-plugin/plugin.json','.cursor-plugin/plugin.json'):
             manifest=json.loads((target/name).read_text())
             self.assertEqual((manifest['name'],manifest['license']),('storytold','MIT'))
+            self.assertEqual((manifest['version'],manifest['description']),(project['version'],project['description']))
+            self.assertFalse({'mcpServers','mcp','hooks'}&set(manifest))
+        # One portable manifest at both locations, so the copy Copilot CLI reads cannot drift.
+        self.assertEqual((target/'.plugin/plugin.json').read_bytes(),(target/'plugin.json').read_bytes())
+        cursor=json.loads((target/'.cursor-plugin/plugin.json').read_text())
+        self.assertEqual((cursor['skills'],cursor['logo']),('./skills/','./assets/logo.png'))
+        self.assertFalse({'rules','agents','commands'}&set(cursor))
         self.assertTrue((target/'LICENSE').read_text().startswith('MIT License'))
         # Root plugin.json carries the OpenAI extension; the legacy overlay is not shipped.
         self.assertFalse((target/'.codex-plugin').exists())

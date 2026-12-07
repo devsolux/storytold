@@ -305,6 +305,17 @@ host durumunu değiştirir; derlemeler ve testler bunları asla çalıştırmaz.
 paketleme ve kurulum kaynakları [kaynak defterinde](docs/source-ledger.md)
 kayıtlıdır.
 
+### Diğer host'lar
+
+Doğrulanmış host'lar Claude Code ve Codex'tir. Aynı eklenti GitHub Copilot CLI
+(`.plugin/plugin.json`) ve Cursor (`.cursor-plugin/`) için de manifest taşır;
+çalışma alanı olarak açılan bir kaynak kopyası VS Code'daki GitHub Copilot'u
+(`.vscode/settings.json`) ve Windsurf'ü (`.windsurf/`) aynı `craft` Skill'ine
+yönlendirir. Bu host'ların hiçbiri bunları henüz yüklemedi ve `setup` Craft MCP
+sunucularını yalnızca Claude Code ve Codex'e kaydeder; başka yerlerde bir
+sunucuyu `config/portable.mcp.example.json` dosyasını şablon alarak kendiniz
+kaydedin.
+
 ## Neler nerede
 
 Eklenti dizini yalnızca kod, belge ve sürüm manifestini içerir. `setup`
@@ -406,6 +417,8 @@ kalır. [Doğrulama raporu](docs/verification.md), her sürüm için gerçekten
 | `tests/` | Çekirdek regresyon testleri, sentetik SDK fikstürü, yerel kabul senaryoları |
 | `docs/` | Mimari, işletim, kabul, kaynaklar ve doğrulama |
 | `plugins/storytold/` | Üretilen ortak çalışma zamanı; asla doğrudan düzenlemeyin |
+| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Bu tek çalışma zamanı için Claude Code, Codex ve Cursor pazar yerleri |
+| `.vscode/`, `.windsurf/`, `.gemini/` | `craft` Skill'ine çalışma alanı yönlendirmeleri; pull request inceleme ayarları |
 | `.github/workflows/` | Çevrimdışı CI matrisi ile üç günde bir sürüm yenileme, imzalama ve üç işletim sisteminde doğrulama |
 
 [Mimari](docs/architecture.md), yerel planın neden eski ağ geçidi

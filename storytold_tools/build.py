@@ -68,10 +68,17 @@ def render(root: Path=ROOT) -> dict[str,bytes]:
                'developerName':'devsolux','category':'Productivity','websiteURL':url,
                'brandColor':'#12514F','composerIcon':'./assets/icon.png','logo':'./assets/logo.png'}
     # Portable root manifest; Codex reads extensions.com.openai, so no .codex-plugin overlay is emitted.
-    result['plugin.json']=encoded({'$schema':'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',**common,
-                                  'extensions':{'com.openai':{'interface':interface}}})
+    portable=encoded({'$schema':'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',**common,
+                      'extensions':{'com.openai':{'interface':interface}}})
+    result['plugin.json']=portable
+    # The same bytes where GitHub Copilot CLI looks; one manifest cannot drift from the other.
+    result['.plugin/plugin.json']=portable
     # Only Claude's manifest takes a top-level icon; the portable schema refuses unknown top-level keys.
     result['.claude-plugin/plugin.json']=encoded({**common,'icon':'./assets/logo.png'})
+    # Cursor: the fields its plugin loader is known to read, and only the shared Skill:
+    # no rules, agents, commands, hooks or MCP servers that would act before native proof.
+    cursor={k:v for k,v in common.items() if k!='keywords'}
+    result['.cursor-plugin/plugin.json']=encoded({**cursor,'logo':'./assets/logo.png','skills':'./skills/'})
     require('.mcp.json' not in result and 'mcp.json' not in result,'unverified native config cannot auto-activate in the distributed plugin')
     result[BUILD_MARKER]=encoded({'schema_version':1,'generator':'storytold_tools.build','version':p['version'],
                                  'files':{name:digest(body) for name,body in sorted(result.items())}})

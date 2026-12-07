@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- More hosts, one Skill: the generated plugin adds `.plugin/plugin.json` (the
+  portable manifest byte for byte, for GitHub Copilot CLI) and
+  `.cursor-plugin/plugin.json` (the shared `skills/` and logo only), and
+  `.cursor-plugin/marketplace.json` lists `./plugins/storytold`. The source tree
+  adds workspace pointers to `skills/craft/SKILL.md` for VS Code
+  (`.vscode/settings.json`) and Windsurf (`.windsurf/`), and a Gemini Code Assist
+  review configuration (`.gemini/`). None registers an MCP server or approves a
+  tool; `make check` enforces that. Offline checks only: no Cursor, Copilot,
+  Windsurf or VS Code host has loaded them.
+
 ## 1.6.8 — 2026-12-04
 
 Automated release by the Craft release refresh (run 47349628406): 3 pins moved

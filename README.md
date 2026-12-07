@@ -285,6 +285,16 @@ installs the local marketplace instead. These targets change host state; builds
 and tests never run them. Host packaging and installation sources are recorded
 in the [source ledger](docs/source-ledger.md).
 
+### Other hosts
+
+Claude Code and Codex are the verified hosts. The same plugin also carries
+manifests for GitHub Copilot CLI (`.plugin/plugin.json`) and Cursor
+(`.cursor-plugin/`), and a checkout opened as the workspace points GitHub Copilot
+in VS Code (`.vscode/settings.json`) and Windsurf (`.windsurf/`) at the same
+`craft` Skill. None of these hosts has loaded them yet, and `setup` registers the
+Craft MCP servers with Claude Code and Codex only; elsewhere, register a server
+yourself with `config/portable.mcp.example.json` as the template.
+
 ## Where things live
 
 The plugin directory holds code, docs and the release manifest only. `setup`
@@ -380,6 +390,8 @@ each release from documentary evidence.
 | `tests/` | Core regression tests, synthetic SDK fixture, native acceptance scenarios |
 | `docs/` | Architecture, operations, acceptance, sources and verification |
 | `plugins/storytold/` | Generated shared runtime; never edit it directly |
+| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Claude Code, Codex and Cursor marketplaces for that one runtime |
+| `.vscode/`, `.windsurf/`, `.gemini/` | Workspace pointers to the `craft` Skill; pull-request review settings |
 | `.github/workflows/` | Offline CI matrix and the release refresh every third day, signing and three-OS verification |
 
 [Architecture](docs/architecture.md) records why the native plan takes

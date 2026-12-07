@@ -1,0 +1,16 @@
+have_fun: false
+code_review:
+  disable: false
+  comment_severity_threshold: HIGH
+  max_review_comments: 5
+  pull_request_opened:
+    help: false
+    summary: false
+    code_review: true
+    include_drafts: false
+ignore_patterns:
+  - "plugins/storytold/**"
+  - "config/releases.json"
+  - "config/signatures.json"
+  - "requirements-probe.lock"
+  - "**/*.png"

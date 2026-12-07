@@ -1,0 +1,13 @@
+{
+  "author": {
+    "name": "devsolux"
+  },
+  "description": "Local native Craft MCP workflows, safe file staging, and deterministic integration checks.",
+  "homepage": "https://github.com/devsolux/storytold",
+  "license": "MIT",
+  "logo": "./assets/logo.png",
+  "name": "storytold",
+  "repository": "https://github.com/devsolux/storytold",
+  "skills": "./skills/",
+  "version": "1.6.8"
+}

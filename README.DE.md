@@ -301,6 +301,17 @@ Marketplace. Diese Ziele ändern den Host-Zustand; Builds und Tests führen sie
 nie aus. Quellen zu Host-Paketierung und Installation sind im
 [Quellenverzeichnis](docs/source-ledger.md) festgehalten.
 
+### Weitere Hosts
+
+Verifiziert sind Claude Code und Codex. Dasselbe Plugin enthält auch Manifeste
+für GitHub Copilot CLI (`.plugin/plugin.json`) und Cursor (`.cursor-plugin/`),
+und ein als Arbeitsbereich geöffneter Checkout verweist GitHub Copilot in VS Code
+(`.vscode/settings.json`) und Windsurf (`.windsurf/`) auf denselben
+`craft`-Skill. Keiner dieser Hosts hat sie bisher geladen, und `setup`
+registriert die Craft-MCP-Server nur bei Claude Code und Codex; anderswo
+registrieren Sie einen Server selbst mit `config/portable.mcp.example.json` als
+Vorlage.
+
 ## Wo was liegt
 
 Das Plugin-Verzeichnis enthält nur Code, Doku und das Release-Manifest. `setup`
@@ -405,6 +416,8 @@ ausgeführt wurde, von dokumentarischen Belegen.
 | `tests/` | Kern-Regressionstests, synthetisches SDK-Fixture, native Abnahmeszenarien |
 | `docs/` | Architektur, Betrieb, Abnahme, Quellen und Verifikation |
 | `plugins/storytold/` | Generierte gemeinsame Laufzeit; niemals direkt bearbeiten |
+| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Marketplaces für Claude Code, Codex und Cursor, alle für diese eine Laufzeit |
+| `.vscode/`, `.windsurf/`, `.gemini/` | Arbeitsbereichs-Verweise auf den `craft`-Skill; Einstellungen für Pull-Request-Reviews |
 | `.github/workflows/` | Offline-CI-Matrix sowie Release-Aktualisierung alle drei Tage, Signierung und Verifikation auf drei Betriebssystemen |
 
 [Architektur](docs/architecture.md) hält fest, warum der native Plan Vorrang vor

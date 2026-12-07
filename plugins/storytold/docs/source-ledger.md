@@ -3338,3 +3338,41 @@ that parses no `traceparent` from the network, so the advisory was not
 reachable through Storytold.
 Recheck releases before an intentional upgrade and run both core and SDK/native
 acceptance tests.
+
+## Multi-host manifests modelled on elephant-goldfish-model — 2026-12-07
+
+The layout follows [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model)
+at commit `e295575105a0877cf5773d315001192d2993b775` (2026-12-06), read on a
+shallow clone: one canonical manifest, compatibility manifests and marketplaces
+that must match it, and thin host pointers to shared skills instead of copies.
+Field names and settings values were taken from its files; the prose is new.
+
+- `.plugin/plugin.json`: upstream added it for GitHub Copilot CLI (its pull
+  request #163). The [Agent Plugins 1.0.0 specification](https://agent-plugins.org/)
+  places the manifest at the plugin root only; the
+  [plugin schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json),
+  read on 2026-12-07, allows the top-level keys `$schema`, `author`,
+  `description`, `extensions`, `homepage`, `keywords`, `license`, `name`,
+  `repository` and `version`, and nothing else. `scripts/check.py` holds that
+  list; both generated copies validated against the fetched schema.
+- `.cursor-plugin/`: the manifest uses only fields upstream's manifest uses after
+  its offline loader probe (`logo`, `skills`, plus the shared identity).
+  `cursor.com/docs/reference/plugins` and `cursor.com/docs/plugins` answered with
+  a permanent redirect to `docs.grok.com`, which was not followed, so no Cursor
+  documentation was read. A marketplace `source` in a subdirectory
+  (`./plugins/storytold`) is unverified in Cursor; upstream uses `./`.
+- `.vscode/settings.json`: upstream maps `skills` with `chat.agentSkillsLocations`
+  and calls the setting a deprecated compatibility setting in its Copilot guide.
+- `.windsurf/`: upstream's design describes Cascade reading workspace rules from
+  `.windsurf/rules/` and slash workflows from `.windsurf/workflows/`, which needs
+  the checkout to be the open workspace.
+- `.gemini/`: Gemini Code Assist pull-request review settings. They take effect
+  only if that GitHub app is installed on the repository.
+- Not adopted: `.codex-plugin/` (`AGENTS.md` keeps it out; `extensions.com.openai`
+  serves Codex), and a manifest at the repository root, which would make the
+  source tree, tests and scripts included, a second plugin root beside
+  `plugins/storytold/`.
+
+Only the Claude CLI is installed on the machine that made this change. No
+Cursor, Copilot, Windsurf or VS Code host loaded these files; their acceptance
+is an operator gate.

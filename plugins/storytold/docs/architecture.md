@@ -32,11 +32,26 @@ acceptance remains an operator gate. Local Codex configuration is an additive
 adapter; remote ChatGPT, cloud execution and live GUI mode remain out of scope.
 No interpretation of a marketplace requirement creates a gateway need.
 
-The generated plugin carries two manifests built from `packaging/project.json`:
-`.claude-plugin/plugin.json` for Claude Code and a portable root `plugin.json`
-whose `extensions.com.openai` object holds the Codex/OpenAI presentation. That
-extension replaces the older `.codex-plugin/plugin.json` overlay, so the overlay
-is not generated. Both marketplaces point at the same `./plugins/storytold`.
+The generated plugin carries four manifests built from `packaging/project.json`,
+with one identity, version and description:
+`.claude-plugin/plugin.json` for Claude Code, a portable root `plugin.json`
+whose `extensions.com.openai` object holds the Codex/OpenAI presentation, the same
+bytes at `.plugin/plugin.json`, where GitHub Copilot CLI looks, and
+`.cursor-plugin/plugin.json`, which names only the shared `skills/` and the logo.
+The extension replaces the older `.codex-plugin/plugin.json` overlay, so the overlay
+is not generated. The Claude, Codex (`.agents/plugins/`) and Cursor marketplaces
+point at the same `./plugins/storytold`, and no host gets a copy of the Skill.
+
+Hosts that read instructions from an open workspace instead of an installed
+plugin get thin pointers in the source tree: `.vscode/settings.json` maps
+`skills/` for GitHub Copilot in VS Code, and `.windsurf/rules/craft.md` and
+`.windsurf/workflows/craft.md` send Windsurf to `skills/craft/SKILL.md`. They
+apply only while this checkout is the open workspace, register no MCP server and
+pre-approve nothing; `setup` still registers servers with Claude Code and Codex
+only. `.gemini/` configures Gemini Code Assist pull-request review and ships
+nowhere. The structure follows
+[google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model);
+the [source ledger](source-ledger.md) records what was and was not verified.
 The plugin's icon lives in these manifests: `icon` in the Claude manifest, for
 Anthropic's directory, and `composerIcon`, `logo` and `brandColor` in the extension.
 The root manifest has no top-level icon field, and MCP's own `icons` belong to a

@@ -17,6 +17,11 @@ from storytold_tools.releases import load_releases, load_signatures
 from storytold_tools.common import ROOT, StorytoldError, digest, encoded, parse_json, require
 
 APPLE_TEAM = 'DJ6XS33FX8'  # the ArtCraft team that notarizes every Craft macOS CLI (docs/source-ledger.md)
+# Top-level properties of the Agent Plugins 1.0.0 plugin schema, which sets additionalProperties: false
+# (read 2026-12-07; docs/source-ledger.md). Kept here because checks never fetch remote schemas.
+AGENT_PLUGINS_KEYS = {'$schema', 'author', 'description', 'extensions', 'homepage', 'keywords', 'license',
+                      'name', 'repository', 'version'}
+CURSOR_KEYS = {'author', 'description', 'homepage', 'license', 'logo', 'name', 'repository', 'skills', 'version'}
 ORIGINAL_HASHES = {
     'Claude_Code_Craft_Native_MCP_Project_Plan.md':
         'fabea9691589f563c6f9f7a8df89d2d8b835ea933315ad4d6c1ad5b8dfd0cbc1',
@@ -130,7 +135,7 @@ def check() -> dict:
     for filename, expected in ORIGINAL_HASHES.items():
         require(digest(files['docs/sources/' + filename]) == expected, 'supplied source modified: ' + filename)
         checks.append('source-sha256:' + filename)
-    for path in ('.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json'):
+    for path in ('.claude-plugin/marketplace.json', '.agents/plugins/marketplace.json', '.cursor-plugin/marketplace.json'):
         value = parse_json(files[path])
         require(value['name'] == p['marketplace'], 'marketplace identity drift')
         entries = value['plugins']
@@ -153,6 +158,21 @@ def check() -> dict:
         require(script in names, 'Makefile references a missing script: ' + script)
     checks.append('makefile-script-references')
     require('.mcp.json' not in names and 'mcp.json' not in names, 'inactive examples only before native proof')
+    # Workspace adapters only point a host at the canonical Skill: no server registration, approvals or copied text.
+    require(parse_json(files['.vscode/settings.json']) == {'chat.agentSkillsLocations': {'skills': True}},
+            '.vscode/settings.json may only map the canonical skills/ folder')
+    require(not any(n.startswith('.vscode/') for n in names - {'.vscode/settings.json'}),
+            'no other VS Code workspace file (no .vscode/mcp.json) before native proof')
+    windsurf = sorted(n for n in names if n.startswith('.windsurf/'))
+    require(windsurf == ['.windsurf/rules/craft.md', '.windsurf/workflows/craft.md'],
+            'one Windsurf rule and one workflow for the one craft Skill')
+    for name, limit in zip(windsurf, (20, 15)):
+        text = files[name].decode('utf-8')
+        require(text.startswith('---\n') and 'skills/craft/SKILL.md' in text and len(text.splitlines()) <= limit,
+                f'{name} must stay a pointer of at most {limit} lines to skills/craft/SKILL.md')
+    require(files['.windsurf/rules/craft.md'].startswith(b'---\ntrigger: model_decision\n'),
+            'the Windsurf rule loads on model decision, never always')
+    checks.append('workspace-adapters-point-at-canonical-skill')
     skills = [n for n in names if n.startswith('skills/') and n.endswith('/SKILL.md')]
     require(skills == ['skills/craft/SKILL.md'], 'one canonical craft Skill required')
     skill = files[skills[0]].decode('utf-8')
@@ -192,14 +212,27 @@ def check() -> dict:
     require('storytold_tools/build.py' not in generated, 'maintenance builder is source-only')
     require('LICENSE' in names and 'LICENSE' in generated, 'LICENSE must ship in source and plugin')
     checks.append('license-file-in-source-and-plugin')
-    for name in ('plugin.json', '.claude-plugin/plugin.json'):
+    for name in ('plugin.json', '.plugin/plugin.json', '.claude-plugin/plugin.json', '.cursor-plugin/plugin.json'):
         value = parse_json(generated[name])
-        require(value['name'] == p['name'] and value['version'] == p['version'] and value['license'] == p['license'],
-                'manifest identity/version/license drift')
-        require('mcpServers' not in value and 'mcp' not in value, 'no active native registration in default manifest')
+        require(value['name'] == p['name'] and value['version'] == p['version'] and value['license'] == p['license']
+                and value['description'] == p['description'], 'manifest identity/version/license/description drift')
+        require('mcpServers' not in value and 'mcp' not in value and 'hooks' not in value,
+                'no active native registration or hooks in default manifest')
         checks.append('generated-manifest:' + name)
+    require(set(parse_json(generated['plugin.json'])) <= AGENT_PLUGINS_KEYS,
+            'plugin.json has a top-level key the Agent Plugins 1.0.0 schema refuses')
+    require(generated['.plugin/plugin.json'] == generated['plugin.json'],
+            '.plugin/plugin.json must be the portable manifest byte for byte')
+    checks.append('portable-manifest-at-both-locations')
+    cursor = parse_json(generated['.cursor-plugin/plugin.json'])
+    require(set(cursor) == CURSOR_KEYS, 'Cursor manifest adds only the logo and the shared Skill path')
+    cursor_skills = sorted(n for n in generated if n.startswith('skills/') and n.endswith('/SKILL.md'))
+    require(cursor['skills'] == './skills/' and cursor_skills == ['skills/craft/SKILL.md'],
+            'Cursor manifest must load the one craft Skill')
+    checks.append('cursor-manifest-shared-skill-only')
     interface = parse_json(generated['plugin.json'])['extensions']['com.openai']['interface']
-    for icon in (parse_json(generated['.claude-plugin/plugin.json'])['icon'], interface['composerIcon'], interface['logo']):
+    for icon in (parse_json(generated['.claude-plugin/plugin.json'])['icon'], cursor['logo'],
+                 interface['composerIcon'], interface['logo']):
         require(icon.startswith('./assets/') and generated.get(icon[2:], b'').startswith(b'\x89PNG\r\n\x1a\n'),
                 'manifest icon must be a PNG the plugin ships: ' + icon)
     checks.append('manifest-icons-shipped')
