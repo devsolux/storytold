@@ -1,4 +1,4 @@
-# Verification status — 1.6.10
+# Verification status — 1.6.11
 
 Native application and host *acceptance* (M0–M4) remain **not run**: this
 repository neither ships nor executes Craft binaries. All fifteen CLIs have
@@ -9,7 +9,22 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
-## Antigravity overlay and DeepSeek Harness bundle (Unreleased) — December 7, 2026
+## Executed for 1.6.11 — December 7, 2026
+
+macOS (Darwin 27, arm64) with Python **3.11.18**, plus GitHub:
+
+| Gate | Result |
+|---|---|
+| `make release` | `make check` passed (94 checks), **296 tests**, build, verify-build and the 1.6.11 plugin and source ZIPs and DSH tarball, byte-identical across two runs. |
+| `make test-sdk` | The 8 synthetic-fixture checks passed with `mcp` 2.3.0 from the hash-locked `.venv`. |
+| `make host-validate` (Claude Code 2.1.282) | `claude plugin validate --strict` passed for the repository marketplace and the 1.6.11 plugin. |
+| CI on main | Run 47852664915 for `42b6b50`, which added the Antigravity overlay and the DSH bundle, passed on Linux, macOS and Windows with Python 3.11 and 3.13, and the SDK contract job. `make github-release` publishes v1.6.11 only after the run for the release commit has passed as well. |
+
+**Not run:** no pin moved and no Craft binary ran. v1.6.10's tag run (47816796711)
+failed on Windows in a test of the install path's form; `8ba8cd4` fixed the test, and
+its run on main (47816943936) passed.
+
+## Antigravity overlay and DeepSeek Harness bundle — December 7, 2026
 
 macOS (Darwin 27, arm64) with Python **3.11.18**:
 

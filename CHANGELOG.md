@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.6.11 — 2026-12-07
+
+Antigravity CLI and DeepSeek Harness Desktop packaging, an Installation section
+that lists the hosts in a fixed order, and a manual release step that waits for
+CI. No pin moved: MaterialCraft 0.5.0 and VectorCraft 0.25.3, published later on
+2026-12-07, reach Storytold through the next release refresh.
 
 - Releases: `make github-release` tags the pushed main commit `v<version>` and
   publishes its changelog section, the same way the release workflow does, and

@@ -4650,6 +4650,14 @@ launch for FigCraft, PhotoCraft, TextureCraft and WordCraft and CADCraft's root 
 pending as reviewed catalog changes; until then the cards and the safety guide carry the
 open-window rule.
 
+## No pin moved for 1.6.11 — 2026-12-07
+
+1.6.11 changes no pin: the fifteen rows and their Sigstore bundles are those of 1.6.10.
+Thirteen pins are still their app's latest release. MaterialCraft v0.5.0 (published
+12:12 UTC) and VectorCraft v0.25.3 (13:53 UTC) came out after the 1.6.10 pins; the
+release refresh moves them through its signed, three-OS verified pull request, and
+their cards are then rechecked at those tags.
+
 ## Build infrastructure
 
 The workflow uses reviewed full-commit action references:
