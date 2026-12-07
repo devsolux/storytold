@@ -1,0 +1,28 @@
+{
+  "author": {
+    "name": "devsolux"
+  },
+  "description": "Local native Craft MCP workflows, safe file staging, and deterministic integration checks.",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
+  },
+  "homepage": "https://github.com/devsolux/storytold",
+  "icon": "./assets/logo.png",
+  "keywords": [
+    "craft",
+    "native-mcp",
+    "local",
+    "headless",
+    "workflows"
+  ],
+  "license": "MIT",
+  "name": "storytold",
+  "private": true,
+  "repository": "https://github.com/devsolux/storytold",
+  "version": "1.6.10"
+}

@@ -10,7 +10,8 @@ import tomllib
 from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from storytold_tools.build import allowlist, project, render, source_map
+from storytold_tools.build import (ANTIGRAVITY_SCHEMA, DSH_COMPATIBILITY, DSH_PATCH, DSH_SKILL_PROVIDER, allowlist,
+                                   dsh_patch, project, render, source_map)
 from storytold_tools.catalog import APP_IDS, load_catalog, templates
 from storytold_tools.probe import SDK_VERSION
 from storytold_tools.releases import load_releases, load_signatures
@@ -22,6 +23,55 @@ APPLE_TEAM = 'DJ6XS33FX8'  # the ArtCraft team that notarizes every Craft macOS 
 AGENT_PLUGINS_KEYS = {'$schema', 'author', 'description', 'extensions', 'homepage', 'keywords', 'license',
                       'name', 'repository', 'version'}
 CURSOR_KEYS = {'author', 'description', 'homepage', 'license', 'logo', 'name', 'repository', 'skills', 'version'}
+# Top-level properties of Antigravity's plugin schema (https://antigravity.google/schemas/v1/plugin.json,
+# additionalProperties: false, read 2026-12-07; docs/source-ledger.md).
+ANTIGRAVITY_KEYS = {'$schema', 'name', 'displayName', 'display_name', 'description', 'version', 'disabled', 'logo',
+                    'suggestedPrompts', 'suggested_prompts', 'skills', 'author', 'homepage', 'repository', 'license',
+                    'keywords', 'extensions', 'source', 'sourcePath', 'source_path'}
+ANTIGRAVITY_OVERLAY_KEYS = {'$schema', 'author', 'description', 'displayName', 'homepage', 'keywords', 'license', 'logo',
+                            'name', 'repository', 'version'}
+DSH_PACKAGE_KEYS = {'author', 'description', 'dsh', 'engines', 'homepage', 'icon', 'keywords', 'license', 'name',
+                    'private', 'repository', 'version'}
+# Listing limits the OpenAI plugin directory enforces (google/elephant-goldfish-model tests/unit/test_harnesses.py).
+INTERFACE_LIMITS = {'displayName': 30, 'shortDescription': 30, 'longDescription': 4000, 'developerName': 80}
+IDENTITY_FIELDS = ('name', 'version', 'description', 'license', 'author', 'homepage', 'repository')
+# The Installation section lists hosts in this order in every README; only the section and
+# Other hosts headings are translated.
+HOST_ORDER = ('Claude Code', 'Codex CLI', 'Antigravity CLI', 'DeepSeek Harness Desktop')
+INSTALL_SECTIONS = {'README.md': ('Installation', 'installation', 'Other hosts'),
+                    'README.DE.md': ('Installation', 'installation', 'Weitere Hosts'),
+                    'README.TR.md': ('Kurulum', 'kurulum', "Diğer host'lar")}
+
+
+def installation_section(name: str, text: str, identity: dict) -> list[str]:
+    """Hosts in the fixed order, each under its own heading, with real identifiers only."""
+    section, anchor, other = INSTALL_SECTIONS[name]
+    lines = text.splitlines()
+    require(f'- [{section}](#{anchor})' in lines, f'{name}: the table of contents must link the {section} section')
+    starts = [n for n, line in enumerate(lines) if line == '## ' + section]
+    require(len(starts) == 1, f'{name}: exactly one "## {section}" section')
+    end = next((n for n in range(starts[0] + 1, len(lines)) if lines[n].startswith('## ')), len(lines))
+    body = lines[starts[0] + 1:end]
+    hosts = [line[4:] for line in body if line.startswith('### ')]
+    require(hosts == [*HOST_ORDER, other], f'{name}: installation hosts must be {[*HOST_ORDER, other]}, found {hosts}')
+    joined = '\n'.join(body)
+    for placeholder in ('{{', '}}', '<owner>', '<repo>', '<plugin-root>', 'TODO', 'egm@', 'elephant-goldfish'):
+        require(placeholder not in joined, f'{name}: unexpanded or foreign placeholder in {section}: {placeholder}')
+    for actual in ('github.com/' + identity['repository'], identity['name'] + '@' + identity['marketplace'],
+                   'plugins/' + identity['name'], 'github.com/deepseek-ai/deepseek-harness'):
+        require(actual in joined, f'{name}: {section} must name {actual}')
+    return hosts
+
+
+def inside(generated: dict[str, bytes], path: str, label: str) -> None:
+    """A manifest path is relative, stays in the plugin and names something the plugin ships."""
+    require(isinstance(path, str) and path and not path.startswith('/') and '\\' not in path
+            and not urlsplit(path).scheme, f'{label}: path must be relative: {path!r}')
+    parts = [part for part in path.split('/') if part not in ('', '.')]
+    require(parts and '..' not in parts, f'{label}: path leaves the plugin: {path!r}')
+    target = '/'.join(parts)
+    require(target in generated or any(n.startswith(target + '/') for n in generated),
+            f'{label}: path is missing from the plugin: {path!r}')
 ORIGINAL_HASHES = {
     'Claude_Code_Craft_Native_MCP_Project_Plan.md':
         'fabea9691589f563c6f9f7a8df89d2d8b835ea933315ad4d6c1ad5b8dfd0cbc1',
@@ -154,6 +204,9 @@ def check() -> dict:
                     'codex plugin add ' + plugin_id):
         require(command in readme, 'README install command drift: ' + command)
     checks.append('readme-install-commands-plugin@marketplace')
+    for name in INSTALL_SECTIONS:
+        installation_section(name, files[name].decode('utf-8'), p)
+        checks.append('readme-installation-host-order:' + name)
     for script in sorted(set(re.findall(r'\bscripts/[A-Za-z0-9_]+\.py\b', files['Makefile'].decode('utf-8')))):
         require(script in names, 'Makefile references a missing script: ' + script)
     checks.append('makefile-script-references')
@@ -213,13 +266,26 @@ def check() -> dict:
     require('storytold_tools/build.py' not in generated, 'maintenance builder is source-only')
     require('LICENSE' in names and 'LICENSE' in generated, 'LICENSE must ship in source and plugin')
     checks.append('license-file-in-source-and-plugin')
-    for name in ('plugin.json', '.plugin/plugin.json', '.claude-plugin/plugin.json', '.cursor-plugin/plugin.json'):
+    root = parse_json(generated['plugin.json'])
+    url = 'https://github.com/' + p['repository']
+    require(root['author'] == {'name': 'devsolux'} and root['homepage'] == url and root['repository'] == url,
+            'portable manifest author, homepage and repository drift')
+    manifests = ('plugin.json', '.plugin/plugin.json', '.claude-plugin/plugin.json', '.cursor-plugin/plugin.json',
+                 '.antigravity-plugin/plugin.json', 'package.json')
+    for name in manifests:
         value = parse_json(generated[name])
         require(value['name'] == p['name'] and value['version'] == p['version'] and value['license'] == p['license']
                 and value['description'] == p['description'], 'manifest identity/version/license/description drift')
-        require('mcpServers' not in value and 'mcp' not in value and 'hooks' not in value,
-                'no active native registration or hooks in default manifest')
+        for field in IDENTITY_FIELDS:
+            require(value.get(field, root[field]) == root[field], f'{name}: {field} differs from plugin.json')
+        require(not {'mcpServers', 'mcp', 'hooks', 'agents', 'commands', 'rules', 'scripts'} & set(value),
+                'no active native registration, hooks, rules, agents, commands or scripts in a default manifest')
         checks.append('generated-manifest:' + name)
+    # Default discovery activates these on some host whether or not a manifest names them.
+    require(not any(PurePosixPath(n).name in ('.mcp.json', 'mcp.json', 'mcp_config.json', 'hooks.json')
+                    or n.split('/')[0] in ('agents', 'commands', 'hooks', 'rules') for n in generated),
+            'no host may discover an MCP server, hook, rule, agent or command in the plugin')
+    checks.append('no-default-discovered-servers-hooks-rules')
     require(set(parse_json(generated['plugin.json'])) <= AGENT_PLUGINS_KEYS,
             'plugin.json has a top-level key the Agent Plugins 1.0.0 schema refuses')
     require(generated['.plugin/plugin.json'] == generated['plugin.json'],
@@ -232,11 +298,48 @@ def check() -> dict:
             'Cursor manifest must load the one craft Skill')
     checks.append('cursor-manifest-shared-skill-only')
     interface = parse_json(generated['plugin.json'])['extensions']['com.openai']['interface']
+    for field, limit in INTERFACE_LIMITS.items():
+        require(0 < len(interface[field]) <= limit, f'OpenAI interface {field} must be 1 to {limit} characters')
+    require(len(interface.get('capabilities', [])) <= 20 and all(0 < len(c) <= 120 for c in interface.get('capabilities', [])),
+            'OpenAI interface capabilities: at most 20 of at most 120 characters')
+    checks.append('openai-interface-listing-limits')
+    antigravity = parse_json(generated['.antigravity-plugin/plugin.json'])
+    package_json = parse_json(generated['package.json'])
     for icon in (parse_json(generated['.claude-plugin/plugin.json'])['icon'], cursor['logo'],
-                 interface['composerIcon'], interface['logo']):
+                 interface['composerIcon'], interface['logo'], antigravity['logo'], package_json['icon']):
+        inside(generated, icon, 'manifest icon')
         require(icon.startswith('./assets/') and generated.get(icon[2:], b'').startswith(b'\x89PNG\r\n\x1a\n'),
                 'manifest icon must be a PNG the plugin ships: ' + icon)
-    checks.append('manifest-icons-shipped')
+    inside(generated, cursor['skills'], 'Cursor skills')
+    checks.append('manifest-paths-relative-inside-and-shipped')
+    # Antigravity: its own schema, documented precedence over plugin.json, shared components at the root.
+    require([n for n in generated if n.startswith('.antigravity-plugin/')] == ['.antigravity-plugin/plugin.json'],
+            'the Antigravity overlay is one manifest; skills and other components stay at the plugin root')
+    require(set(antigravity) == ANTIGRAVITY_OVERLAY_KEYS and antigravity['$schema'] == ANTIGRAVITY_SCHEMA,
+            'Antigravity overlay: its own schema URL and only identity, displayName and logo')
+    require(set(root) <= ANTIGRAVITY_KEYS, 'plugin.json, the Antigravity fallback, has a key its schema refuses')
+    require(re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', antigravity['name']) and antigravity['displayName'] == interface['displayName'],
+            'Antigravity name must be kebab-case and displayName the shared display name')
+    require(any(n.startswith('skills/') and n.endswith('/SKILL.md') for n in generated), 'Antigravity loads skills/ by default')
+    checks.append('antigravity-overlay-own-schema-shared-skills')
+    # DeepSeek Harness: a declarative bundle; its one row mounts skills/ with DSH's in-box provider.
+    require(set(package_json) == DSH_PACKAGE_KEYS and package_json['private'] is True,
+            'DSH package.json: identity, icon, engines and the bundle only; no code, scripts or dependencies')
+    require(package_json['dsh'] == {'bundle': {'patch': './' + DSH_PATCH}} and package_json['engines'] == {'dsh': DSH_COMPATIBILITY},
+            'DSH bundle must declare its patch and the reviewed engines.dsh range')
+    inside(generated, package_json['dsh']['bundle']['patch'], 'DSH bundle patch')
+    patch = generated[DSH_PATCH]
+    require(patch == dsh_patch(p['name']), 'DSH patch drift; it is generated from the package name only')
+    lines = [line for line in patch.decode('utf-8').splitlines() if line.strip() and not line.lstrip().startswith('#')]
+    rows = [line.strip() for line in lines]
+    require([line for line in lines if line.startswith('- ')] == ['- insert:']
+            and [r for r in rows if r.startswith(('- id:', 'id:'))] == [f"- id: {p['name']}-skills"]
+            and [r for r in rows if r.startswith(('- name:', 'name:'))] == [f"name: '{DSH_SKILL_PROVIDER}'"],
+            'DSH patch inserts exactly one row and targets none')
+    require('includeDefaultRoots: false' in rows and not any(w in r.lower() for r in rows for w in ('mcp', 'hook', 'disabled')),
+            'DSH patch must not rescan default roots, add a server or hook, or toggle another row')
+    require(f".resolve('{p['name']}/package.json')" in patch.decode('utf-8'), 'DSH patch must resolve its own package')
+    checks.append('dsh-bundle-declarative-skill-mount')
     # Root plugin.json's com.openai extension replaces the .codex-plugin compatibility overlay.
     require(not any(n.startswith('.codex-plugin/') for n in generated), 'legacy .codex-plugin overlay must not ship')
     interface = parse_json(generated['plugin.json'])['extensions']['com.openai']['interface']

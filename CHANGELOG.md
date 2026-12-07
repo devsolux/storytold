@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+- Antigravity CLI: the generated plugin adds `.antigravity-plugin/plugin.json`,
+  Antigravity's documented manifest for a multi-tool plugin. It carries the shared
+  identity plus Antigravity's schema URL, the Storytold display name and logo, and
+  takes precedence over the root `plugin.json`; the Skill still loads from
+  `skills/`. This replaces the 1.6.9 refusal of the overlay. The READMEs add
+  `agy plugin validate` before the install and explain the expected warning about
+  the shadowed root manifest. Not validated or loaded by an Antigravity host yet.
+- DeepSeek Harness Desktop: `plugins/storytold/` is now also a DSH bundle. A
+  private `package.json` with `engines.dsh` `>=0.2.2-rc.5 <0.3.0-0` declares one
+  patch layer, `cordis.patch.yml`, that mounts the packaged `skills/` through
+  DSH's own filesystem skill provider at the bundled rank. It has no code, install
+  scripts or dependencies and adds no MCP server, hook or tool.
+  `scripts/build.py dsh` (`make package-dsh`, also part of `make release` and CI)
+  writes the deterministic `dist/storytold-<version>-dsh.tgz` for Desktop's
+  **Add plugin** field. DSH 0.2.2-rc.5 composed the patch read-only; no DSH host
+  has installed the bundle yet.
+- READMEs (English, German, Turkish): a new Installation section lists Claude
+  Code, Codex CLI, Antigravity CLI, DeepSeek Harness Desktop and other hosts in
+  that order, each with install, update and remove steps; `.gemini/` is described
+  as Gemini Code Assist pull-request review, not a plugin install.
+- Checks: `make check` holds every manifest to the shared identity, keeps manifest
+  paths relative and inside the plugin, refuses `mcp_config.json`, `hooks.json`,
+  `rules/`, `agents/`, `commands/` and `hooks/` in the plugin, pins the overlay's
+  and the bundle's keys, the patch's single row and the README host order, and
+  enforces the OpenAI listing limits; the `shortDescription` becomes "Local
+  native Craft workflows" to fit their 30 characters. A test breaks each rule in
+  a scratch copy and expects the check to fail.
+
 ## 1.6.10 — 2026-12-07
 
 Card recheck for the fourteen apps whose pins moved in 1.6.7, 1.6.8 and 1.6.9,

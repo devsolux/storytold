@@ -9,6 +9,24 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
+## Antigravity overlay and DeepSeek Harness bundle (Unreleased) — December 7, 2026
+
+macOS (Darwin 27, arm64) with Python **3.11.18**:
+
+| Gate | Result |
+|---|---|
+| `make release` | `make check` passed (94 checks), **296 tests**, build, verify-build, and the 1.6.10 plugin and source ZIPs and DSH tarball, byte-identical across two runs. The tarball has 61 members, the plugin tree under `package/`. |
+| `make test-sdk` | The 8 synthetic-fixture checks passed with `mcp` 2.3.0 from the hash-locked `.venv`. |
+| `make host-validate` (Claude Code 2.1.282) | `claude plugin validate --strict` passed for the repository marketplace and the plugin. |
+| Schemas | `plugin.json` and `.plugin/plugin.json` against Agent Plugins 1.0.0, and `.antigravity-plugin/plugin.json` and `plugin.json` against Antigravity v1: no errors (jsonschema 4.26.0, schemas fetched once; hashes in the [source ledger](source-ledger.md)). A copy with `mcpServers` added was rejected by both. |
+| Guard tests | `test_check_refuses_broken_host_packaging` breaks 18 rules in a scratch copy (README host order, table of contents and placeholders; overlay keys, identity and paths; package keys, `engines.dsh` and the patch's row; default-loaded MCP, hook, rule and agent files) and `scripts/check.py` fails on each with the expected message. |
+| DSH composition | The installed DSH 0.2.2-rc.5 (`dsh --profile web --patch cordis.patch.yml --dump-config`, scratch `DSH_HOME`, `DSH_AGENTS_HOME` and working directory) composed the `storytold-skills` row, exit 0, no warning. |
+
+**Not run:** no Antigravity or DSH host installed or loaded the plugin. `agy` and
+`codex` are not installed on this Mac, and installing into the Desktop profile was
+not authorized, so whether Desktop lists the `craft` Skill is unverified. DSH
+0.2.3-alpha.4 was read in source, not run.
+
 ## Executed for 1.6.10 — December 7, 2026
 
 macOS (Darwin 27, arm64) with Python **3.11.18**, plus GitHub:

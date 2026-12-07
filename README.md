@@ -28,6 +28,7 @@ copies and verified exports.
 
 - [Overview](#overview)
 - [Quick start](#quick-start)
+- [Installation](#installation)
 - [The Craft App Suite](#the-craft-app-suite)
 - [Setting up the native apps](#setting-up-the-native-apps)
 - [Updating and removing](#updating-and-removing)
@@ -76,16 +77,12 @@ User + Claude Code / local Codex
 
 ## Quick start
 
-**1. Install the plugin.** Repository `devsolux/storytold`, plugin `storytold`,
-marketplace `devsolux-storytold`. Both hosts take **plugin@marketplace**:
-
-```bash
-claude plugin marketplace add https://github.com/devsolux/storytold
-claude plugin install storytold@devsolux-storytold
-
-codex plugin marketplace add devsolux/storytold
-codex plugin add storytold@devsolux-storytold
-```
+**1. Install the plugin** for your host:
+[Claude Code](#claude-code), [Codex CLI](#codex-cli),
+[Antigravity CLI](#antigravity-cli),
+[DeepSeek Harness Desktop](#deepseek-harness-desktop) or
+[another host](#other-hosts). [Installation](#installation) gives each host's
+steps.
 
 **2. Install the native apps.** From a clone, or from the installed plugin
 directory (`<home>/plugins/cache/devsolux-storytold/storytold/<version>/` under
@@ -99,14 +96,173 @@ python3 storytold.py setup --app photocraft
 python3 storytold.py setup --all --acknowledge-unconfined
 ```
 
-**3. Start a new host session** and use the Skill: `/storytold:craft` in Claude
-Code, or `storytold:craft` from the Codex Skill picker.
+**3. Start a new host session** and use the `craft` Skill: `/storytold:craft` in
+Claude Code, `storytold:craft` from the Codex Skill picker, and elsewhere as
+each host's subsection under [Installation](#installation) describes.
 
 `python3 storytold.py doctor` reports, per app, the desktop app, CLI and host
 registration it finds and prints the exact `setup` command for anything missing,
 and the `setup --upgrade` command for an install behind its pin
 (`registered_outdated`); the Skill offers the same command in chat when a server
 is not connected.
+
+## Installation
+
+Storytold installs from the public repository
+[devsolux/storytold](https://github.com/devsolux/storytold): plugin `storytold`,
+marketplace `devsolux-storytold`, generated runtime `plugins/storytold/`. That
+runtime is committed, so no host builds anything during installation. The hosts
+below are listed in a fixed order; pick yours, none depends on another.
+Installing the plugin adds the `craft` Skill, its references and the release
+manifest, never Craft binaries, MCP servers or permissions. `setup` installs the
+Craft CLIs and registers them with Claude Code and Codex only
+([Setting up the native apps](#setting-up-the-native-apps)). The
+[source ledger](docs/source-ledger.md) records each host's packaging and
+installation sources.
+
+### Claude Code
+
+Needs the Claude Code CLI; `claude plugin validate --strict` last passed with
+Claude Code 2.1.282. Claude Code takes **plugin@marketplace** and installs in
+user scope:
+
+```bash
+claude plugin marketplace add https://github.com/devsolux/storytold
+claude plugin install storytold@devsolux-storytold
+```
+
+Start a new session; the Skill is `/storytold:craft`. To update, then to remove:
+
+```bash
+claude plugin marketplace update devsolux-storytold
+claude plugin update storytold@devsolux-storytold
+```
+
+```bash
+claude plugin uninstall storytold@devsolux-storytold
+```
+
+From a source checkout, `make install-claude-local` installs the local
+marketplace instead.
+
+### Codex CLI
+
+Needs a Codex CLI with `codex plugin` marketplaces. Codex also takes
+**plugin@marketplace**:
+
+```bash
+codex plugin marketplace add devsolux/storytold
+codex plugin add storytold@devsolux-storytold
+```
+
+Start a new session and pick `storytold:craft` in the Skill picker. Codex has no
+`plugin update`: `marketplace upgrade` refreshes the Git snapshot and running
+`plugin add` again installs the newer version from it. To update, then to
+remove:
+
+```bash
+codex plugin marketplace upgrade devsolux-storytold
+codex plugin add storytold@devsolux-storytold
+```
+
+```bash
+codex plugin remove storytold@devsolux-storytold
+```
+
+From a source checkout, `make install-codex-local` installs the local
+marketplace instead.
+
+### Antigravity CLI
+
+Install the CLI from
+[Antigravity's getting started page](https://antigravity.google/docs/getting-started/?tab=cli).
+Antigravity reads `.antigravity-plugin/plugin.json`, its documented manifest for
+a plugin that also ships other hosts' manifests: it takes precedence over the
+portable `plugin.json` and adds the Storytold name and logo. The Skill loads
+from the default `skills/`. `agy plugin install` takes a GitHub URL only when the
+plugin sits at the repository root, and Storytold's sits in
+`plugins/storytold/`, so install from a clone:
+
+```bash
+git clone https://github.com/devsolux/storytold.git
+agy plugin validate "$PWD/storytold/plugins/storytold"
+agy plugin install "$PWD/storytold/plugins/storytold"
+```
+
+Antigravity's documentation says `validate` warns about the root `plugin.json`
+that the overlay shadows, which is expected in a multi-tool plugin, so `--strict`
+fails on that warning alone. The plugin installs in user scope, in
+`~/.gemini/config/plugins/storytold/`; `agy plugin list` shows it, and
+`agy plugin list --json` lists its one skill, `craft`, with no MCP server, agent,
+rule or hook. Antigravity documents no update command: pull the clone, run
+`agy plugin uninstall storytold`, and install again. From a source checkout,
+`make install-antigravity-local` runs the same install. `setup` does not register
+servers with Antigravity; add each one yourself with `agy mcp add`, taking its
+command and arguments from `config/portable.mcp.example.json` and the paths
+`setup --list` prints. No Antigravity host has validated or loaded Storytold yet.
+
+### DeepSeek Harness Desktop
+
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH)
+Desktop, from its
+[releases page](https://github.com/deepseek-ai/deepseek-harness/releases),
+installs plugins as npm *bundles* into its own `desktop` profile. The generated
+`plugins/storytold/` is such a bundle: its `package.json` declares one patch
+layer, `cordis.patch.yml`, which mounts the packaged `skills/` through DSH's own
+filesystem skill provider. It holds no code, install scripts or dependencies. It
+needs DSH 0.2.2-rc.5 or a later 0.2.x release (`engines.dsh` is
+`>=0.2.2-rc.5 <0.3.0-0`); DSH refuses it on any other version.
+
+Build the self-contained bundle from a clone with Python 3.11 or later:
+
+```bash
+git clone https://github.com/devsolux/storytold.git
+cd storytold
+python3 scripts/build.py dsh
+```
+
+The command prints the absolute path of `dist/storytold-<version>-dsh.tgz`. In
+Desktop, open **Plugins**, choose **Add plugin**, enter that path and install.
+**Installed** then lists `storytold`, whose page shows one row,
+`storytold-skills`; start a new session and check that the skill catalog lists
+`craft`. To install without building, enter the absolute path of the clone's
+`plugins/storytold` directory instead; DSH then links the clone, so keep it in
+place.
+
+Desktop's bundled `dsh` command manages the same profile: launch Desktop once,
+quit it fully, run
+`dsh plugin --profile desktop add /absolute/path/to/storytold-<version>-dsh.tgz`
+and reopen Desktop. To update, build the tarball from an updated clone, remove
+the bundle and add the new tarball. To remove it, uninstall `storytold` on the
+**Plugins** page, or run `dsh plugin --profile desktop remove storytold` with
+Desktop closed.
+
+The bundle is installed per profile, and its provider reads only the package's
+`skills/`, at the bundled rank: a project or user skill named `craft` in
+`.dsh/skills/`, `.agents/skills/`, `~/.dsh/skills/` or `~/.agents/skills/` takes
+precedence. Opening this repository as a DSH workspace does not discover the
+Skill, which lives in `skills/`. `setup` does not register the Craft MCP servers
+with DSH, DSH enables no MCP server by default, and this bundle adds none. The
+DSH CLI installs the same bundle into its own, separate profiles with
+`dsh plugin --profile <profile> add <absolute path>`, after which
+`dsh --profile <profile> --dump-config` shows its `storytold` layer. DSH
+0.2.2-rc.5 composed the patch read-only; no DSH host has installed or loaded the
+bundle yet.
+
+### Other hosts
+
+The same plugin carries manifests for GitHub Copilot CLI (`.plugin/plugin.json`,
+the portable manifest byte for byte) and Cursor (`.cursor-plugin/plugin.json`,
+listed in `.cursor-plugin/marketplace.json`). A checkout opened as the workspace
+points GitHub Copilot in VS Code (`.vscode/settings.json`) and Windsurf
+(`.windsurf/`) at the same `craft` Skill; these pointers apply only while that
+checkout is open. None of these hosts has loaded them yet, and `setup` registers
+the Craft MCP servers with Claude Code and Codex only; elsewhere, register a
+server yourself with `config/portable.mcp.example.json` as the template.
+
+`.gemini/` is not a plugin installation: it configures Gemini Code Assist
+pull-request review for this repository and takes effect only where that GitHub
+app is installed.
 
 ## The Craft App Suite
 
@@ -226,21 +382,10 @@ update.
 
 ### Update
 
-Updating takes two steps. First, update the plugin:
-
-```bash
-claude plugin marketplace update devsolux-storytold
-claude plugin update storytold@devsolux-storytold
-
-codex plugin marketplace upgrade devsolux-storytold
-codex plugin add storytold@devsolux-storytold
-```
-
-Codex has no `plugin update`: `marketplace upgrade` refreshes the Git snapshot
-and running `plugin add` again installs the newer version from it. A plugin
-update brings the Skill, docs and the refreshed release manifest; it never
-touches installed CLIs or host registrations, and the plugin directory now
-carries the new version number.
+Updating takes two steps. First, update the plugin with your host's commands
+under [Installation](#installation). A plugin update brings the Skill, docs and
+the refreshed release manifest; it never touches installed CLIs or host
+registrations, and the plugin directory now carries the new version number.
 
 Second, move the Craft CLIs. `--list` shows which pins moved
 (`manifest_commit_pinned: false`); `--all --upgrade` re-downloads only those
@@ -267,55 +412,13 @@ before 0.7.0 and PdfCraft before 0.9.0, which refuse the flags.
 
 ```bash
 python3 ~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/storytold.py setup --remove --all
-claude plugin uninstall storytold@devsolux-storytold
-codex plugin remove storytold@devsolux-storytold
 ```
 
-`setup --remove --all` first unregisters and deletes the fifteen
-Storytold-managed CLIs and their pins. The workspace and its outputs stay, and so
+Then uninstall the plugin with your host's command under
+[Installation](#installation). `setup --remove --all` first unregisters and
+deletes the fifteen Storytold-managed CLIs and their pins. The workspace and its outputs stay, and so
 does anything the lock cannot prove Storytold installed. Uninstalling the plugin
 alone would leave the servers registered and running.
-
-### Install from a source checkout
-
-The generated `plugins/storytold/` runtime is committed, so both hosts install
-straight from the public repository and nothing is built during installation.
-From a source checkout, `make install-claude-local` or `make install-codex-local`
-installs the local marketplace instead. These targets change host state; builds
-and tests never run them. Host packaging and installation sources are recorded
-in the [source ledger](docs/source-ledger.md).
-
-### Antigravity CLI
-
-Antigravity reads the generated runtime's portable `plugin.json` and its
-`skills/`. `agy plugin install` takes a GitHub URL only when the plugin sits at
-the repository root, and Storytold's sits in `plugins/storytold/`, so install
-from a clone. Install the CLI from
-[Antigravity's getting started page](https://antigravity.google/docs/getting-started/?tab=cli),
-then:
-
-```bash
-git clone https://github.com/devsolux/storytold.git
-agy plugin install "$PWD/storytold/plugins/storytold"
-```
-
-From a source checkout, `make install-antigravity-local` runs the same install.
-The plugin lands in `~/.gemini/config/plugins/storytold/`; `agy plugin list`
-shows it and `agy plugin uninstall storytold` removes it. Antigravity documents
-no update command: pull the clone, uninstall, and install again. `setup` does not
-register servers with Antigravity; add each one yourself with `agy mcp add`,
-taking its command and arguments from `config/portable.mcp.example.json` and the
-paths `setup --list` prints. No Antigravity host has loaded Storytold yet.
-
-### Other hosts
-
-Claude Code and Codex are the verified hosts. The same plugin also carries
-manifests for GitHub Copilot CLI (`.plugin/plugin.json`) and Cursor
-(`.cursor-plugin/`), and a checkout opened as the workspace points GitHub Copilot
-in VS Code (`.vscode/settings.json`) and Windsurf (`.windsurf/`) at the same
-`craft` Skill. None of these hosts has loaded them yet, and `setup` registers the
-Craft MCP servers with Claude Code and Codex only; elsewhere, register a server
-yourself with `config/portable.mcp.example.json` as the template.
 
 ## Where things live
 
@@ -379,6 +482,7 @@ make verify-build
 | `make test` | Run all core tests in an isolated source copy; no network or native binaries. |
 | `make build` / `make verify-build` | Generate the shared plugin from allowlisted canonical files, then check it for drift. |
 | `make package` / `make source` | Create the deterministic plugin ZIP and the complete source ZIP, each with a checksum. |
+| `make package-dsh` | Create the deterministic DeepSeek Harness bundle tarball, `dist/storytold-<version>-dsh.tgz`, with a checksum. |
 | `make release` | Ordered checks, core tests and reproducible packaging; no publishing or native acceptance claim. |
 | `make setup` / `make setup-probe` | Create a local `.venv`; then, as an explicit network opt-in, install the hash-locked official MCP SDK (`mcp==2.3.0`). |
 | `make test-sdk` | Exercise the real SDK against a synthetic stdio fixture, not the Craft apps. |
@@ -397,7 +501,9 @@ manifest validation, and Claude Code and Codex installation with Skill
 discovery have been run. `setup` has installed, probed and Sigstore-verified
 all fifteen Craft CLIs on macOS, Linux and Windows runners, and on a developer
 Mac as well. That is protocol-level evidence, not native acceptance:
-the gates in [acceptance](docs/acceptance.md) remain the operator's to run. The
+the gates in [acceptance](docs/acceptance.md) remain the operator's to run. No
+Antigravity, DeepSeek Harness, Cursor, Copilot, VS Code or Windsurf host has
+loaded the plugin yet. The
 [verification report](docs/verification.md) separates what was executed for
 each release from documentary evidence.
 
@@ -411,7 +517,7 @@ each release from documentary evidence.
 | `scripts/`, `Makefile` | Offline checks, tests, guarded builds and packaging |
 | `tests/` | Core regression tests, synthetic SDK fixture, native acceptance scenarios |
 | `docs/` | Architecture, operations, acceptance, sources and verification |
-| `plugins/storytold/` | Generated shared runtime; never edit it directly |
+| `plugins/storytold/` | Generated shared runtime and DeepSeek Harness bundle, with the Claude, portable, Copilot, Cursor and Antigravity manifests; never edit it directly |
 | `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Claude Code, Codex and Cursor marketplaces for that one runtime |
 | `.vscode/`, `.windsurf/`, `.gemini/` | Workspace pointers to the `craft` Skill; pull-request review settings |
 | `.github/workflows/` | Offline CI matrix and the release refresh every third day, signing and three-OS verification |

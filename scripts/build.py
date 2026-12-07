@@ -9,12 +9,12 @@ from storytold_tools.common import ROOT,local
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=['build','check','plugin','source','clean'])
+    p.add_argument('action',choices=['build','check','plugin','source','dsh','clean'])
     p.add_argument('--root',default=str(ROOT));a=p.parse_args()
     try:
         r=local(a.root)
         if a.action=='clean': print('\n'.join(clean(r)))
-        elif a.action in {'plugin','source'}: print(package(r,a.action))
+        elif a.action in {'plugin','source','dsh'}: print(package(r,a.action))
         else: print(build(r,check=a.action=='check'))
         return 0
     except (OSError,ValueError,KeyError,TypeError) as exc:

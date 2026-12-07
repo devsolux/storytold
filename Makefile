@@ -8,7 +8,7 @@ export PYTHONDONTWRITEBYTECODE := 1
 PLUGIN := storytold@devsolux-storytold
 REPOSITORY := devsolux/storytold
 
-.PHONY: help setup setup-probe lock-probe doctor refresh-releases sign-releases setup-confined check lint test test-sdk build verify-build publish-check package source release clean host-validate install-claude install-codex install-claude-local install-codex-local install-antigravity-local
+.PHONY: help setup setup-probe lock-probe doctor refresh-releases sign-releases setup-confined check lint test test-sdk build verify-build publish-check package package-dsh source release clean host-validate install-claude install-codex install-claude-local install-codex-local install-antigravity-local
 
 help: ## Show maintenance targets; no tools installed or started
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-23s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -62,6 +62,9 @@ publish-check: ## Offline gate before any push: source checks and committed-plug
 package: check build ## Create deterministic plugin ZIP and checksum
 	"$(PYTHON)" scripts/build.py plugin
 
+package-dsh: check build ## Create the deterministic DeepSeek Harness bundle tarball (dist/storytold-<version>-dsh.tgz)
+	"$(PYTHON)" scripts/build.py dsh
+
 source: check build ## Create complete source ZIP with generated plugin and checksum
 	"$(PYTHON)" scripts/build.py source
 
@@ -72,6 +75,7 @@ release: ## Ordered core verification and packages; no publish/native acceptance
 	$(MAKE) verify-build
 	"$(PYTHON)" scripts/build.py plugin
 	"$(PYTHON)" scripts/build.py source
+	"$(PYTHON)" scripts/build.py dsh
 
 clean: ## Remove only marked .build/ and dist/; preserve workspaces and .venv
 	"$(PYTHON)" scripts/build.py clean

@@ -32,18 +32,40 @@ acceptance remains an operator gate. Local Codex configuration is an additive
 adapter; remote ChatGPT, cloud execution and live GUI mode remain out of scope.
 No interpretation of a marketplace requirement creates a gateway need.
 
-The generated plugin carries four manifests built from `packaging/project.json`,
+The generated plugin carries six manifests built from `packaging/project.json`,
 with one identity, version and description:
 `.claude-plugin/plugin.json` for Claude Code, a portable root `plugin.json`
 whose `extensions.com.openai` object holds the Codex/OpenAI presentation, the same
-bytes at `.plugin/plugin.json`, where GitHub Copilot CLI looks, and
-`.cursor-plugin/plugin.json`, which names only the shared `skills/` and the logo.
+bytes at `.plugin/plugin.json`, where GitHub Copilot CLI looks,
+`.cursor-plugin/plugin.json`, which names only the shared `skills/` and the logo,
+`.antigravity-plugin/plugin.json` and the DeepSeek Harness `package.json`.
 The extension replaces the older `.codex-plugin/plugin.json` overlay, so the overlay
-is not generated. Antigravity reads the root `plugin.json` as it is, from a local
-install of `plugins/storytold/`; the build refuses an `.antigravity-plugin/`
-manifest that would shadow it and a plugin-level `mcp_config.json`, which
-Antigravity would activate. The Claude, Codex (`.agents/plugins/`) and Cursor marketplaces
+is not generated. The Claude, Codex (`.agents/plugins/`) and Cursor marketplaces
 point at the same `./plugins/storytold`, and no host gets a copy of the Skill.
+
+Antigravity documents `.antigravity-plugin/plugin.json` as the manifest of a plugin
+that also ships other tools' manifests, read before the root `plugin.json`. The
+generated overlay adds only Antigravity's schema URL, `displayName` and `logo` to
+the shared identity. Skills stay at the plugin root, so the overlay is the only
+file in `.antigravity-plugin/`. This reverses the 1.6.9 decision to refuse the
+overlay and use the root manifest as it is: with the overlay, the Storytold name
+and logo reach Antigravity without a field its schema refuses in `plugin.json`.
+The build still refuses a plugin-level `mcp_config.json` or `hooks.json`, and
+`rules/`, `agents/`, `commands/` and `hooks/` folders, which Antigravity or
+another host would load or activate without a manifest naming them.
+
+DeepSeek Harness (DSH) installs npm bundles into a profile. The generated
+`package.json` is private and has no `main`, `bin`, `scripts` or dependencies: it
+declares `engines.dsh` and one patch layer, `cordis.patch.yml`. The patch inserts a
+single row of DSH's own `@deepseek-ai/dsh-skill-filesystem` provider, with default
+roots off, that reads the package's `skills/` at the rank DSH gives bundled skills,
+below project and user skills. Its one `!!js` value resolves the package's own
+directory from the profile, so the row works where the package manager links or
+copies it. It adds no MCP server, hook, tool or setting, and toggles no other row.
+`scripts/build.py dsh` packs the committed runtime as one deterministic npm
+tarball for Desktop's **Add plugin** field. Workspace `.dsh/skills` or
+`.agents/skills` links were not added: a symlinked Skill would lose the
+plugin-root `storytold.py`, `config/` and `docs/` its instructions name.
 
 Hosts that read instructions from an open workspace instead of an installed
 plugin get thin pointers in the source tree: `.vscode/settings.json` maps

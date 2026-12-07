@@ -43,6 +43,7 @@ jobs:
       - run: python scripts/build.py check
       - run: python scripts/build.py plugin
       - run: python scripts/build.py source
+      - run: python scripts/build.py dsh
   sdk-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 10

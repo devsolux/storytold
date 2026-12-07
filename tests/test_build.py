@@ -1,13 +1,16 @@
 from pathlib import Path
+import hashlib
 import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import unittest
 import zipfile
-from storytold_tools.build import source_map,render,build,package,clean,disposable,allowlist,ensure_owned
+from storytold_tools.build import (DSH_COMPATIBILITY,DSH_TAR_TIME,source_map,render,build,package,clean,disposable,
+                                   allowlist,ensure_owned)
 from storytold_tools.common import ROOT,StorytoldError
 from tests.support import WorkspaceCase
 
@@ -19,11 +22,12 @@ class BuildTests(WorkspaceCase):
     def test_shared_manifest_identity_and_skill(self):
         target=build(self.repo)
         project=json.loads((self.repo/'packaging/project.json').read_text())
-        for name in ('plugin.json','.plugin/plugin.json','.claude-plugin/plugin.json','.cursor-plugin/plugin.json'):
+        for name in ('plugin.json','.plugin/plugin.json','.claude-plugin/plugin.json','.cursor-plugin/plugin.json',
+                     '.antigravity-plugin/plugin.json','package.json'):
             manifest=json.loads((target/name).read_text())
             self.assertEqual((manifest['name'],manifest['license']),('storytold','MIT'))
             self.assertEqual((manifest['version'],manifest['description']),(project['version'],project['description']))
-            self.assertFalse({'mcpServers','mcp','hooks'}&set(manifest))
+            self.assertFalse({'mcpServers','mcp','hooks','agents','commands','rules','scripts'}&set(manifest))
         # One portable manifest at both locations, so the copy Copilot CLI reads cannot drift.
         self.assertEqual((target/'.plugin/plugin.json').read_bytes(),(target/'plugin.json').read_bytes())
         cursor=json.loads((target/'.cursor-plugin/plugin.json').read_text())
@@ -43,6 +47,92 @@ class BuildTests(WorkspaceCase):
         self.assertFalse((target/'assets/icon.svg').exists())
         self.assertTrue((target/'skills/craft/SKILL.md').exists())
         self.assertFalse((target/'.mcp.json').exists());self.assertFalse((target/'mcp.json').exists())
+    def test_antigravity_overlay_and_dsh_bundle(self):
+        target=build(self.repo)
+        # Antigravity reads its overlay before plugin.json; the overlay adds only its schema, name and logo.
+        overlay=json.loads((target/'.antigravity-plugin/plugin.json').read_text())
+        self.assertEqual(overlay['$schema'],'https://antigravity.google/schemas/v1/plugin.json')
+        self.assertEqual((overlay['displayName'],overlay['logo']),('Storytold','./assets/logo.png'))
+        self.assertEqual([q.name for q in (target/'.antigravity-plugin').iterdir()],['plugin.json'])
+        for name in ('mcp_config.json','hooks.json','rules','agents','commands','hooks'):
+            self.assertFalse((target/name).exists(),name)
+        # DSH: a declarative npm bundle, no code to run on install.
+        bundle=json.loads((target/'package.json').read_text())
+        self.assertIs(bundle['private'],True)
+        self.assertEqual((bundle['engines'],bundle['dsh']),({'dsh':DSH_COMPATIBILITY},{'bundle':{'patch':'./cordis.patch.yml'}}))
+        self.assertFalse({'main','exports','bin','dependencies','peerDependencies','optionalDependencies','files'}&set(bundle))
+        patch=(target/'cordis.patch.yml').read_text()
+        self.assertIn("name: '@deepseek-ai/dsh-skill-filesystem'",patch)
+        self.assertIn('includeDefaultRoots: false',patch)
+        self.assertIn(".resolve('storytold/package.json')",patch)
+    def test_dsh_tarball_is_the_runtime_as_one_npm_package(self):
+        target=build(self.repo);path=package(self.repo,'dsh')
+        version=json.loads((self.repo/'packaging/project.json').read_text())['version']
+        self.assertEqual(path.name,f'storytold-{version}-dsh.tgz')
+        data=path.read_bytes();self.assertEqual(data,package(self.repo,'dsh').read_bytes())
+        self.assertEqual(data[4:8],b'\0\0\0\0')  # gzip header mtime
+        self.assertEqual(path.with_name(path.name+'.sha256').read_text(),hashlib.sha256(data).hexdigest()+'  '+path.name+'\n')
+        with tarfile.open(path,'r:gz') as t:
+            members=t.getmembers();files={m.name:t.extractfile(m).read() for m in members}
+        self.assertEqual([m.name for m in members],sorted(files))
+        for m in members:
+            self.assertTrue(m.isfile() and (m.mode,m.uid,m.gid,m.uname,m.gname,m.mtime)==(0o644,0,0,'','',DSH_TAR_TIME),m.name)
+        runtime={q.relative_to(target).as_posix():q.read_bytes() for q in target.rglob('*') if q.is_file()}
+        self.assertEqual(files,{'package/'+name:body for name,body in runtime.items()})
+        skills={name:body for name,body in source_map(self.repo).items() if name.startswith('skills/')}
+        self.assertTrue(skills);self.assertEqual({n:files['package/'+n] for n in skills},skills)
+    def check_with(self,path,edit):
+        p=self.repo/path;text=p.read_text(encoding='utf-8');p.write_text(edit(text),encoding='utf-8')
+        try:
+            return subprocess.run([sys.executable,str(self.repo/'scripts/check.py')],capture_output=True,text=True,
+                                  encoding='utf-8',env={**os.environ,'PYTHONIOENCODING':'utf-8'},check=False)
+        finally:p.write_text(text,encoding='utf-8')
+    def test_check_refuses_broken_host_packaging(self):
+        r=self.check_with('README.md',lambda t:t);self.assertEqual(r.returncode,0,r.stderr)
+        def once(old,new):
+            def edit(text):
+                self.assertEqual(text.count(old),1,old);return text.replace(old,new)
+            return edit
+        def swap_hosts(text):
+            return text.replace('### Claude Code\n','### @\n').replace('### Codex CLI\n','### Claude Code\n').replace('### @\n','### Codex CLI\n')
+        def both(*edits):
+            def edit(text):
+                for one in edits:text=one(text)
+                return text
+            return edit
+        build_py='storytold_tools/build.py'
+        add="result[DSH_PATCH]=dsh_patch(p['name'])"
+        overlay="'logo':'./assets/logo.png'})"
+        cases=[
+            ('README.md',swap_hosts,'installation hosts must be'),
+            ('README.DE.md',once('- [Installation](#installation)\n',''),'table of contents must link'),
+            ('README.TR.md',once('### Diğer host\'lar\n','### Diğer\n'),'installation hosts must be'),
+            ('README.TR.md',once('### Codex CLI\n','### Codex CLI\n\n`<owner>`\n'),'placeholder'),
+            ('README.md',once('### Codex CLI\n','### Codex CLI\n\nSee {{plugin}}.\n'),'placeholder'),
+            (build_py,once(overlay,"'logo':'./assets/logo.png','skills':'./skills/'})"),'Antigravity overlay'),
+            (build_py,once(overlay,"'logo':'./assets/logo.png','version':'0.0.0'})"),'identity'),
+            (build_py,once(overlay,"'logo':'../logo.png'})"),'leaves the plugin'),
+            (build_py,once("'private':True,","'private':True,'scripts':{'postinstall':'node x.js'},"),'scripts'),
+            (build_py,once("'private':True,","'private':True,'main':'index.js',"),'DSH package.json'),
+            (build_py,once("'engines':{'dsh':DSH_COMPATIBILITY}","'engines':{'dsh':'*'}"),'engines.dsh'),
+            (build_py,once("includeDefaultRoots: false","includeDefaultRoots: true"),'default roots'),
+            (build_py,once(r"bundledSkillDir: !!js {skills}\n'",r"bundledSkillDir: !!js {skills}\n- remove:\n    - id: other\n'"),
+             'exactly one row'),
+            (build_py,once(add,add+";result['mcp_config.json']=b'{}'"),'auto-activate'),
+            (build_py,once(add,add+";result['rules/x.md']=b'x'"),'rules'),
+            # The check stands on its own when the generator's refusals are gone.
+            (build_py,both(once("require(not {'.mcp.json'","require(True or not {'.mcp.json'"),
+                           once(add,add+";result['hooks.json']=b'{}'")),'no host may discover'),
+            (build_py,both(once("require(not any(n.split('/')[0]","require(True or not any(n.split('/')[0]"),
+                           once(add,add+";result['agents/x.md']=b'x'")),'no host may discover'),
+            (build_py,both(once("require([n for n in result if n.startswith('.antigravity-plugin/')]",
+                                "require(True or [n for n in result if n.startswith('.antigravity-plugin/')]"),
+                           once(add,add+";result['.antigravity-plugin/skills/x/SKILL.md']=b'x'")),'skills and other components'),
+        ]
+        for path,edit,message in cases:
+            with self.subTest(path=path,message=message):
+                r=self.check_with(path,edit)
+                self.assertEqual(r.returncode,1,r.stdout[-300:]);self.assertIn(message,r.stderr)
     def test_generated_drift_is_detected(self):
         build(self.repo);p=self.repo/'skills/craft/SKILL.md';p.write_text(p.read_text()+'\nSource change.\n')
         with self.assertRaises(StorytoldError): build(self.repo,check=True)
@@ -115,6 +205,11 @@ class BuildTests(WorkspaceCase):
         self.assertIn('agy plugin install "'+self.repo.resolve().as_posix()+'/plugins/storytold"',r.stdout)
         r=subprocess.run(['make','-n','build','PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
         self.assertNotIn('plugin install',r.stdout);self.assertNotIn('pip install',r.stdout)
+        # The DSH bundle is only packaged; installing it into a DSH profile is the user's step.
+        r=subprocess.run(['make','-n','package-dsh','PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
+        self.assertEqual(r.returncode,0,r.stderr);self.assertIn('scripts/build.py dsh',r.stdout)
+        for word in ('dsh plugin','npm ','plugin add','plugin install'):
+            self.assertNotIn(word,r.stdout)
         # Release and the push gate are offline; only explicit github-* targets publish.
         r=subprocess.run(['make','-n','release','publish-check','PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
         self.assertEqual(r.returncode,0,r.stderr)

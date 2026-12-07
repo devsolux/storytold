@@ -4741,7 +4741,8 @@ pages, and its [plugin schema](https://antigravity.google/schemas/v1/plugin.json
   `enable`, `disable`, `uninstall` and `validate` subcommands and no update
   command.
 - A plugin-root `mcp_config.json` registers and activates servers. The build
-  refuses that file and an `.antigravity-plugin/` manifest; Antigravity's own
+  refuses that file and, until the section below, refused an
+  `.antigravity-plugin/` manifest; Antigravity's own
   servers go in `~/.gemini/config/mcp_config.json` through `agy mcp add`, which
   `setup` does not call.
 - The build-plugins page arrived truncated, so its remaining sections, including
@@ -4750,3 +4751,60 @@ pages, and its [plugin schema](https://antigravity.google/schemas/v1/plugin.json
 `agy` is not installed on the machine that made this change. Neither
 `agy plugin validate --strict` nor an install ran; Antigravity acceptance is an
 operator gate.
+
+## Antigravity overlay and DeepSeek Harness bundle — 2026-12-07
+
+Reference material, read on 2026-12-07 as data, with no code run from it:
+
+- [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model)
+  at `ca1b27a90d5a55d5d1f4091833b7919f3789c8f7` (2026-12-07). Its manifests,
+  marketplaces and host pointers are unchanged since `e295575` above. Upstream
+  keeps its plugin at the repository root with `source: "./"`, and has a
+  `.codex-plugin/` overlay and an `.agents/skills` link; Storytold keeps the
+  generated runtime in `plugins/storytold/`, keeps `.codex-plugin/` out
+  (`AGENTS.md`), and links no skill (see the ADR-002 note on resource paths).
+  Upstream ships no Antigravity overlay or DSH bundle; both follow the hosts'
+  own documentation and source.
+- Schemas, fetched once and kept out of the repository:
+  [Agent Plugins 1.0.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)
+  (SHA-256 `0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883`)
+  and [Antigravity v1](https://antigravity.google/schemas/v1/plugin.json)
+  (SHA-256 `0eea5e483af6f03fa099f32b065d2924a323f1a616ed0323cfa0b7a74ff9543c`).
+  Both set `additionalProperties: false`; `scripts/check.py` holds their
+  top-level keys. Every generated manifest validated against its schema with
+  jsonschema 4.26.0, and a manifest with an added `mcpServers` key was rejected
+  by both.
+- Antigravity's [plugins](https://antigravity.google/docs/plugins) and
+  [build plugins](https://antigravity.google/docs/build-plugins) pages, read in
+  full this time: `.antigravity-plugin/plugin.json` is the documented manifest for
+  a plugin that also ships other tools' files and takes precedence over the root
+  `plugin.json`; `agy plugin validate` warns about a shadowed root manifest and
+  other tools' files, and `--strict` turns warnings into errors. A plugin's
+  `mcp_config.json`, `hooks.json`, `rules/` and `agents/` load by default; the
+  build and `scripts/check.py` refuse all four.
+- [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness),
+  its latest GitHub release `dsh-v0.2.3-alpha.4` at
+  `da0d9842537f4ce472691d53ad9467eaa5a0b0a8` (2026-12-05), compared with
+  `dsh-v0.2.2-rc.5` at `9c2670d3bce5275e0d1610272958121af87787bb`, the version
+  of the DeepSeek Harness Desktop installed on the machine that made this change.
+  Files read: `docs/cookbook/adding-a-package.md`,
+  `packages/boot/app-boot/README.md` and `src/index.ts` (bundle and patch
+  composition, profiles), `packages/boot/plugin-manager/README.md` and
+  `src/install-spec.ts` (path and tarball specs, `engines.dsh` matching with
+  prereleases), `packages/client/ui-plugin-manager/README.md` (the Desktop
+  **Plugins** page), `packages/skill/skill-filesystem/README.md`, `package.json`
+  and `src/index.ts` (roots, ranks, `includeDefaultRoots`, `bundledSkillDir`), and
+  `vendor/loader/src/config/utils.ts` (how `!!js` values are evaluated).
+  Between the two tags these files changed, but not in what the patch relies
+  on: the provider's config keys, their defaults, the root ranks and the `!!js`
+  evaluation are the same. alpha.4 adds entry validation (a row needs a string
+  `name`; `id` must be a string), which the one row meets, and reworks how
+  patch layers compose; that composition was read there, not run.
+
+Evidence levels for the new files:
+
+| File | Evidence |
+|---|---|
+| `.antigravity-plugin/plugin.json` | Schema-valid and checked offline. `agy` is not installed here, so neither `validate` nor an install ran. |
+| `package.json`, `cordis.patch.yml` | DSH 0.2.2-rc.5's own `dsh --profile web --patch cordis.patch.yml --dump-config`, run read-only with `DSH_HOME`, `DSH_AGENTS_HOME` and the working directory in scratch folders, composed the `storytold-skills` row with exit 0 and no warning. Its `--dump-config-schema` accepted the row; that command exits 1 with the same four warnings and errors without the patch. The `!!js` path, replayed with the loader's own evaluation in Node, resolved the package's `skills/` in a hoisted and a linked layout. No DSH host installed the bundle or listed the Skill. |
+| `dist/storytold-<version>-dsh.tgz` | Deterministic and byte-identical across runs; its members are the plugin tree under `package/`. Not installed. |

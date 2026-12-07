@@ -30,6 +30,7 @@ boyama) hazırlanmış kopyalar ve doğrulanmış dışa aktarımlar üzerinden 
 
 - [Genel bakış](#genel-bakış)
 - [Hızlı başlangıç](#hızlı-başlangıç)
+- [Kurulum](#kurulum)
 - [Craft App Suite uygulamaları](#craft-app-suite-uygulamaları)
 - [Yerel uygulamaların kurulumu](#yerel-uygulamaların-kurulumu)
 - [Güncelleme ve kaldırma](#güncelleme-ve-kaldırma)
@@ -84,17 +85,11 @@ Kullanıcı + Claude Code / yerel Codex
 
 ## Hızlı başlangıç
 
-**1. Eklentiyi kurun.** Depo `devsolux/storytold`, eklenti `storytold`, pazar
-yeri `devsolux-storytold`. Her iki host da **plugin@marketplace** biçimini
-kullanır:
-
-```bash
-claude plugin marketplace add https://github.com/devsolux/storytold
-claude plugin install storytold@devsolux-storytold
-
-codex plugin marketplace add devsolux/storytold
-codex plugin add storytold@devsolux-storytold
-```
+**1. Eklentiyi host'unuza kurun:** [Claude Code](#claude-code),
+[Codex CLI](#codex-cli), [Antigravity CLI](#antigravity-cli),
+[DeepSeek Harness Desktop](#deepseek-harness-desktop) ya da
+[başka bir host](#diğer-hostlar). [Kurulum](#kurulum) her host'un adımlarını
+verir.
 
 **2. Yerel uygulamaları kurun.** Bir klondan ya da kurulu eklenti dizininden
 (`~/.claude` veya `~/.codex` altında
@@ -109,14 +104,179 @@ python3 storytold.py setup --app photocraft
 python3 storytold.py setup --all --acknowledge-unconfined
 ```
 
-**3. Yeni bir host oturumu başlatın** ve Skill'i kullanın: Claude Code'da
-`/storytold:craft`, Codex'te ise Skill seçicisinden `storytold:craft`.
+**3. Yeni bir host oturumu başlatın** ve `craft` Skill'ini kullanın: Claude
+Code'da `/storytold:craft`, Codex'te Skill seçicisinden `storytold:craft`, başka
+yerlerde ise host'un [Kurulum](#kurulum) altındaki bölümünün anlattığı gibi.
 
 `python3 storytold.py doctor` her uygulama için bulduğu masaüstü uygulamasını,
 CLI'yi ve host kaydını bildirir ve eksik olan her şey için tam `setup` komutunu,
 sabitlenen sürümün gerisinde kalan bir kurulum (`registered_outdated`) için de
 `setup --upgrade` komutunu yazdırır; bir sunucu bağlı değilken Skill aynı komutu
 sohbette önerir.
+
+## Kurulum
+
+Storytold herkese açık
+[devsolux/storytold](https://github.com/devsolux/storytold) deposundan kurulur:
+eklenti `storytold`, pazar yeri `devsolux-storytold`, üretilen çalışma zamanı
+`plugins/storytold/`. Bu çalışma zamanı depoya işlenmiştir; bu yüzden hiçbir
+host kurulum sırasında bir şey derlemez. Host'lar sabit bir sırayla
+listelenir; kendinizinkini seçin, hiçbiri bir diğerine bağlı değildir. Eklenti
+`craft` Skill'ini, başvuru belgelerini ve sürüm manifestini ekler; asla Craft
+ikili dosyalarını, MCP sunucularını ya da izinleri eklemez. `setup` Craft
+CLI'lerini kurar ve yalnızca Claude Code ile Codex'e kaydeder
+([Yerel uygulamaların kurulumu](#yerel-uygulamaların-kurulumu)). Her host'un
+paketleme ve kurulum kaynakları [kaynak defterinde](docs/source-ledger.md)
+kayıtlıdır.
+
+### Claude Code
+
+Claude Code CLI gerekir; `claude plugin validate --strict` en son Claude Code
+2.1.282 ile geçti. Claude Code **plugin@marketplace** biçimini kullanır ve
+kullanıcı kapsamında kurar:
+
+```bash
+claude plugin marketplace add https://github.com/devsolux/storytold
+claude plugin install storytold@devsolux-storytold
+```
+
+Yeni bir oturum başlatın; Skill `/storytold:craft` adını taşır. Güncellemek,
+ardından kaldırmak için:
+
+```bash
+claude plugin marketplace update devsolux-storytold
+claude plugin update storytold@devsolux-storytold
+```
+
+```bash
+claude plugin uninstall storytold@devsolux-storytold
+```
+
+Bir kaynak kopyasında `make install-claude-local` bunun yerine yerel pazar
+yerini kurar.
+
+### Codex CLI
+
+`codex plugin` pazar yerlerini destekleyen bir Codex CLI gerekir. Codex de
+**plugin@marketplace** biçimini kullanır:
+
+```bash
+codex plugin marketplace add devsolux/storytold
+codex plugin add storytold@devsolux-storytold
+```
+
+Yeni bir oturum başlatın ve Skill seçicisinden `storytold:craft`'ı seçin.
+Codex'te `plugin update` yoktur: `marketplace upgrade` Git anlık görüntüsünü
+yeniler, `plugin add` yeniden çalıştırıldığında yeni sürümü oradan kurar.
+Güncellemek, ardından kaldırmak için:
+
+```bash
+codex plugin marketplace upgrade devsolux-storytold
+codex plugin add storytold@devsolux-storytold
+```
+
+```bash
+codex plugin remove storytold@devsolux-storytold
+```
+
+Bir kaynak kopyasında `make install-codex-local` bunun yerine yerel pazar
+yerini kurar.
+
+### Antigravity CLI
+
+CLI'yi
+[Antigravity'nin başlangıç sayfasından](https://antigravity.google/docs/getting-started/?tab=cli)
+kurun. Antigravity, başka araçların manifestlerini de taşıyan bir eklenti için
+belgelediği manifest olan `.antigravity-plugin/plugin.json` dosyasını okur: Bu
+dosya taşınabilir `plugin.json`'dan önceliklidir ve Storytold adını ve logosunu
+ekler. Skill varsayılan `skills/` klasöründen yüklenir. `agy plugin install`
+bir GitHub URL'sini yalnızca eklenti deponun kökündeyse kabul eder;
+Storytold'unki `plugins/storytold/` içindedir, bu yüzden bir klondan kurun:
+
+```bash
+git clone https://github.com/devsolux/storytold.git
+agy plugin validate "$PWD/storytold/plugins/storytold"
+agy plugin install "$PWD/storytold/plugins/storytold"
+```
+
+Antigravity'nin belgelerine göre `validate`, katmanın gölgelediği kök
+`plugin.json` için uyarı verir; çok araçlı bir eklentide bu beklenen bir
+durumdur, bu yüzden `--strict` yalnızca bu uyarı nedeniyle başarısız olur.
+Eklenti kullanıcı kapsamında, `~/.gemini/config/plugins/storytold/` altına
+kurulur; `agy plugin list` onu gösterir, `agy plugin list --json` ise tek
+Skill'ini, `craft`'ı, MCP sunucusu, ajan, kural ya da kanca olmadan listeler.
+Antigravity bir güncelleme komutu belgelemez: klonu güncelleyin,
+`agy plugin uninstall storytold` çalıştırın ve yeniden kurun. Bir kaynak
+kopyasında `make install-antigravity-local` aynı kurulumu yapar. `setup`
+sunucuları Antigravity'ye kaydetmez; her birini `agy mcp add` ile kendiniz
+ekleyin, komutu ve argümanları `config/portable.mcp.example.json` dosyasından,
+yolları da `setup --list` çıktısından alın. Henüz hiçbir Antigravity host'u
+Storytold'u doğrulamadı ya da yüklemedi.
+
+### DeepSeek Harness Desktop
+
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH)
+Desktop, [sürümler sayfasından](https://github.com/deepseek-ai/deepseek-harness/releases)
+edinilir ve eklentileri npm *paketleri* (bundle) olarak kendi `desktop`
+profiline kurar. Üretilen `plugins/storytold/` böyle bir pakettir: `package.json`
+dosyası tek bir yama katmanı, `cordis.patch.yml`, bildirir; bu katman paketteki
+`skills/` klasörünü DSH'nin kendi dosya sistemi Skill sağlayıcısıyla bağlar.
+Kod, kurulum betiği ya da bağımlılık içermez. DSH 0.2.2-rc.5 ya da daha yeni bir
+0.2.x sürümü gerektirir (`engines.dsh` değeri `>=0.2.2-rc.5 <0.3.0-0`); DSH başka
+her sürümde onu reddeder.
+
+Kendi kendine yeten paketi Python 3.11 ya da daha yenisiyle bir klondan
+derleyin:
+
+```bash
+git clone https://github.com/devsolux/storytold.git
+cd storytold
+python3 scripts/build.py dsh
+```
+
+Komut `dist/storytold-<version>-dsh.tgz` dosyasının mutlak yolunu yazdırır.
+Desktop'ta **Plugins** sayfasını açın, **Add plugin**'i seçin, bu yolu girin ve
+kurun. Ardından **Installed** listesinde `storytold` görünür; sayfası tek bir
+satır, `storytold-skills`, gösterir. Yeni bir oturum başlatın ve Skill
+kataloğunun `craft`'ı listelediğini denetleyin. Derlemeden kurmak için bunun
+yerine klondaki `plugins/storytold` dizininin mutlak yolunu girin; DSH bu durumda
+klonu bağlar, bu yüzden klonu yerinde tutun.
+
+Desktop ile gelen `dsh` komutu aynı profili yönetir: Desktop'ı bir kez
+başlatın, tamamen kapatın,
+`dsh plugin --profile desktop add /mutlak/yol/storytold-<version>-dsh.tgz`
+komutunu çalıştırın ve Desktop'ı yeniden açın. Güncellemek için tar arşivini
+güncellenmiş bir klondan derleyin, paketi kaldırın ve yeni arşivi ekleyin.
+Kaldırmak için **Plugins** sayfasında `storytold`'u kaldırın ya da Desktop
+kapalıyken `dsh plugin --profile desktop remove storytold` çalıştırın.
+
+Paket profil başına kurulur ve sağlayıcısı yalnızca paketin `skills/`
+klasörünü, paketle gelen Skill'lerin sırasında okur: `.dsh/skills/`,
+`.agents/skills/`, `~/.dsh/skills/` ya da `~/.agents/skills/` içindeki `craft`
+adlı bir proje ya da kullanıcı Skill'i önceliklidir. Bu depoyu bir DSH çalışma
+alanı olarak açmak Skill'i keşfetmez, çünkü Skill `skills/` içindedir. `setup`
+Craft MCP sunucularını DSH'ye kaydetmez, DSH varsayılan olarak hiçbir MCP
+sunucusunu etkinleştirmez ve bu paket de hiçbirini eklemez. DSH CLI aynı paketi
+kendi ayrı profillerine `dsh plugin --profile <profil> add <mutlak yol>` ile
+kurar; ardından `dsh --profile <profil> --dump-config` paketin `storytold`
+katmanını gösterir. DSH 0.2.2-rc.5 yamayı salt okunur biçimde birleştirdi; henüz
+hiçbir DSH host'u paketi kurmadı ya da yüklemedi.
+
+### Diğer host'lar
+
+Aynı eklenti GitHub Copilot CLI (`.plugin/plugin.json`, taşınabilir manifestin
+bayt bayt aynısı) ve Cursor (`.cursor-plugin/plugin.json`,
+`.cursor-plugin/marketplace.json` içinde listelenir) için de manifest taşır.
+Çalışma alanı olarak açılan bir kaynak kopyası VS Code'daki GitHub Copilot'u
+(`.vscode/settings.json`) ve Windsurf'ü (`.windsurf/`) aynı `craft` Skill'ine
+yönlendirir; bu yönlendirmeler yalnızca o kopya açıkken geçerlidir. Bu
+host'ların hiçbiri bunları henüz yüklemedi ve `setup` Craft MCP sunucularını
+yalnızca Claude Code ve Codex'e kaydeder; başka yerlerde bir sunucuyu
+`config/portable.mcp.example.json` dosyasını şablon alarak kendiniz kaydedin.
+
+`.gemini/` bir eklenti kurulumu değildir: Bu depo için Gemini Code Assist pull
+request incelemesini yapılandırır ve yalnızca o GitHub uygulamasının kurulu
+olduğu yerde etkili olur.
 
 ## Craft App Suite uygulamaları
 
@@ -242,19 +402,8 @@ güncellemesiyle alır.
 
 ### Güncelleme
 
-Güncelleme iki adımdan oluşur. Önce eklentiyi güncelleyin:
-
-```bash
-claude plugin marketplace update devsolux-storytold
-claude plugin update storytold@devsolux-storytold
-
-codex plugin marketplace upgrade devsolux-storytold
-codex plugin add storytold@devsolux-storytold
-```
-
-Codex'te `plugin update` yoktur: `marketplace upgrade` Git anlık görüntüsünü
-yeniler, `plugin add` yeniden çalıştırıldığında yeni sürümü oradan kurar. Bir
-eklenti güncellemesi Skill'i, belgeleri ve yenilenmiş sürüm manifestini getirir;
+Güncelleme iki adımdan oluşur. Önce eklentiyi host'unuzun [Kurulum](#kurulum)
+altındaki komutlarıyla güncelleyin. Bir eklenti güncellemesi Skill'i, belgeleri ve yenilenmiş sürüm manifestini getirir;
 kurulu CLI'lere ve host kayıtlarına asla dokunmaz ve eklenti dizini artık yeni
 sürüm numarasını taşır.
 
@@ -285,59 +434,14 @@ de aynısı geçerlidir.
 
 ```bash
 python3 ~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/storytold.py setup --remove --all
-claude plugin uninstall storytold@devsolux-storytold
-codex plugin remove storytold@devsolux-storytold
 ```
 
+Ardından eklentiyi host'unuzun [Kurulum](#kurulum) altındaki komutuyla kaldırın.
 `setup --remove --all` önce Storytold'un yönettiği on beş CLI'nin kaydını
 kaldırır, ikili dosyaları ve sabitlemeleri siler. Çalışma alanı ve çıktılar
 kalır; kilidin Storytold tarafından kurulduğunu kanıtlayamadığı hiçbir şey de
 silinmez. Yalnızca eklentiyi kaldırmak sunucuları kayıtlı ve çalışır durumda
 bırakır.
-
-### Kaynak kopyasından kurulum
-
-Üretilen `plugins/storytold/` çalışma zamanı depoya işlenmiştir; bu yüzden her
-iki host da doğrudan herkese açık depodan kurar ve kurulum sırasında hiçbir şey
-derlenmez. Kaynak kopyasından `make install-claude-local` ya da
-`make install-codex-local` bunun yerine yerel pazar yerini kurar. Bu hedefler
-host durumunu değiştirir; derlemeler ve testler bunları asla çalıştırmaz. Host
-paketleme ve kurulum kaynakları [kaynak defterinde](docs/source-ledger.md)
-kayıtlıdır.
-
-### Antigravity CLI
-
-Antigravity, üretilen çalışma zamanının taşınabilir `plugin.json` dosyasını ve
-`skills/` klasörünü okur. `agy plugin install` bir GitHub URL'sini yalnızca
-eklenti deponun kökündeyse kabul eder; Storytold'unki `plugins/storytold/`
-içindedir, bu yüzden bir klondan kurun. CLI'yi
-[Antigravity'nin başlangıç sayfasından](https://antigravity.google/docs/getting-started/?tab=cli)
-kurun, ardından:
-
-```bash
-git clone https://github.com/devsolux/storytold.git
-agy plugin install "$PWD/storytold/plugins/storytold"
-```
-
-Bir kaynak kopyasında `make install-antigravity-local` aynı kurulumu yapar.
-Eklenti `~/.gemini/config/plugins/storytold/` altına kurulur; `agy plugin list`
-onu gösterir, `agy plugin uninstall storytold` kaldırır. Antigravity bir
-güncelleme komutu belgelemez: klonu güncelleyin, kaldırın ve yeniden kurun.
-`setup` sunucuları Antigravity'ye kaydetmez; her birini `agy mcp add` ile
-kendiniz ekleyin, komutu ve argümanları `config/portable.mcp.example.json`
-dosyasından, yolları da `setup --list` çıktısından alın. Henüz hiçbir
-Antigravity host'u Storytold'u yüklemedi.
-
-### Diğer host'lar
-
-Doğrulanmış host'lar Claude Code ve Codex'tir. Aynı eklenti GitHub Copilot CLI
-(`.plugin/plugin.json`) ve Cursor (`.cursor-plugin/`) için de manifest taşır;
-çalışma alanı olarak açılan bir kaynak kopyası VS Code'daki GitHub Copilot'u
-(`.vscode/settings.json`) ve Windsurf'ü (`.windsurf/`) aynı `craft` Skill'ine
-yönlendirir. Bu host'ların hiçbiri bunları henüz yüklemedi ve `setup` Craft MCP
-sunucularını yalnızca Claude Code ve Codex'e kaydeder; başka yerlerde bir
-sunucuyu `config/portable.mcp.example.json` dosyasını şablon alarak kendiniz
-kaydedin.
 
 ## Neler nerede
 
@@ -406,6 +510,7 @@ make verify-build
 | `make test` | Tüm çekirdek testleri yalıtılmış bir kaynak kopyasında çalıştırır; ağ ya da yerel ikili dosya kullanmaz. |
 | `make build` / `make verify-build` | Ortak eklentiyi izin listesindeki kanonik dosyalardan üretir, ardından sapmaya karşı denetler. |
 | `make package` / `make source` | Deterministik eklenti ZIP'ini ve eksiksiz kaynak ZIP'ini, her birini sağlama toplamıyla oluşturur. |
+| `make package-dsh` | Deterministik DeepSeek Harness paketini, `dist/storytold-<version>-dsh.tgz`, sağlama toplamıyla oluşturur. |
 | `make release` | Sıralı denetimler, çekirdek testler ve yeniden üretilebilir paketleme; yayımlama ya da yerel kabul iddiası yoktur. |
 | `make setup` / `make setup-probe` | Yerel bir `.venv` oluşturur; ardından açık bir ağ tercihi olarak özet kilitli resmi MCP SDK'yı (`mcp==2.3.0`) kurar. |
 | `make test-sdk` | Gerçek SDK'yı Craft uygulamalarına değil, sentetik bir stdio fikstürüne karşı sınar. |
@@ -426,7 +531,9 @@ manifest doğrulaması ve Skill keşfiyle Claude Code ve Codex kurulumu
 runner'larında kurdu, yokladı ve Sigstore ile doğruladı; tümünü ayrıca bir
 geliştirici Mac'inde de. Bu, protokol düzeyinde bir kanıttır, yerel kabul değildir:
 [kabul](docs/acceptance.md) belgesindeki aşamaları çalıştırmak işletmeciye
-kalır. [Doğrulama raporu](docs/verification.md), her sürüm için gerçekten
+kalır. Henüz hiçbir Antigravity, DeepSeek Harness, Cursor, Copilot, VS Code
+ya da Windsurf host'u eklentiyi yüklemedi.
+[Doğrulama raporu](docs/verification.md), her sürüm için gerçekten
 çalıştırılanları belgesel kanıttan ayırır.
 
 ## Depo haritası
@@ -439,7 +546,7 @@ kalır. [Doğrulama raporu](docs/verification.md), her sürüm için gerçekten
 | `scripts/`, `Makefile` | Çevrimdışı denetimler, testler, korumalı derlemeler ve paketleme |
 | `tests/` | Çekirdek regresyon testleri, sentetik SDK fikstürü, yerel kabul senaryoları |
 | `docs/` | Mimari, işletim, kabul, kaynaklar ve doğrulama |
-| `plugins/storytold/` | Üretilen ortak çalışma zamanı; asla doğrudan düzenlemeyin |
+| `plugins/storytold/` | Üretilen ortak çalışma zamanı ve DeepSeek Harness paketi; Claude, taşınabilir, Copilot, Cursor ve Antigravity manifestleriyle; asla doğrudan düzenlemeyin |
 | `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Bu tek çalışma zamanı için Claude Code, Codex ve Cursor pazar yerleri |
 | `.vscode/`, `.windsurf/`, `.gemini/` | `craft` Skill'ine çalışma alanı yönlendirmeleri; pull request inceleme ayarları |
 | `.github/workflows/` | Çevrimdışı CI matrisi ile üç günde bir sürüm yenileme, imzalama ve üç işletim sisteminde doğrulama |
