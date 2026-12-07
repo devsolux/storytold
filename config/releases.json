@@ -95,48 +95,48 @@
     "figcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 117665252,
-          "name": "figcraft-0.19.0-linux-x86_64.tar.gz",
-          "sha256": "fd640e7b3af81a5a8661c808f353ce4f0902d2e05af111f61af9e8d603433b60"
+          "bytes": 126501899,
+          "name": "figcraft-0.20.0-linux-x86_64.tar.gz",
+          "sha256": "f94ac94d4415ed53d8807207d9cc4506162fec7dd57809c4a19904457f2af826"
         },
         "macos": {
-          "bytes": 101751434,
-          "name": "figcraft-cli-0.19.0-macos-universal.zip",
-          "sha256": "435a282994cbcdb35d6dfbf9d52e303fce7b3ab47ed21b8759723704d1a546e7"
+          "bytes": 106934503,
+          "name": "figcraft-cli-0.20.0-macos-universal.zip",
+          "sha256": "18afa7cce8e246f7c4e243cb190f4238d6cf29cb74e49a9e9dde4afad6e589bd"
         },
         "windows-x64": {
-          "bytes": 118870178,
-          "name": "figcraft-0.19.0-windows-x64-portable.zip",
-          "sha256": "d7139c1cd72fc07aa48e703a0916ed89ec6df1a276e15ea034fcb45372e32e6c"
+          "bytes": 127923745,
+          "name": "figcraft-0.20.0-windows-x64-portable.zip",
+          "sha256": "c7e8b6b2b9e8ba8696b2411c9e11d826f36d41b6d200939b9d97127013d095c6"
         }
       },
-      "commit": "929ccc1e7596bedc6f93b7b1496ec045648ecfc7",
+      "commit": "7caa0f2a188a0ce83e7d50562dfff50d81705d20",
       "smoke_tool": "inspect_document",
-      "tag": "v0.19.0",
-      "version": "0.19.0"
+      "tag": "v0.20.0",
+      "version": "0.20.0"
     },
     "filmcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 121371233,
-          "name": "filmcraft-0.21.0-linux-x86_64.tar.gz",
-          "sha256": "4023f8c864ee2bf9b66319cd5b6e719e66c5f49b892720ae78bf62253af8d39d"
+          "bytes": 121412589,
+          "name": "filmcraft-0.21.1-linux-x86_64.tar.gz",
+          "sha256": "899e882e0b09ecbb7f3903b3babc61e774fb9c517074e3f0c47afb1b91b9a172"
         },
         "macos": {
-          "bytes": 103205226,
-          "name": "filmcraft-cli-0.21.0-macos-universal.zip",
-          "sha256": "edabb29c2e2ff310e34fde6507283d2f56bda784231ac487719c2f755bfe0085"
+          "bytes": 103238382,
+          "name": "filmcraft-cli-0.21.1-macos-universal.zip",
+          "sha256": "97580c16a9ec5f45ca2748fd5d59d689317f947a4776b17a7e236401db877b75"
         },
         "windows-x64": {
-          "bytes": 122916385,
-          "name": "filmcraft-0.21.0-windows-x64-portable.zip",
-          "sha256": "59aa7c7f8e4ad2bb14ce58622b4d22d7ed0142172c5597a6a3f81f6eb20862da"
+          "bytes": 122961678,
+          "name": "filmcraft-0.21.1-windows-x64-portable.zip",
+          "sha256": "f30e9b77f48a443ad7a226b2a61e7eae12cb72a7cfa242213a768f46f6a14890"
         }
       },
-      "commit": "1d72183dba1a424c16404741982472f98e294253",
+      "commit": "b2853f13f27f3bafdaf96666f9c5f121bf98f7df",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.21.0",
-      "version": "0.21.0"
+      "tag": "v0.21.1",
+      "version": "0.21.1"
     },
     "gridcraft": {
       "assets": {
@@ -233,25 +233,25 @@
     "photocraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 139481224,
-          "name": "photocraft-0.23.1-linux-x86_64.tar.gz",
-          "sha256": "4383aef67a07cc370ad250a6ed60015205d3e6c463faf3ff4b0f67b8178ccfc8"
+          "bytes": 200591811,
+          "name": "photocraft-0.24.2-linux-x86_64.tar.gz",
+          "sha256": "ec4dd0d51abbe89921ceea5af77e6d14f1799ecbac081df30d0eb43670a1276b"
         },
         "macos": {
-          "bytes": 120474491,
-          "name": "photocraft-cli-0.23.1-macos-universal.zip",
-          "sha256": "a6ecdc6d4add02881642bda0a0b191b4974118651f2ec5641dc71b2c3ff4b752"
+          "bytes": 138933028,
+          "name": "photocraft-cli-0.24.2-macos-universal.zip",
+          "sha256": "4fef8d7f704838a402cf236b46eacf860bcf2274c68dc71d9c6b5691cad6954f"
         },
         "windows-x64": {
-          "bytes": 143135209,
-          "name": "photocraft-0.23.1-windows-x64-portable.zip",
-          "sha256": "6317e764ecfa804227c38079311bea489283ab383ef040c81ef2fd6d86bd60b1"
+          "bytes": 207007172,
+          "name": "photocraft-0.24.2-windows-x64-portable.zip",
+          "sha256": "aab954bcaf54819f7bb401507d29f019bd5ea1dd17d6437f496d2049d79d607b"
         }
       },
-      "commit": "45066c48292e92229ada3459a83453439514c83d",
+      "commit": "bdc42775ff6d07b65929c3e9bd56efa6c64fc5dc",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.23.1",
-      "version": "0.23.1"
+      "tag": "v0.24.2",
+      "version": "0.24.2"
     },
     "soundcraft": {
       "assets": {
@@ -279,25 +279,25 @@
     "texturecraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 43027525,
-          "name": "texturecraft-0.6.1-linux-x86_64.tar.gz",
-          "sha256": "e17d14a1ebb9f611da461708c29888750f982fdd7f0cd11e1690ec4a84068600"
+          "bytes": 70339481,
+          "name": "texturecraft-0.7.1-linux-x86_64.tar.gz",
+          "sha256": "477c69eb7fc859b301ad2998d3ed4ef0bf2ee661446a7247613e27b371d39ec1"
         },
         "macos": {
-          "bytes": 16929077,
-          "name": "texturecraft-cli-0.6.1-macos-universal.zip",
-          "sha256": "80a65494a740d100797d54a55c43ff32ee40ee19678eebae8200f52cbba33bdc"
+          "bytes": 28459618,
+          "name": "texturecraft-cli-0.7.1-macos-universal.zip",
+          "sha256": "5a38a19576c0c99f09833ef16da570def8ea62331c6985612e6b2f3997d1f685"
         },
         "windows-x64": {
-          "bytes": 43265538,
-          "name": "texturecraft-0.6.1-windows-x64-portable.zip",
-          "sha256": "0f17a4be9464f4280f7a930bd06ca99b22bd99db5c0b2fc61ea15253a7e96024"
+          "bytes": 72892808,
+          "name": "texturecraft-0.7.1-windows-x64-portable.zip",
+          "sha256": "1a73d8a8a052646753ced462df4d0ee292c4e2ac6d841e114dcf6fa82b48e88f"
         }
       },
-      "commit": "34a196190fe2daa2f43017a0f32b254cca4836f2",
+      "commit": "f245cab2aa6789dc4fa0f0dc7d236ef9b1b68261",
       "smoke_tool": "session_inspect",
-      "tag": "v0.6.1",
-      "version": "0.6.1"
+      "tag": "v0.7.1",
+      "version": "0.7.1"
     },
     "vectorcraft": {
       "assets": {
@@ -325,29 +325,29 @@
     "wordcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 167021719,
-          "name": "wordcraft-0.20.0-linux-x86_64.tar.gz",
-          "sha256": "f6087e7b4ae3b1ecd4ef9fe9e32db107ca23717cece1a11b7b6140d41ea716af"
+          "bytes": 170177192,
+          "name": "wordcraft-0.20.2-linux-x86_64.tar.gz",
+          "sha256": "90052c33b18bedfbbb1c767b1a2a9621be210aefa13804f2ca589591b659339a"
         },
         "macos": {
-          "bytes": 117603683,
-          "name": "wordcraft-cli-0.20.0-macos-universal.zip",
-          "sha256": "166998b57f4234caec1a28c4562b298f0787634ee7e1d1e14fa0495ee92f3d40"
+          "bytes": 119264190,
+          "name": "wordcraft-cli-0.20.2-macos-universal.zip",
+          "sha256": "fe1eb0b997a12a5d21b9c5b1d8f67254ef26345026ca778d6f15b28279368977"
         },
         "windows-x64": {
-          "bytes": 167125092,
-          "name": "wordcraft-0.20.0-windows-x64-portable.zip",
-          "sha256": "f319789d414d41b015a9ee36ef2b04f68073859fd02684cdb19c52a3c5c0af1f"
+          "bytes": 170201006,
+          "name": "wordcraft-0.20.2-windows-x64-portable.zip",
+          "sha256": "61aa4f12cad10e06ad5366cc25415d264dbde8d8c5a395e1fecb9677afc8893c"
         }
       },
-      "commit": "72798d3db1b1e61681e1c5e78007fce4a1ccaf11",
+      "commit": "683cf4f8c89b7cad951f6189aa57696f8acd20a4",
       "smoke_tool": "inspect_document",
-      "tag": "v0.20.0",
-      "version": "0.20.0"
+      "tag": "v0.20.2",
+      "version": "0.20.2"
     }
   },
   "basis": "Latest GitHub releases of storytold/<app> on the review date; archive hashes copied from each release's SHA256SUMS.txt; smoke tools verified in the tag's MCP source. Reviewed pins, not binary execution evidence. Sigstore bundles for the extracted CLIs live in config/signatures.json.",
-  "reviewed": "2026-12-04",
+  "reviewed": "2026-12-07",
   "schema_version": 2,
   "signers": {
     "apple_team_id": "DJ6XS33FX8",
