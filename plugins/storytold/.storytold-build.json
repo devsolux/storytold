@@ -1,8 +1,8 @@
 {
   "files": {
-    ".claude-plugin/plugin.json": "352eb49f6988ddb6f3c9391e5573de275d4427eb26ee6a476f7b3717ec8acf4b",
-    ".cursor-plugin/plugin.json": "1c90ddafbdbd8bf754e1b6ccc7bdfa57cfe6f7cd1683f92440e3de94207c33ca",
-    ".plugin/plugin.json": "653dd7c8469f5ac049720bc242b995c407f49548c4a0c07719996a08ba53d503",
+    ".claude-plugin/plugin.json": "e9d915d8bb0ab661d8f807a1d29e6ccb2ed2e8b138c636ed8dd2f6902e910024",
+    ".cursor-plugin/plugin.json": "4113258eab74fd1fb02c1aefd3b69f48cf3d2a35f505d33ba877e9618b7f569e",
+    ".plugin/plugin.json": "b49d380c2158f07db0823913796d5fe41c739b435602ab3a94467c1f4597632e",
     "LICENSE": "1b27293f1fa43edad3840ee0ac38ea8de030f04ac58760002efa8f8475d4ac15",
     "LICENSE-NOTICE.md": "ee5a41813106cbf8206d88cd2b32f23914ecf1a0afb5328d995db4af5d40aa18",
     "README.md": "30f761dfe35702004f7545317e2cf6554d27a95ac6455b62b11b633cac7891ec",
@@ -19,12 +19,12 @@
     "docs/acceptance.md": "f8e4288277ec3c1c0d5e5ab8e3a426c191464b4c87694b8dc4124f126282525e",
     "docs/architecture.md": "2f110d0733fa9fd6572f1db124b87a7f20f096f36cdb3120abc03ab45765ea06",
     "docs/operations.md": "457d9739fc8e61f44de982ada1390bf142b1088b8992edb0a1193b55f3c00672",
-    "docs/source-ledger.md": "30d4a0e83760668b93ce27175b8a1e3111228d4c11d995e52bb586e324875d10",
+    "docs/source-ledger.md": "9689890e594a7e919be7093d2f5bb53b6a685606ab191747a6f8985e222e41d3",
     "docs/sources/Claude_Code_Craft_Native_MCP_Project_Plan.md": "fabea9691589f563c6f9f7a8df89d2d8b835ea933315ad4d6c1ad5b8dfd0cbc1",
     "docs/sources/Crafting_Apps_CLI_MCP_Integration_Reference.md": "3f0ec5724b801db503d10947c2e06c5a0c79e68f0996cb7684f10a77ef92f45c",
     "docs/sources/README.md": "b7bf7f4350bdb122dc05ec667293dc59618fdd063d59aa2ecb4a0b0d7fd843ce",
-    "docs/verification.md": "8a271f14a12b5b5fa3ed7340bbbac82f0c70e8639d4fd2e9f84e6588fd85498e",
-    "plugin.json": "653dd7c8469f5ac049720bc242b995c407f49548c4a0c07719996a08ba53d503",
+    "docs/verification.md": "d316070319f5985deced1a6d80e5edb112a4c3d6fdd20828d6d203a30cde6897",
+    "plugin.json": "b49d380c2158f07db0823913796d5fe41c739b435602ab3a94467c1f4597632e",
     "requirements-probe.lock": "6b0b890b0e64580d2881e32ed05e7dc076f2130cd14adeb579a23906e23af7c3",
     "requirements-probe.txt": "25b65e8f66b8b54d52b66871309ee49cd774e77c85e891098a752211e32af22b",
     "skills/craft/SKILL.md": "bb69745484962b5035dd6bcd85fc312bb26a23ba8e57872447e83a780e2cad2d",
@@ -60,5 +60,5 @@
   },
   "generator": "storytold_tools.build",
   "schema_version": 1,
-  "version": "1.6.9"
+  "version": "1.6.10"
 }

@@ -1,6 +1,6 @@
 # Source ledger and verification scope
 
-Review dates: **2026-10-12 to 2026-11-27** (each section names its own). The integration uses the attached project plan as its
+Review dates: **2026-10-12 to 2026-12-07** (each section names its own). The integration uses the attached project plan as its
 architecture authority. Fresh public-document checks supplement its implementation
 mechanics; they do not silently replace its decisions or prove native behavior.
 
@@ -4640,6 +4640,15 @@ Findings that change how an agent works:
   recipient-list, table and picture limits, local-time revision dates,
   `SOURCE_DATE_EPOCH` and the date.
 
+
+## No pin moved for 1.6.10 — 2026-12-07
+
+1.6.10 changes no pin: the fifteen rows and their Sigstore bundles are those of
+release 1.6.9 (pull request #25), each its app's latest release on 2026-12-07, and the
+section above rechecks the fourteen cards whose pins moved since 1.6.6. The `--headless`
+launch for FigCraft, PhotoCraft, TextureCraft and WordCraft and CADCraft's root flags stay
+pending as reviewed catalog changes; until then the cards and the safety guide carry the
+open-window rule.
 
 ## Build infrastructure
 

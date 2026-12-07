@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.6.10 — 2026-12-07
+
+Card recheck for the fourteen apps whose pins moved in 1.6.7, 1.6.8 and 1.6.9,
+and Skill guidance for the open-window route four of them added. No pin moved:
+every pin is its app's latest release on 2026-12-07.
 
 - Cards: all fourteen apps whose pins moved in 1.6.7, 1.6.8 and 1.6.9 rechecked at
   those tags (every app but MaterialCraft), with the findings in the source ledger. No

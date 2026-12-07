@@ -1,4 +1,4 @@
-# Verification status — 1.6.1
+# Verification status — 1.6.10
 
 Native application and host *acceptance* (M0–M4) remain **not run**: this
 repository neither ships nor executes Craft binaries. All fifteen CLIs have
@@ -8,6 +8,21 @@ MaterialCraft and TextureCraft since November 13, 2026; tables below). That is M
 PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are the acceptance
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
+
+## Executed for 1.6.10 — December 7, 2026
+
+macOS (Darwin 27, arm64) with Python **3.11.18**, plus GitHub:
+
+| Gate | Result |
+|---|---|
+| `make release` | `make check` passed (85 checks), **293 tests**, build, verify-build and the 1.6.10 plugin and source ZIPs, byte-identical across two runs. |
+| `make test-sdk` | The 8 synthetic-fixture checks passed with `mcp` 2.3.0 from the hash-locked `.venv`. |
+| `make host-validate` (Claude Code 2.1.282) | `claude plugin validate --strict` passed for the repository marketplace and the 1.6.10 plugin. |
+
+**Not run:** no pin moved and no Craft binary ran on the developer Mac; the card recheck
+below is source review plus the release workflow's runner evidence. The Cursor, Copilot,
+VS Code, Windsurf and Antigravity entry points from 1.6.9 have still not been loaded by
+those hosts.
 
 ## Card recheck at the pull request #23, #24 and #25 pins — December 7, 2026
 
