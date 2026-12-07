@@ -184,8 +184,10 @@ def check() -> dict:
     checks.append('release-verification-strict-provenance-after-bundle-check')
     # A job holding the write token runs no repository code: the release files are built read-only from the
     # merged commit, and the one step that creates the release checks and attaches them.
-    jobs = dict(re.findall(r'^  ([a-z-]+):\n((?:(?:    .*)?\n)*)', refresh.split('\njobs:\n', 1)[1], re.M))
-    require({'refresh', 'publish', 'verify', 'merge', 'assets', 'release'} <= set(jobs), 'release workflow jobs missing')
+    _, found, body = refresh.partition('\njobs:\n')
+    jobs = dict(re.findall(r'^  ([a-z-]+):\n((?:(?:    .*)?\n)*)', body, re.M))
+    require(found and {'refresh', 'publish', 'verify', 'merge', 'assets', 'release'} <= set(jobs),
+            'release workflow jobs missing (or the file lost its LF line endings, which .gitattributes sets)')
     for name, body in sorted(jobs.items()):
         if 'contents: write' in body:
             require(not re.search(r'\bpython\b|scripts/', body),

@@ -82,11 +82,13 @@ class BuildTests(WorkspaceCase):
         skills={name:body for name,body in source_map(self.repo).items() if name.startswith('skills/')}
         self.assertTrue(skills);self.assertEqual({n:files['package/'+n] for n in skills},skills)
     def check_with(self,path,edit):
-        p=self.repo/path;text=p.read_text(encoding='utf-8');p.write_text(edit(text),encoding='utf-8')
+        # Bytes in and out: write_text would turn every \n into \r\n on Windows, a change of its own.
+        p=self.repo/path;original=p.read_bytes();p.write_bytes(edit(original.decode('utf-8')).encode('utf-8'))
         try:
             return subprocess.run([sys.executable,str(self.repo/'scripts/check.py')],capture_output=True,text=True,
                                   encoding='utf-8',env={**os.environ,'PYTHONIOENCODING':'utf-8'},check=False)
-        finally:p.write_text(text,encoding='utf-8')
+        finally:
+            p.write_bytes(original);self.assertEqual(p.read_bytes(),original)
     def test_check_refuses_broken_host_packaging(self):
         r=self.check_with('README.md',lambda t:t);self.assertEqual(r.returncode,0,r.stderr)
         def once(old,new):
