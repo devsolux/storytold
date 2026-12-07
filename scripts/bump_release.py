@@ -1,4 +1,4 @@
-"""Open the next patch release after the scheduled refresh moved a pin: version and changelog section.
+"""Open the next patch release after the release refresh moved a pin: version and changelog section.
 
 Workflow step, no network. After scripts/refresh_releases.py rewrote
 config/releases.json, this moves packaging/project.json to the next patch

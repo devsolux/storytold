@@ -111,7 +111,7 @@ headless/isolation/fidelity evidence.
 | OS/host permissions | Actual access controls and user approval | Inferences from prompt text |
 | Builder | One canonical runtime, generated manifests and archives | Installation, enablement or publishing |
 | `setup` | On explicit command: download, verification, pin, probe, user-scope registration via host CLIs | Choosing versions silently, running unasked, OS isolation, editing host files itself |
-| Release workflow | Manifest refresh every third day, keyless signing of pinned CLIs, three-OS verify, one reviewable pull request | Changing users' machines, bypassing a red verify matrix |
+| Release workflow | Manifest refresh on demand, keyless signing of pinned CLIs, three-OS verify, one reviewable pull request | Changing users' machines, bypassing a red verify matrix |
 
 Probe fingerprints bind catalog entry, binary, source pin, workspace id, paths,
 arguments, platform and working directory. Configuration rejects stale, synthetic,

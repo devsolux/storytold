@@ -112,10 +112,11 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(loop.index('find_pr'),loop.index('gh pr create'));self.assertIn('gh pr edit',loop);self.assertIn('sleep',loop)
         self.assertIn('GitHub said:',publish)
         self.assertLess(merge.index('for attempt in'),merge.index('gh pr list'));self.assertLess(merge.index('gh pr list'),merge.index('gh pr merge'))
-    def test_refresh_runs_every_third_day_and_on_demand(self):
+    def test_refresh_runs_on_demand_only(self):
+        # The operator starts each refresh (make github-run-workflow); no schedule or push starts one.
         text=(ROOT/'.github/workflows/releases.yml').read_text(encoding='utf-8');trigger=text[text.index('\non:'):text.index('\npermissions:')]
-        self.assertEqual(re.findall(r"cron:\s*'([^']*)'",trigger),['23 5 */3 * *'])
-        self.assertIn('  workflow_dispatch:',trigger)
+        self.assertEqual(trigger,'\non:\n  workflow_dispatch:')
+        self.assertEqual(re.findall(r'cron:',text),[])
         # The Sigstore identity names the file path, so the workflow's name is free to change but the file is not.
         self.assertIn(r'\.github/workflows/releases\.yml@refs/heads/main',load_releases()['signers']['sigstore_identity_regexp'])
     def test_ci_ignores_the_files_the_workflow_owns(self):

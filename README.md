@@ -375,18 +375,18 @@ present. Until a release has a bundle, or without cosign,
 `--trust-upstream-sums` proceeds on the manifest and `SHA256SUMS.txt` alone and
 says so in the lock.
 
-### Release refresh every third day
+### Release refresh on demand
 
-The workflow checks every app's latest release every third day of the month
-(1, 4, …, 31: never more than three days apart; `make github-run-workflow`
-checks at once), rewrites the manifest, signs new CLIs, rebuilds the plugin,
-runs the checks and the real `setup` on Linux, Windows and macOS runners, and
-opens one pull request on `bot/releases` for review (set the repository
-variable `STORYTOLD_AUTO_MERGE=true` to merge green runs automatically). A run that moves a pin also bumps Storytold's patch
-version and writes that release's changelog section; merging publishes the
-GitHub release `v<version>` with the plugin ZIP, source ZIP and DeepSeek Harness
-tarball built from the merged commit. Users receive the new pins with the next plugin
-update.
+`make github-run-workflow` starts the release workflow. It has no schedule, so
+new Craft releases reach Storytold only when the operator runs it. The workflow
+checks every app's latest release, rewrites the manifest, signs new CLIs,
+rebuilds the plugin, runs the checks and the real `setup` on Linux, Windows and
+macOS runners, and opens one pull request on `bot/releases` for review (set the
+repository variable `STORYTOLD_AUTO_MERGE=true` to merge green runs
+automatically). A run that moves a pin also bumps Storytold's patch version and
+writes that release's changelog section; merging publishes the GitHub release
+`v<version>` with the plugin ZIP, source ZIP and DeepSeek Harness tarball built
+from the merged commit. Users receive the new pins with the next plugin update.
 
 ## Updating and removing
 
@@ -530,7 +530,7 @@ each release from documentary evidence.
 | `plugins/storytold/` | Generated shared runtime and DeepSeek Harness bundle, with the Claude, portable, Copilot, Cursor and Antigravity manifests; never edit it directly |
 | `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Claude Code, Codex and Cursor marketplaces for that one runtime |
 | `.vscode/`, `.windsurf/`, `.gemini/` | Workspace pointers to the `craft` Skill; pull-request review settings |
-| `.github/workflows/` | Offline CI matrix and the release refresh every third day, signing and three-OS verification |
+| `.github/workflows/` | Offline CI matrix and the on-demand release refresh, signing and three-OS verification |
 
 [Architecture](docs/architecture.md) records why the native plan takes
 precedence over the older gateway reference and which component owns what.

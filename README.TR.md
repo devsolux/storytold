@@ -391,19 +391,20 @@ doğrular. Bir sürümün paketi olmadığında ya da cosign yokken
 `--trust-upstream-sums` yalnızca manifest ve `SHA256SUMS.txt` ile ilerler ve
 bunu kilide yazar.
 
-### Üç günde bir sürüm yenileme
+### İsteğe bağlı sürüm yenileme
 
-İş akışı ayın her üçüncü gününde (1, 4, …, 31: iki çalıştırma arası hiçbir
-zaman üç günü aşmaz; `make github-run-workflow` hemen denetler) her
-uygulamanın son sürümünü denetler, manifesti yeniden
-yazar, yeni CLI'leri imzalar, eklentiyi yeniden derler, denetimleri ve gerçek
-`setup`'ı Linux, Windows ve macOS runner'larında çalıştırır ve inceleme için
-`bot/releases` üzerinde tek bir çekme isteği açar (yeşil çalıştırmaları otomatik
-birleştirmek için depo değişkeni `STORYTOLD_AUTO_MERGE=true` olarak ayarlanır).
-Bir sabitlemeyi taşıyan çalıştırma ayrıca Storytold'un yama sürümünü artırır ve
-o sürümün değişiklik günlüğü bölümünü yazar; birleştirme `v<version>` GitHub
-sürümünü, birleştirilen commit'ten derlenen eklenti ZIP'i, kaynak ZIP'i ve
-DeepSeek Harness arşiviyle birlikte yayımlar. Kullanıcılar yeni sabitlemeleri bir sonraki eklenti
+`make github-run-workflow` sürüm iş akışını başlatır. İş akışının bir
+zamanlaması yoktur; yeni Craft sürümleri Storytold'a yalnızca işletmeci onu
+çalıştırdığında ulaşır. İş akışı her uygulamanın son sürümünü denetler,
+manifesti yeniden yazar, yeni CLI'leri imzalar, eklentiyi yeniden derler,
+denetimleri ve gerçek `setup`'ı Linux, Windows ve macOS runner'larında
+çalıştırır ve inceleme için `bot/releases` üzerinde tek bir çekme isteği açar
+(yeşil çalıştırmaları otomatik birleştirmek için depo değişkeni
+`STORYTOLD_AUTO_MERGE=true` olarak ayarlanır). Bir sabitlemeyi taşıyan
+çalıştırma ayrıca Storytold'un yama sürümünü artırır ve o sürümün değişiklik
+günlüğü bölümünü yazar; birleştirme `v<version>` GitHub sürümünü, birleştirilen
+commit'ten derlenen eklenti ZIP'i, kaynak ZIP'i ve DeepSeek Harness arşiviyle
+birlikte yayımlar. Kullanıcılar yeni sabitlemeleri bir sonraki eklenti
 güncellemesiyle alır.
 
 ## Güncelleme ve kaldırma
@@ -557,7 +558,7 @@ ya da Windsurf host'u eklentiyi yüklemedi.
 | `plugins/storytold/` | Üretilen ortak çalışma zamanı ve DeepSeek Harness paketi; Claude, taşınabilir, Copilot, Cursor ve Antigravity manifestleriyle; asla doğrudan düzenlemeyin |
 | `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Bu tek çalışma zamanı için Claude Code, Codex ve Cursor pazar yerleri |
 | `.vscode/`, `.windsurf/`, `.gemini/` | `craft` Skill'ine çalışma alanı yönlendirmeleri; pull request inceleme ayarları |
-| `.github/workflows/` | Çevrimdışı CI matrisi ile üç günde bir sürüm yenileme, imzalama ve üç işletim sisteminde doğrulama |
+| `.github/workflows/` | Çevrimdışı CI matrisi ile isteğe bağlı sürüm yenileme, imzalama ve üç işletim sisteminde doğrulama |
 
 [Mimari](docs/architecture.md), yerel planın neden eski ağ geçidi
 referansından önce geldiğini ve hangi bileşenin neye sahip olduğunu kayda

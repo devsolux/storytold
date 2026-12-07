@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Release refresh: the workflow has no schedule anymore and runs only when the
+  operator starts it with `make github-run-workflow`, so new Craft releases wait
+  for that run. The READMEs, guides and operations notes say so, and a test
+  keeps the workflow on manual start.
 - Release files: every GitHub release carries the plugin ZIP, the source ZIP and
   the DeepSeek Harness tarball built from its commit, each with a `.sha256` file;
   v1.6.11 got them afterwards, byte-identical to a rebuild at its commit. The

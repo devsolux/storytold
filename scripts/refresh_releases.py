@@ -6,7 +6,7 @@ reviewed smoke tools and signers, and rewrites the manifest in canonical JSON
 for all supported platforms. Review the diff and rerun make check before
 committing; nothing is downloaded or executed beyond those small metadata files.
 Each of the 45 requests is tried up to three times (15 s, then 45 s apart) on a
-dropped connection, a 5xx or a 429, so one GitHub hiccup does not cost the scheduled
+dropped connection, a 5xx or a 429, so one GitHub hiccup does not cost the refresh
 run; any other HTTP error, such as a release without SHA256SUMS.txt, is final.
 """
 from __future__ import annotations
@@ -51,7 +51,7 @@ def version_key(app: str, version: str) -> tuple[int, ...]:
 
 
 def guard(app: str, pinned: dict, latest: dict) -> None:
-    """Refuse what a daily refresh must never accept unreviewed: a downgrade or a re-published tag."""
+    """Refuse what a refresh must never accept unreviewed: a downgrade or a re-published tag."""
     require(version_key(app, latest['version']) >= version_key(app, pinned['version']),
             f"{app}: the latest release {latest['tag']} is older than the pinned {pinned['tag']}; review it by hand")
     if latest['tag'] != pinned['tag']:

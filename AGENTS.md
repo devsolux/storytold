@@ -12,7 +12,7 @@ commit directly to main, and push main only when the operator asks. One commit
 holds one change that can be described in one subject line and reverted alone:
 it passes the gates by itself and carries the plugins/storytold it regenerates,
 and anything unrelated found along the way gets its own commit.
-The release workflow's bot/releases pull request (every third day) is the one exception,
+The release workflow's bot/releases pull request (when the operator runs it) is the one exception,
 and it is merged into main on its own, so start with `git pull --ff-only origin
 main` (or `make github-pull`) before reading or editing. Upstream references in
 app cards, the catalog's documentation links and the docs point at each Craft
@@ -63,7 +63,7 @@ only when the operator asks, never as a side effect of a commit. The tag and
 release go through `make github-release`, which publishes only the pushed main
 commit whose CI run has passed, with the plugin ZIP, source ZIP and DeepSeek
 Harness tarball built at that commit. The one automated release is the
-workflow's own: a scheduled run that moves a pin bumps the patch version with
+workflow's own: a refresh run that moves a pin bumps the patch version with
 scripts/bump_release.py in its pull request, its merge job merges it, and its
 release job tags the squash commit `v<version>` and publishes that release from
 the changelog section the run wrote, with the same three files that a read-only

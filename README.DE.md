@@ -394,19 +394,20 @@ vorhanden ist. Solange ein Release kein Bundle hat oder cosign fehlt, fährt
 `--trust-upstream-sums` allein auf Basis von Manifest und `SHA256SUMS.txt` fort
 und vermerkt das im Lock.
 
-### Release-Aktualisierung alle drei Tage
+### Release-Aktualisierung auf Abruf
 
-Der Workflow prüft an jedem dritten Tag des Monats (1., 4., …, 31.: nie mehr
-als drei Tage Abstand; `make github-run-workflow` prüft sofort) das neueste
-Release jeder App, schreibt das Manifest neu, signiert neue CLIs, baut das Plugin neu, führt die Checks und das
-echte `setup` auf Linux-, Windows- und macOS-Runnern aus und öffnet zur Prüfung
-einen Pull Request auf `bot/releases` (setze die Repository-Variable
+`make github-run-workflow` startet den Release-Workflow. Einen Zeitplan hat er
+nicht; neue Craft-Releases erreichen Storytold also nur, wenn der Betreiber ihn
+startet. Der Workflow prüft das neueste Release jeder App, schreibt das Manifest
+neu, signiert neue CLIs, baut das Plugin neu, führt die Checks und das echte
+`setup` auf Linux-, Windows- und macOS-Runnern aus und öffnet zur Prüfung einen
+Pull Request auf `bot/releases` (setze die Repository-Variable
 `STORYTOLD_AUTO_MERGE=true`, um grüne Läufe automatisch zu mergen). Ein Lauf,
 der einen Pin bewegt, erhöht außerdem die Patch-Version von Storytold und
 schreibt den Changelog-Abschnitt dieses Releases; das Mergen veröffentlicht das
-GitHub-Release `v<version>` mit Plugin-ZIP, Quell-ZIP und DeepSeek-Harness-Tarball,
-gebaut aus dem gemergten Commit. Nutzer erhalten die neuen Pins mit dem nächsten
-Plugin-Update.
+GitHub-Release `v<version>` mit Plugin-ZIP, Quell-ZIP und
+DeepSeek-Harness-Tarball, gebaut aus dem gemergten Commit. Nutzer erhalten die
+neuen Pins mit dem nächsten Plugin-Update.
 
 ## Aktualisieren und entfernen
 
@@ -562,7 +563,7 @@ ausgeführt wurde, von dokumentarischen Belegen.
 | `plugins/storytold/` | Generierte gemeinsame Laufzeit und DeepSeek-Harness-Bundle, mit den Manifesten für Claude, das portable Format, Copilot, Cursor und Antigravity; niemals direkt bearbeiten |
 | `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Marketplaces für Claude Code, Codex und Cursor, alle für diese eine Laufzeit |
 | `.vscode/`, `.windsurf/`, `.gemini/` | Arbeitsbereichs-Verweise auf den `craft`-Skill; Einstellungen für Pull-Request-Reviews |
-| `.github/workflows/` | Offline-CI-Matrix sowie Release-Aktualisierung alle drei Tage, Signierung und Verifikation auf drei Betriebssystemen |
+| `.github/workflows/` | Offline-CI-Matrix sowie Release-Aktualisierung auf Abruf, Signierung und Verifikation auf drei Betriebssystemen |
 
 [Architektur](docs/architecture.md) hält fest, warum der native Plan Vorrang vor
 der älteren Gateway-Referenz hat und welche Komponente wofür zuständig ist.

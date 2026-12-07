@@ -307,7 +307,7 @@ github-bootstrap: ## Publishes: validate, git init, first commit, create public 
 github-allow-action: github-check ## Repo setting: let the release workflow open pull requests with github.token
 	gh api -X PUT repos/$(GITHUB_FULL)/actions/permissions/workflow -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
 
-github-run-workflow: github-check ## Trigger the release refresh now, outside its every-third-day schedule (refresh, sign, three-OS verify, PR, auto-merge if enabled)
+github-run-workflow: github-check ## Start the release refresh, which runs only on demand (refresh, sign, three-OS verify, PR, auto-merge if enabled)
 	gh workflow run releases.yml --repo $(GITHUB_FULL)
 
 # A release names one commit that CI has already passed: tagging before the run on main finished

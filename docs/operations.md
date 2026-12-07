@@ -200,9 +200,8 @@ GitHub, Fulcio or Rekor fault, including a Rekor `409 createLogEntryConflict`
 after cosign's own HTTP retry, does not fail the run. Any other HTTP error (a
 release without SHA256SUMS.txt, a missing asset) and a size-limit or hash
 refusal are final: they are findings about the release, not hiccups.
-In the repository this runs every third day of the month (1, 4, …, 31, so
-never more than three days apart; `make github-run-workflow` starts it at
-once): the [release workflow](https://github.com/devsolux/storytold/blob/main/.github/workflows/releases.yml) refreshes, signs keyless
+In the repository this runs only when the operator starts it with
+`make github-run-workflow`; it has no schedule. The [release workflow](https://github.com/devsolux/storytold/blob/main/.github/workflows/releases.yml) refreshes, signs keyless
 with its GitHub OIDC identity (`id-token: write`) and rebuilds the plugin in a
 job that holds no write token, hands the changed files to a `publish` job that
 runs only `git` and `gh` (the one holding `contents: write`) to commit them,
