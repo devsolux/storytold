@@ -25,12 +25,12 @@ Preserve approved narrative/data and make layout changes only within scope. The 
 
 ## Durable verification
 
-Reopen PPTX/native output, check slide count/content and render every slide. Review text overflow, charts, fonts, notes/handouts and warnings. Since 0.12.0 a PDF keeps only http, https, mailto and slide-to-slide links; other link text stays unlinked. A ZIP/XML check does not establish PowerPoint fidelity.
+Reopen PPTX/native output, check slide count/content and render every slide. Review text overflow, charts, fonts, notes/handouts and warnings. Since 0.20.0 renders and exports of charts and tabbed text differ from earlier versions, so do not compare them with older renders: chart value-axis and data labels apply their number formats as Excel does (half away from zero rounding, a `?` placeholder shows as a space, a date out of range as hashes), line and radar legend keys are short lines (marker series with their marker), pie legend keys take each slice's own colour (#2031, #2032), a left-to-right hanging first line treats the paragraph's left indent as an implicit first tab stop, and a tab stop past the line's right edge acts at the edge (#2155, #2141). Since 0.12.0 a PDF keeps only http, https, mailto and slide-to-slide links; other link text stays unlinked. A ZIP/XML check does not establish PowerPoint fidelity.
 
 ## Evidence and maintenance
 
 Basis: supplied Native MCP Project Plan, section 4, and CLI/MCP Integration
-Reference, app-specific section, rechecked on 2026-11-27 against the upstream
+Reference, app-specific section, rechecked on 2026-12-07 against the upstream
 source (CLI parser, MCP docs, packaging). This card is source-grounded guidance,
 not a runtime-tested capability contract. Upstream: [MCP documentation](https://github.com/storytold/deckcraft/blob/main/docs/mcp.md).
 Pin the source revision and executable hash, verify help/flags and current

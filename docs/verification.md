@@ -9,6 +9,23 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
+## Card recheck at the pull request #23, #24 and #25 pins — December 7, 2026
+
+macOS (Darwin 27, arm64) with Python **3.11.18**, plus GitHub:
+
+| Check | Result |
+|---|---|
+| Source review | The fourteen apps moved since the last recheck (all but MaterialCraft), each from the tag its card was last rechecked at to its current pin, on blob-less clones, one reviewer each; findings per app in the [source ledger](source-ledger.md). Every catalog launch still parses and every smoke tool is present with no required parameter and read-only. FigCraft, PhotoCraft, TextureCraft and WordCraft now route calls to an open desktop window when the suite's `AI-MCP` flag and the Launcher's agents switch are on, which the cards and `safety.md` now cover; CADCraft gained root flags the catalog does not pass yet. No `config/apps.json` change. |
+| Pins against the release assets | Each pin is its app's latest release on December 7 (`gh release view`), and its tag commit, archive names and sizes and `SHA256SUMS.txt` match `config/releases.json`; no archive was downloaded here. |
+| Runners | Runs 46775383789 (pull request #23, v1.6.7), 47349628406 (#24, v1.6.8) and 47811757581 (#25, v1.6.9): refresh and keyless signing passed, and the three `verify` jobs ran the strict `setup --all` on Linux, Windows and macOS with every app `discovery_and_call_passed`. The runners have no ArtCraft flags, settings or window, so only the headless route ran. |
+| `make check`, `make test`, `make build`, `make verify-build` | Passed: **293 tests**. |
+
+**Not run:** none of the fourteen pins was installed on the developer Mac, so no local
+preflight or probe of them exists. PhotoCraft's headless tool count (21 at 0.24.2, against
+the 26 its November 13 run listed at 0.23.1) and the open-window route of the four apps
+were read in source, not exercised. The `--headless` catalog change those four need is
+not made: it requires a local preflight and probe of each pinned binary.
+
 ## Card recheck at the November 23 to 25 releases — November 27, 2026
 
 macOS (Darwin 27, arm64) with Python **3.11.18**, plus GitHub:

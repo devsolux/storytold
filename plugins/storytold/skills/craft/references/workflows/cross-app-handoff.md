@@ -21,12 +21,17 @@ EffectCraft owns the motion composition and exports real media. Verify frame
 rate, duration, alpha expectations and a visual frame. FilmCraft imports that
 media and owns timeline assembly and final export. Choose either FilmCraft or
 SoundCraft as final audio-mix owner, not both. Verify timing, media references,
-audio channels/rate and offline-media warnings before final delivery.
+audio channels/rate and offline-media warnings before final delivery. Since FilmCraft
+0.21.0 a project stores media paths relative to its own folder (0.21.1 also keeps the
+absolute path as a fallback), so move or copy a project together with its media.
 
 ## Workbook → presentation
 
 GridCraft is the sole authority for formula calculation and typed cell values.
 Export a bounded, verified data artifact and preserve provenance and error values.
+Since GridCraft 0.20.0 a CSV write may start with a `sep=` line and a CSV save rounds
+General numbers to 15 significant digits; use file.exportCsv {values: true} when full
+precision matters and expect that line in the consumer.
 DeckCraft consumes that artifact to build the requested slides, then saves and
 exports them. Do not ask another model to recalculate the accounting truth.
 
@@ -44,14 +49,15 @@ experimental `.fig` export is not proof of a Figma round trip.
 MaterialCraft owns the node graph and exports maps with outputs_export. Verify graph,
 cook errors and each map on disk. TextureCraft owns the painted mesh and imports those
 maps with resource_import. Hand over only the exported maps: at the pinned pair
-TextureCraft cannot load what MaterialCraft writes as a linked material (it reads `.mcmat`
-version 1 and the older `.mcraft` layout, MaterialCraft 0.4 writes version 2 and a
-`package.sbs` package), so material_load of either fails and a re-cook of an older linked
-material fails inside `materialcraft-cli`, which runs outside TextureCraft's roots (see
-both cards). Both material_load failures and the exported-map route were observed in the
-2026-11-13 acceptance runs: a height map from outputs_export, imported with resource_import
-and used as a height layer, reached the saved `.tcraft` byte-identical. Verify the layer,
-session_inspect and every exported texture; neither app reopens the other's file.
+TextureCraft cannot load what MaterialCraft writes as a linked material (TextureCraft 0.7
+reads only version 3 `.mcmat` files and cooks with `materialcraft-cli export --profile maps`;
+MaterialCraft 0.4 writes version 2 and its `export` has no `--profile`), so material_load
+of its `.mcmat` is refused and of its `.mcraft` fails in a cook inside `materialcraft-cli`,
+which runs outside TextureCraft's roots (see both cards; read in source for TextureCraft
+0.7.1). The exported-map route was observed in the 2026-11-13 acceptance runs: a height map
+from outputs_export, imported with resource_import and used as a height layer, reached the
+saved `.tcraft` byte-identical. Verify the layer, session_inspect and every exported
+texture; neither app reopens the other's file.
 
 If a stage fails, stop dependent work. Report the last verified file and the
 unverified/failed stage. No app can roll back another app's files automatically.

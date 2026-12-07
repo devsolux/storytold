@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Cards: all fourteen apps whose pins moved in 1.6.7, 1.6.8 and 1.6.9 rechecked at
+  those tags (every app but MaterialCraft), with the findings in the source ledger. No
+  launch or smoke tool changed. FigCraft 0.19, PhotoCraft 0.24.1, TextureCraft 0.7 and
+  WordCraft 0.20.2 send tool calls to the person's open window, with the app's agent
+  folders instead of the workspace, when the suite's experimental `AI-MCP` flag and the
+  ArtCraft Launcher's agents switch are on (both off by default); the cards and the
+  safety guide tell agents to call `agent_folders` first and stop unless it reports the
+  workspace. CADCraft 0.21 has root flags the catalog does not pass yet, SoundCraft
+  0.21 refuses tool arguments outside the schema, and the cross-app handoff guide covers
+  GridCraft's `sep=` CSV line, FilmCraft's relative media paths and the still broken
+  MaterialCraft → TextureCraft link.
+
 ## 1.6.9 — 2026-12-07
 
 Automated release by the Craft release refresh (run 47811757581): 5 pins moved
