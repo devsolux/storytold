@@ -48,6 +48,10 @@
   `secrets.` or `actions/cache`, and no `${{ }}` inside a `run:` script), and a
   file under `.github/` that `packaging/files.json` does not list fails the build
   and the check, so a new workflow can no longer run on GitHub unchecked.
+- Publishing: `make github-push` and `make github-initial-commit` refuse an
+  untracked file that `packaging/files.json` does not list before their
+  `git add -A`, so private material dropped into the clone is not pushed to the
+  public repository.
 - Release refresh: the workflow has no schedule anymore and runs only when the
   operator starts it with `make github-run-workflow`, so new Craft releases wait
   for that run. The READMEs, guides and operations notes say so, and a test

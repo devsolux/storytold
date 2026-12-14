@@ -9,9 +9,10 @@ import subprocess
 import sys
 import tarfile
 import unittest
+import unittest.mock
 import zipfile
 from storytold_tools.build import (DSH_COMPATIBILITY,DSH_TAR_TIME,source_map,render,build,package,clean,disposable,
-                                   allowlist,ensure_owned,verify_plugin)
+                                   allowlist,ensure_owned,unpublishable,verify_plugin)
 from storytold_tools.common import ROOT,StorytoldError
 from tests.support import WorkspaceCase
 
@@ -180,6 +181,23 @@ class BuildTests(WorkspaceCase):
         with self.assertRaisesRegex(StorytoldError,'unlisted GitHub configuration.*preview.yml'): source_map(self.repo)
         r=subprocess.run([sys.executable,str(self.repo/'scripts/check.py')],capture_output=True,text=True,check=False)
         self.assertEqual(r.returncode,1);self.assertIn('unlisted GitHub configuration',r.stderr)
+    def test_github_push_publishes_only_allowlisted_untracked_files(self):
+        if not shutil.which('git') or not shutil.which('make'):self.skipTest('git or GNU make unavailable')
+        build(self.repo)
+        # The developer's own global excludes must not decide what this test sees.
+        isolated=unittest.mock.patch.dict(os.environ,{'GIT_CONFIG_GLOBAL':os.devnull,'GIT_CONFIG_NOSYSTEM':'1'})
+        isolated.start();self.addCleanup(isolated.stop)
+        subprocess.run(['git','init','-q'],cwd=self.repo,check=True)
+        self.assertEqual(unpublishable(self.repo),[])  # every allowlisted file and the generated plugin may be added
+        (self.repo/'client-brief.txt').write_text('private fixture');(self.repo/'.env').write_text('NOT_A_REAL_SECRET=test')
+        (self.repo/'skills/craft/notes.md').write_text('scratch')
+        # .env stays out through .gitignore; the other two would be published by git add -A.
+        self.assertEqual(unpublishable(self.repo),['client-brief.txt','skills/craft/notes.md'])
+        r=subprocess.run([sys.executable,str(self.repo/'scripts/build.py'),'publishable','--root',str(self.repo)],capture_output=True,text=True,check=False)
+        self.assertEqual(r.returncode,1);self.assertIn('client-brief.txt',r.stderr)
+        for target,command in (('github-push','git add -A;'),('github-initial-commit','git add -A &&')):
+            r=subprocess.run(['make','-n',target,'PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
+            self.assertLess(r.stdout.index('scripts/build.py publishable'),r.stdout.index(command),target)
     def test_workflow_policy_reads_run_blocks_without_yaml(self):
         sys.path.insert(0,str(ROOT/'scripts'))
         try: from check import workflow_problems

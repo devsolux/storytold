@@ -47,6 +47,9 @@ need their recheck afterwards.
 Builds and tests never commit, push or install. Publishing is explicit: the
 make github-* targets (make help lists them) commit and push only when invoked
 by name, after make publish-check confirms the committed plugin matches source.
+make github-push and make github-initial-commit stage every untracked file, so
+they first refuse any that packaging/files.json does not list (`scripts/build.py
+publishable`); list a new file there, or move it out of the clone.
 make github-push also pulls with rebase first, because the release
 workflow merges into main on its own; if that rebase stops on
 plugins/storytold/.storytold-build.json, make build alone refuses the conflicted

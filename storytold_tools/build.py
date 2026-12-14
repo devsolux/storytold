@@ -13,6 +13,7 @@ from pathlib import Path
 import re
 import shutil
 import stat
+import subprocess
 import tarfile
 import tempfile
 import zipfile
@@ -194,6 +195,19 @@ def build(root: Path=ROOT,check: bool=False) -> Path:
                 if backup.exists(): backup.rename(target)
                 raise
     return target
+
+def unpublishable(root: Path=ROOT) -> list[str]:
+    """Untracked, unignored files that `git add -A` would publish although no allowlist names them.
+
+    The repository is public and make github-push commits everything; only the reviewed
+    source allowlist and the generated plugin belong in it. Customer material, keys or
+    scratch files dropped into the clone stay out until packaging/files.json lists them.
+    """
+    root=directory(root)
+    allowed=set(allowlist(root)['source'])|{'plugins/storytold/'+n for n in render(root)}
+    r=subprocess.run(['git','ls-files','--others','--exclude-standard','-z'],cwd=root,capture_output=True,check=False)
+    require(r.returncode==0,'git ls-files failed: '+r.stderr.decode('utf-8','replace').strip())
+    return sorted(n for n in r.stdout.decode('utf-8').split('\0') if n and n not in allowed)
 
 def disposable(root: Path,name: str) -> Path:
     require(name in {'.build','dist'},'not a disposable build path')

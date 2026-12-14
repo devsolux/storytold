@@ -174,6 +174,7 @@ github-initial-commit:
 	@if git rev-parse HEAD >/dev/null 2>&1; then \
 		echo "Repository already has commits; skipping initial commit."; \
 	else \
+		"$(PYTHON)" scripts/build.py publishable >/dev/null && \
 		git add -A && \
 		if git diff --cached --quiet; then \
 			echo "Nothing staged to commit; add files or adjust .gitignore, then commit manually."; \
@@ -282,6 +283,8 @@ github-push: github-check publish-check ## Publishes: commit all changes (timest
 		echo "error: .git/index.lock exists; finish or stop the other git process, then remove a verified stale lock yourself"; \
 		exit 1; \
 	fi
+	@# git add -A below commits every untracked file: only allowlisted ones may reach the public repository.
+	@"$(PYTHON)" scripts/build.py publishable >/dev/null
 	@STAMP=$$(date +%Y%m%d-%H%M%S); \
 	git add -A; \
 	if git diff --cached --quiet; then \
