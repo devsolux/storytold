@@ -85,6 +85,12 @@ def source_map(root: Path=ROOT) -> dict[str,bytes]:
         for file in (root / folder).rglob('*.py'):
             name = file.relative_to(root).as_posix()
             require(name in allowed, 'unlisted canonical Python file; review packaging/files.json: ' + name)
+    # GitHub runs any workflow or action under .github/, listed or not, so none may escape scripts/check.py.
+    github=root/'.github'
+    if github.is_dir():
+        for file in github.rglob('*'):
+            name=file.relative_to(root).as_posix()
+            require(file.is_dir() and not file.is_symlink() or name in allowed,'unlisted GitHub configuration; review packaging/files.json: '+name)
     for name in allowed:
         result[name]=snapshot(child(root,name),limit=8*1024*1024,body=True)[2] or b''
     return result

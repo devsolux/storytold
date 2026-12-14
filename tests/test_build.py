@@ -116,6 +116,14 @@ class BuildTests(WorkspaceCase):
                                                    '      - name: Publish the next GitHub release from the merged changelog section, with the built files\n'),
              'must run no repository code'),
             ('.github/workflows/releases.yml',once('--latest "$@"','--latest'),'publishes them with the release'),
+            # Template injection: ${{ }} is pasted into the script before the shell parses it.
+            ('.github/workflows/ci.yml',once('      - run: python scripts/check.py\n','      - run: echo "${{ github.event.head_commit.message }}"\n'),
+             'inside a run script on line'),
+            ('.github/workflows/releases.yml',once('          python scripts/build.py source\n','          python scripts/build.py source\n          echo "${{ github.ref_name }}"\n'),
+             'inside a run script on line'),
+            ('.github/workflows/ci.yml',once('  pull_request:\n','  workflow_run:\n    workflows: [x]\n  pull_request:\n'),'workflow_run'),
+            ('.github/workflows/ci.yml',once('    runs-on: ${{ matrix.os }}\n','    runs-on: [self-hosted, ${{ matrix.os }}]\n'),'self-hosted'),
+            ('.github/workflows/releases.yml',once("permissions:\n  contents: read\nconcurrency:","concurrency:"),'no top-level permissions'),
             ('.github/workflows/releases.yml',once('          python scripts/build.py dsh\n',''),'built read-only'),
             ('README.DE.md',once('- [Installation](#installation)\n',''),'table of contents must link'),
             ('README.TR.md',once('### Diğer host\'lar\n','### Diğer\n'),'installation hosts must be'),
@@ -166,6 +174,23 @@ class BuildTests(WorkspaceCase):
         r=subprocess.run([sys.executable,str(self.repo/'scripts/check.py')],capture_output=True,text=True,encoding='utf-8',
                          env={**os.environ,'PYTHONIOENCODING':'utf-8'},check=False)
         self.assertEqual(r.returncode,1,r.stdout[-300:]);self.assertIn('no VS Code workspace file',r.stderr)
+    def test_an_unlisted_workflow_cannot_escape_the_checks(self):
+        # GitHub runs every file under .github/workflows/, so check.py and the build must see each one.
+        (self.repo/'.github/workflows/preview.yml').write_text('on: pull_request_target\n')
+        with self.assertRaisesRegex(StorytoldError,'unlisted GitHub configuration.*preview.yml'): source_map(self.repo)
+        r=subprocess.run([sys.executable,str(self.repo/'scripts/check.py')],capture_output=True,text=True,check=False)
+        self.assertEqual(r.returncode,1);self.assertIn('unlisted GitHub configuration',r.stderr)
+    def test_workflow_policy_reads_run_blocks_without_yaml(self):
+        sys.path.insert(0,str(ROOT/'scripts'))
+        try: from check import workflow_problems
+        finally: sys.path.remove(str(ROOT/'scripts'))
+        safe=('permissions:\n  contents: read\njobs:\n  a:\n    runs-on: ${{ matrix.os }}\n    steps:\n'
+              '      - uses: actions/checkout@'+'a'*40+'\n      - env:\n          T: ${{ github.event.pull_request.title }}\n'
+              '        run: |\n          echo "$T"\n      - name: after\n        with:\n          x: ${{ inputs.x }}\n')
+        self.assertEqual(workflow_problems(safe),[])
+        self.assertTrue(workflow_problems(safe.replace('echo "$T"','echo "$T"\n          echo ${{ inputs.x }}')))
+        self.assertTrue(workflow_problems(safe.replace('@'+'a'*40,'@v4')))
+        self.assertTrue(workflow_problems(safe+'      - run: >\n          ${{ github.head_ref }}\n'))
     def test_schema_evaluator_fails_closed_with_ecma_anchors(self):
         sys.path.insert(0,str(ROOT/'scripts'))
         try: from check import schema_errors

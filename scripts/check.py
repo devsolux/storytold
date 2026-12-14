@@ -168,6 +168,41 @@ def local_links(files: dict[str, bytes]) -> list[str]:
     return checked
 
 
+def run_scripts(text: str) -> list[tuple[int, str]]:
+    """(line, text) of every run: value, inline or block scalar, in a workflow without a YAML parser."""
+    lines = text.splitlines()
+    found = []
+    for n, line in enumerate(lines, 1):
+        m = re.match(r'(\s*(?:-\s+)?)run:(?:\s+(.*))?$', line)
+        if not m:
+            continue
+        value = (m.group(2) or '').strip()
+        found.append((n, value))
+        if value[:1] in '|>':
+            indent = len(m.group(1))
+            for k in range(n, len(lines)):
+                body = lines[k]
+                if body.strip() and len(body) - len(body.lstrip(' ')) <= indent:
+                    break
+                found.append((k + 1, body))
+    return found
+
+
+def workflow_problems(text: str) -> list[str]:
+    """The GitHub Actions rules every workflow here keeps, named by the attack each one closes."""
+    problems = [f'action not pinned to a full commit: {x}' for x in re.findall(r'uses:\s*(\S+)', text)
+                if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}', x)]
+    problems += [f'{word} ({why})' for word, why in (
+        ('pull_request_target', 'fork code with a write token'), ('workflow_run', 'privileged run after untrusted code'),
+        ('self-hosted', 'fork jobs on a persistent host'), ('write-all', 'unscoped token'), ('secrets.', 'repository secrets'),
+        ('actions/cache', 'cache shared with untrusted branches')) if word in text]
+    if not re.search(r'^permissions:', text, re.M):
+        problems.append('no top-level permissions (the token would get the repository default)')
+    # ${{ }} expands into the script text before the shell starts; values reach a script through env: instead.
+    problems += [f'${{{{ }}}} inside a run script on line {n}' for n, line in run_scripts(text) if '${{' in line]
+    return problems
+
+
 def check() -> dict:
     files = source_map()
     names = set(files)
@@ -330,6 +365,10 @@ def check() -> dict:
                if (m := re.match(r'\s*(?:-\s+)?run:\s+(\S.*)$', line)) and m.group(1)[0] not in '"\'|>' and re.search(r':(\s|$)', m.group(1))]
         require(not bad, f'{name}: quote the run value on line(s) {bad}; an unquoted ": " makes the workflow unparseable')
     checks.append('workflow-run-values-parse')
+    for name in sorted(n for n in files if n.startswith('.github/workflows/')):
+        problems = workflow_problems(files[name].decode('utf-8'))
+        require(not problems, f'{name}: ' + '; '.join(problems))
+    checks.append('every-workflow-pinned-scoped-no-template-injection')
     source_links = local_links(files)
     generated = render()
     plugin_links = local_links(generated)

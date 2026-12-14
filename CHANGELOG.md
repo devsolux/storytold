@@ -42,6 +42,12 @@
   project's name and version, at least one Skill, only regular files. CI, `make
   release`, `make github-release` and the release workflow's assets job build the
   ZIP this way, and the READMEs describe installing from the unpacked folder.
+- Workflows: `scripts/check.py` holds every file in `.github/workflows/` to one
+  policy (actions pinned to a full commit, a top-level `permissions:` block, no
+  `pull_request_target`, `workflow_run`, self-hosted runner, `write-all`,
+  `secrets.` or `actions/cache`, and no `${{ }}` inside a `run:` script), and a
+  file under `.github/` that `packaging/files.json` does not list fails the build
+  and the check, so a new workflow can no longer run on GitHub unchecked.
 - Release refresh: the workflow has no schedule anymore and runs only when the
   operator starts it with `make github-run-workflow`, so new Craft releases wait
   for that run. The READMEs, guides and operations notes say so, and a test
