@@ -12,23 +12,27 @@ distinct read/write roots (PdfCraft also keeps its single --root on the workspac
 apply). TextureCraft runs materialcraft-cli as an unconfined child process to load a
 `.mcraft` package or, since 0.7.0, any `.mcmat`, and to re-cook a linked material, so those
 steps are outside its roots.
-MaterialCraft's package_open also reads every `.sbs` file a package instances wherever its
-path points, outside the read root (observed on 0.4.1), so open only packages whose
-dependencies you have checked. FilmCraft,
+MaterialCraft's package_open read every `.sbs` file a package instances wherever its path
+pointed, outside the read root (observed on 0.4.1); since 0.5.0 its source reads them only
+through the read root (not yet observed), so still open only packages whose dependencies you
+have checked. FilmCraft,
 LightCraft, GridCraft and CADCraft are launched without roots and must be treated as
 OS-user-wide unless the pinned binary proves otherwise.
 External OS isolation is required when confidential data or strong confinement
 matters. Other host shell/file tools are not restricted by native MCP roots.
 
 Roots hold only while a session stays headless. FigCraft (since 0.19.0), PhotoCraft
-(0.24.1), TextureCraft (0.7.0) and WordCraft (0.20.2) are launched without `--headless`,
-so while the suite's experimental `AI-MCP` flag is on (off by default; `ArtCraft/flags.toml`,
-`CRAFT_FLAGS`, `CRAFT_FLAGS_FILE`) and the ArtCraft Launcher lets agents use the app
-(TextureCraft also by its own AI Agents setting), each tool call goes to the person's open
-window, where the app's agent folders apply instead of the launch roots, and a closed app
-may be started. Call agent_folders first in those apps: if its folders are not the
-workspace and outputs/, stop and ask before reading or writing. Never turn on the flag or
-the switch, and never remove `--headless` from a launch.
+(0.24.1), TextureCraft (0.7.0), WordCraft (0.20.2), MaterialCraft (0.5.0) and LightCraft
+(0.23.0) are launched without `--headless`, so while the suite's experimental `AI-MCP` flag
+is on (off by default; `ArtCraft/flags.toml`, `CRAFT_FLAGS`, `CRAFT_FLAGS_FILE`) and the
+ArtCraft Launcher lets agents use the app (TextureCraft also by its own AI Agents setting;
+MaterialCraft by its own Let AI agents use this window even with the flag off), each tool
+call goes to the person's open window, where the app's agent folders apply instead of the
+launch roots (LightCraft, launched without roots, works on the person's own library there),
+and a closed app may be started. Call agent_folders first in those apps: if its folders are
+not the workspace and outputs/, stop and ask before reading or writing. LightCraft's
+agent_folders reports `confined: false` on either route, so use its card's check instead.
+Never turn on the flag or the switch, and never remove `--headless` from a launch.
 
 Do not enable control ports, --connect, --bridge, --attach, scripts (CADCraft's AutoLISP
 included), macros, move-import or

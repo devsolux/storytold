@@ -75,7 +75,10 @@ that fails ("MaterialCraft cook failed (exit status: 1, …)"); both messages ar
 The 0.6.1 refusals observed on 2026-11-13 ("MaterialCraft material version 2 (this version reads
 up to 1)", "malformed project file: specified file not found in archive") no longer occur. Bring
 MaterialCraft's outputs_export maps in with resource_import instead: an imported height map used
-as a height layer survived save and reopen byte-identical (observed on 0.6.1).
+as a height layer survived save and reopen byte-identical (observed on 0.6.1). MaterialCraft 0.5.0
+writes version 3 `.mcmat` files and its `export` takes `--profile maps --size NxN`, so these reasons
+no longer hold in source once 0.5.0 is the pin; the pair has not been exercised, so keep handing
+over exported maps until it is.
 
 ## Discover before execution
 
@@ -103,7 +106,10 @@ commands refuse until project_new or project_open (it used to open an untitled m
 Since 0.7.0 texture sets share bake settings in sync groups, at first all of them for Common and
 for each map: `bake.settings` on one set changes every set in its group; `bake.sync {group, ts}`
 sets which sets share a group (`group` "common" or a map id), `bake.copy` copies settings once,
-and a `patch` holding `sync` is refused. Since 0.7.0, without `layer`, `layer.remove`,
+and a `patch` holding `sync` is refused. Since 0.7.3 a new texture set pads from UV island
+edges (`uvPadding` "2d") instead of across seams ("3d"): set `textureSet.settings {ts,
+uvPadding: "3d"}` for across-seam padding; a set saved with "3d" keeps it. Since 0.7.0, without
+`layer`, `layer.remove`,
 `layer.duplicate`, `layer.group` and `layer.visible` act on every selected layer; the `warp`
 filter takes a normalized intensity and `warpDirectional` and `slopeBlur` are unknown (use `warp`
 with `warpMode`, and `blurSlope`); a colour given as "#rrggbb" is sRGB and as an array linear,
@@ -135,7 +141,7 @@ keeps its baked pixels unconverted: rebake it.
 
 Basis: upstream TextureCraft source (CLI parser, control-protocol documentation, MCP tool
 definitions, the open-window agents mode, workspace confinement, the MaterialCraft link,
-packaging and release assets), rechecked on 2026-12-07 at v0.7.1. TextureCraft postdates the
+packaging and release assets), rechecked on 2026-12-14 at v0.7.3. TextureCraft postdates the
 supplied Native MCP Project Plan and CLI/MCP Integration Reference; it is integrated the same way.
 This card is source-grounded guidance, not a runtime-tested capability contract. Upstream:
 [control protocol and MCP](https://github.com/storytold/texturecraft/blob/main/docs/control-protocol.md),

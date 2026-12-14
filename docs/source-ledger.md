@@ -4950,3 +4950,393 @@ Decisions:
   only the Local harness. VS Code reaches the Skill through the installed plugin.
 - `engines.dsh` widens to `<0.4.0-0`; the patch is unchanged.
 - Cursor, Windsurf and Gemini Code Assist files are unchanged.
+
+## Release-tag recheck of the six apps with newer releases — 2026-12-14
+
+On 2026-12-14 six apps had a GitHub release newer than their pin: LightCraft 0.22.0 →
+0.23.0, MaterialCraft 0.4.1 → 0.5.0, PhotoCraft 0.24.2 → 0.24.6, TextureCraft 0.7.1 →
+0.7.3, VectorCraft 0.25.2 → 0.25.3 and WordCraft 0.20.2 → 0.21.0. The other nine pins are
+each app's latest release. This recheck runs ahead of the pin move: `config/releases.json`
+and `config/signatures.json` still pin the old tags, because only the release workflow on
+main can sign with the identity `scripts/check.py` trusts. `scripts/refresh_releases.py`
+was run against a scratch copy of the sources (the repository's `config/` untouched): its
+guards passed and it took the six new tags with the commits named below, a macOS CLI zip, a
+Linux tarball and a Windows portable zip each, and their hashes from each release's
+`SHA256SUMS.txt`; the sizes and digests the reviewers read from the GitHub API match it.
+Tags without a GitHub release are not covered: MaterialCraft `v0.5.1` (`a9662f5`) and
+TextureCraft `v0.7.4` (`a9bcffc`), both 2026-12-14, had no GitHub release.
+
+Method as in the sections above: blob-less clones read with `git log`, `git diff`, `git
+show` and `gh release view`, one reviewer per two apps, each diff from the tag the card was
+last rechecked at; nothing from upstream was built or run and no asset was downloaded, so
+archive layouts rest on the packaging scripts and release asset lists. Every catalog launch
+still parses, every smoke tool still exists with no required parameter and read-only, and
+no `config/apps.json` change is made here. Findings that change how an agent works:
+
+- Open window. LightCraft 0.23.0 and MaterialCraft 0.5.0 join FigCraft, PhotoCraft,
+  TextureCraft and WordCraft: launched without `--headless`, as the catalog does, a session
+  can run each call in the person's open window, LightCraft on the person's own library and
+  MaterialCraft in its agent folders, the latter also by the app's own setting without the
+  suite's `AI-MCP` flag. The cards and `safety.md` say so; LightCraft's `agent_folders`
+  reports `confined: false` on either route, so its card gives a tools/list and doc_inspect
+  check instead. The reviewed catalog change (`--headless` in six launches) still needs a
+  local preflight and probe of each pinned binary; LightCraft accepts the flag since 0.22.0
+  and MaterialCraft only from 0.5.0, so its launch can change only with this pin move.
+- MaterialCraft 0.5.0 reads a package's `.sbs` dependencies only through the read root and
+  writes version 3 `.mcmat` files with `export --profile maps`, which is what TextureCraft
+  0.7.x calls; both are source-derived and the linked route has not been exercised, so the
+  handoff guide still hands over exported maps.
+- VectorCraft 0.25.3 drops the 0.25.2 PDF export fix for images over 2^27 pixels (such an
+  image is left out again); WordCraft 0.21.0 ignores undeclared `tools/call` arguments again
+  instead of refusing them.
+
+- LightCraft v0.23.0 (`4ddea79`; 1553 commits over tags v0.22.0..v0.23.0;
+  the tag is a release-branch merge whose tree is main `e28559e` (bump
+  #5641), v0.22.0 is an ancestor, the release was published 2026-12-13, and
+  the `v0.22.0-nightly.*` prereleases (2026-11-29 to 12-11) are not pinned):
+  launch parses, with a new meaning. The `mcp` arm of
+  `apps/lightcraft-cli/src/main.rs` keeps `--connect`, `--headless` (already
+  in 0.22.0), `--demo`, `--library` and FILES, adds `--when-closed
+  launch|headless|error` (refused unless the open-window route applies) and
+  `--command-tools`, and `--compact` now only turns command tools off, the
+  new default (#5082); nothing new is required and the launcher-flag refusal
+  is unchanged, so `lightcraft-cli mcp --compact` is accepted. Open window
+  (#5140; `crates/mcp/src/live.rs`, `window.rs`, craft-libs `cbb530c`
+  `craft_control::agents`): plain `mcp` without `--headless`, FILES, `--demo`
+  or `--library` goes live when the suite's `AI-MCP` flag is on and a
+  settings folder exists (`LIGHTCRAFT_CONFIG_DIR`); then, while the
+  Launcher's switch admits `lightcraft` and Allow Agent Control is on
+  (default), each call reads `agent-connection.json` and runs in the open
+  window over loopback (challenge sign-in, replies at most 8 MiB) on the
+  person's library; with the app closed, When LightCraft is closed or
+  `--when-closed` decides, default launch (the app beside the CLI, 45 s; not
+  from a CLI installed alone or inside Flatpak), and a headless route sticks.
+  `agent_folders` answers the AI Agents folders (default
+  `Documents/ArtCraft/Agents/LightCraft`) with `confined: false` and a note
+  to keep to them on both routes, and is not in the read-only annotation
+  list. Without the flag plain `mcp` is the headless session as before.
+  Tools: `docs/mcp.md` rewrites the modes (open window, headless, connect)
+  and adds the agents, several-connections, output-schema and export-failure
+  sections; `SECURITY.md` has no diff. `crates/mcp/src/tools.rs`: the
+  headless list goes from 17 to 16 (list_commands and run_command unlisted
+  but kept as aliases of command_list and command_run, `command` becoming
+  `id`, #5081; agent_folders added), the window/connect list from 28 to 27
+  (inspect_ui an unlisted alias, reveal_widget added); no required parameter
+  added; helper arguments are now checked for type, required keys, nested
+  objects and array bounds (#5054; integers must be JSON integers, enums
+  unchecked); import, set_develop, command_batch and the image tools declare
+  an outputSchema with structuredContent, and `resources/templates/list`
+  offers `lightcraft://photo/{id}` and `lightcraft://develop/{id}` (#5056);
+  cmd_* tools (only with `--command-tools`) are read-only when the engine
+  says so (#5052), and listChanged is announced only with them. import gains
+  `backup` (#4847) and loses its string `paths` form, export gains `rights`
+  (#5085) and `pngCompression` (#5080). The engine's cmd! registry goes from
+  406 to 433 ids (map.*, map.location.*, map.savedLocations.*,
+  photo.setGps/clearGps/removeGps, crop.box, develop.mixerNeutralPick and
+  mixerSwapRB, lens.profiles, photo.chooseLensProfile,
+  denoise.photo.info/model, photo.waveform/vectorscope), none removed or
+  renamed. Smoke tool `doc_inspect` (library.state plus catalog.stats) is
+  unchanged: empty schema, readOnlyHint true. Packaging: release v0.23.0
+  lists 52 assets, the 50 names of v0.22.0 plus FreeBSD `.pkg` for aarch64
+  and x86_64, among them `SHA256SUMS.txt` (5,330 bytes),
+  `lightcraft-cli-0.23.0-macos-universal.zip` (162,925,845),
+  `lightcraft-0.23.0-linux-x86_64.tar.gz` (160,568,586) and
+  `lightcraft-0.23.0-windows-x64-portable.zip` (161,150,491);
+  `packaging/macos/package.sh` now also signs `lightcraft-cli` into
+  `LightCraft.app/Contents/MacOS` (#5142) and checks each binary's
+  architectures, the CLI zip is unchanged, the Linux plain tar is the stable
+  `$STAGE` tree again and Windows packaging has no diff; the archives were
+  not opened. Confinement and network: still no MCP root flag. Non-test
+  files that open sockets go from 11 to 13, the new two being the loopback
+  window client; the new map module (`crates/engine/src/map/`,
+  `docs/map.md`: OpenStreetMap, OpenTopoMap, a custom https template or
+  keyed Esri tiles) fetches only for the desktop Map view
+  (`Session::map_tiles` has no engine or CLI caller), though headless
+  sessions now get the tile cache folder (`<cache>/maptiles`,
+  `LIGHTCRAFT_MAP_CACHE`); `map.setEsriKey` writes `<config>/map-keys.json`
+  and `map.clearCache` deletes the cache; online-only originals are no
+  longer downloaded by Lightroom import, background preparation or the grid
+  (#5136). The only new process start outside tests is the open-window
+  launcher. Behaviour: catalog format 16 (older versions refuse a library
+  0.23.0 opened); rendering processes V15 to V19 (brush Flow, stroke
+  Feather, Apple ProRAW tone chain, Whites and tone curves, signed raw
+  shadows) and new ProRAW photos start with local tone mapping on; a
+  headless batch export continues past a failing photo and fails only when
+  all fail (#4737, #5430), with an `{album}` warning (#5193); batch names
+  never collide by name, case or Unicode form (#5331, #5426, #5446) and
+  file-naming results are cleaned (#5418); a relative save path is made
+  absolute before the originals check (#4157); a busy `--library` is
+  explained in the initialize reply (#5570). New variables:
+  `LIGHTCRAFT_MAP_CACHE`, `LIGHTCRAFT_CR3_DIAGNOSTICS`,
+  `LIGHTCRAFT_GPU_LOST_RESTART`, build-time `LIGHTCRAFT_BUILT_VERSION`.
+  Card: the macOS CLI in the app, the open-window route with its checks and
+  `--headless`, the default helper list and aliases, agent_folders and the
+  tool count, argument checks, output schemas and resource templates, the
+  new commands, export `rights` and `pngCompression`, import `backup`, the
+  map key and cache, the batch-export failure and naming rules, processes
+  V15 to V19 and the date.
+- MaterialCraft v0.5.0 (`c913d46`; 1113 commits over tags v0.4.1..v0.5.0;
+  the tag is the merge of pull request #390, main into the release branch,
+  dated 2026-12-07 and published 12:12 UTC, and v0.4.1 is an ancestor; the
+  `v0.4.1-nightly.*` and `v0.5.0-nightly.*` prereleases are not pinned, and
+  a `v0.5.1` tag (`a9662f5`, 2026-12-14, "Promote MaterialCraft 0.5.1 to
+  release") has no GitHub release yet, so v0.5.0 is still the latest
+  release): launch `materialcraft-cli mcp --read-root {work} --write-root
+  {outputs}` parses, with a new meaning. `apps/materialcraft-cli/src/main.rs`
+  keeps the root flags and their `--automation-*` aliases, adds bare
+  `--headless` and `--when-closed launch|headless|error` (refused with
+  `--headless`, with `--bridge` or without a settings folder), deprecates
+  `--bridge` (a stderr notice; "goes away in the next release") and refuses
+  `--launch-profile`/`--profile-root` anywhere before parsing (exit 2);
+  nothing new is required and the roots are still opened at start. Open
+  window (#357, #381; `crates/automation/src/agents.rs`, `live.rs`,
+  craft-libs `b8c2995` `craft_control::agents`): without `--headless` and
+  with a settings folder (`MATERIALCRAFT_DATA_DIR`, else the eframe data
+  folder; `MATERIALCRAFT_NO_PREFS` disables it), each call checks consent
+  (without the `AI-MCP` flag the app's own Let AI agents use this window,
+  `connectAgents` in `agents.json`, off by default; with it the Launcher's
+  switch; Allow Agent Control in both cases); while the app publishes its
+  agent connection the call runs in that window, whose file tools are
+  confined to its agent folders (default
+  `Documents/ArtCraft/Agents/MaterialCraft`, `confined: true`; the CLI roots
+  do not apply), where command_batch runs step by step and view_render is
+  refused; with the app closed, When MaterialCraft Is Closed or
+  `--when-closed` decides, default launch (45 s; not from a CLI installed
+  alone), headless uses the command's roots, and a headless route sticks.
+  Tools (`crates/automation/src/server/material_craft_mcp.rs`): 20 to 21,
+  `agent_folders` added, none removed or renamed, no required parameter
+  added; material_export loses `size` and `values` (unknown fields refused)
+  and publishes a procedural MCMAT v3 (`source.sbs` and resources, sources at
+  most 256 MiB; #270) instead of a baked v2; outputs_export gains `profile`
+  (maps, materialx), `preset`, `values`, `inputs`, `normalFormat`,
+  `displacementScale`, `[w, h]` sizes and SBS-path graphs; schemas carry no
+  boolean sub-schemas (issue 146); headless JSON replies may reach 16 MiB
+  (was 8). Smoke tool `session_inspect` still exists, takes no parameter and
+  only reads and cooks the session. Packaging: the release lists the same 50
+  asset names as v0.4.1, among them `SHA256SUMS.txt` (5,217 bytes),
+  `materialcraft-cli-0.5.0-macos-universal.zip` (58,554,220; 11,860,348 at
+  v0.4.1), `materialcraft-0.5.0-linux-x86_64.tar.gz` (88,654,332) and
+  `materialcraft-0.5.0-windows-x64-portable.zip` (89,748,471); packaging
+  diffs ship `materialcraft-cli` inside `MaterialCraft.app` (#358), add the
+  Nightly channel (co-installable packages, #319) and an MSI documentation
+  component; the stable names are unchanged and the archives were not
+  opened. Confinement: a session with roots now resolves an opened package's
+  SBS dependencies against the document and reads them only through the read
+  root (`read_dependency`, `open_bytes_scoped`, `linked_files::load_scoped`;
+  #270), one outside, missing or unreadable giving the same `Could not
+  resolve … missing or inaccessible dependency` warning, which closes the
+  unconfined dependency reads observed on 0.4.1 (source-derived, not yet
+  observed); a read is at most 2 GiB of a regular file (#240); writes are
+  refused in the settings folder; command_run also refuses `view.2d` with
+  `background` and `material.cook` with image `inputs`. Network: the CLI and
+  automation crates gain no HTTP code; new are the loopback client to the
+  window and the launcher that starts the desktop app beside the CLI.
+  TextureCraft link: 0.5.0 has what TextureCraft 0.7.x calls (MCMAT v3,
+  `export --profile maps --size NxN --graph-path --set --input`, `info` on a
+  `.mcmat`), so the reasons the 2026-12-07 section gives for the broken link
+  no longer hold at this pin pair, but the pair was not exercised; the
+  TextureCraft card, `safety.md` and the cross-app handoff guide are not
+  changed here. Card: the macOS CLI in the app, the read cap, the
+  settings-folder write refusal, the `--bridge` deprecation and launcher-flag
+  refusal, the open-window route with agent_folders as the check and
+  `--headless`, the dependency confinement (0.4.1 observations kept and
+  marked), the tool count, the command_run refusals, `.mcmat` opening, the
+  outputs_export parameters, the v3 material_export and the TextureCraft
+  note, the 16 MiB replies and the date.
+- PhotoCraft v0.24.6 (`3d66f4e`; 3155 commits over tags
+  v0.24.2..v0.24.3..v0.24.4..v0.24.5..v0.24.6, 1724 of them not merges; each tag is a
+  `Release: PhotoCraft v0.24.x` merge on `release`, v0.24.6's tree equal to main `16d7c64`;
+  v0.24.3 (`618d1b9`) was released on 2026-12-07, v0.24.4 (`62a9c80`) on 2026-12-09, v0.24.5
+  (`3100335`) and v0.24.6, the latest, on 2026-12-10; v0.24.2 is an ancestor; the
+  v0.24.4-nightly.20261210 prerelease is not covered): launch accepted unchanged.
+  `apps/photocraft-cli` changes only `args.rs`'s DDS name lookup
+  (`photocraft_io::dds_compression`: none, bc1, bc2, bc3 and the DXT spellings, BC4/BC5
+  refused), and `crates/automation/src/args.rs`, `live.rs` and the CLI's `lib.rs`, `main.rs`
+  and `automation.rs` have no diff, so `mcp --automation-read-root {work}
+  --automation-write-root {outputs}` keeps its meaning (ordered repeatable read root, single
+  write root, `--headless`/`--when-closed`, `PHOTOCRAFT_CONTROL_PORT`, `PHOTOCRAFT_GPU` and
+  the malloc re-exec unchanged). craft-libs moves `fa00c19` → `5645472`; its agents code
+  changes only a staging-file case in `crates/control/src/agents/connection.rs`, so the
+  AI-MCP window route is as reviewed on 2026-12-07. Tools
+  (`crates/automation/src/server.rs`): 26 `#[tool]` functions, down from 27: since 0.24.5
+  (`42aac79`) `doc_render_preview` is not listed and `call_tool` renames a call to it to
+  `render_preview`, so existing clients still work (`docs/mcp.md`: "`render_preview` is the
+  only preview tool listed"); the headless list goes 21 → 20, a bridge or window 22 → 21;
+  nothing else added, removed or renamed, no required parameter changed; `ui_pointer` events
+  take kind `wait` with `wait` seconds and `ui_set` takes `objectShowAllObjects`,
+  `pathSelectLayers` and `toolPresetPicker` (bridge or window only). Smoke tool
+  `doc_inspect`: present, `DocIndex` with optional `index`, `readOnlyHint` true, code
+  unchanged. Engine: `crates/engine/src/install/command_ids.txt` goes 1034 → 1040
+  (`paint.transformSymmetry`, `paint.symmetryLastUsed`, `paint.symmetryHide`,
+  `layer.copyShapeAttributes`, `layer.pasteShapeAttributes`, and `file.rawSaveImages`,
+  refused as a `file.*` command), none removed; `authorize_engine_command`'s lists have no
+  diff. Confinement (`workspace.rs`, PR #15682, 0.24.3): the overwrite guard takes writable
+  codecs from the `photocraft_formats` registry export uses, so an existing JPEG 2000 file
+  no longer counts, a file named with the extension of a format PhotoCraft only opens
+  (camera raws such as `.dng`/`.nef`, PCX, XPM) is refused whatever its bytes, and a file
+  starting like a JPEG is judged by its frame marker (JPEG-LS writable at the craft-libs
+  pin); since 0.24.5 doc_save keeps the Layer Mask Display Options the document shows.
+  Outside the roots: since 0.24.4 (#17132) the default `(system temp)` scratch disk on Linux
+  with a memory-backed `/tmp` is `/var/tmp` when it is writable and on disk, else
+  `$XDG_CACHE_HOME` (or `~/.cache`) `/photocraft/scratch`, looked up within 2 s; memory
+  admission (0.24.4, #12504, #21502) no longer refuses every file when a cgroup figure
+  cannot be read (it uses the host's `MemAvailable`/`SwapFree`, flagged
+  `constraint_unreadable`) and on Windows bounds the hard budget by commit headroom; the
+  refusal fields are unchanged. An opt-in GPU initialization that times out now waits up to
+  30 s for its thread before returning the error. No new network use or process start on the
+  headless path: the CLI's lockfile graph drops reqwest, hyper and the sigstore crates and
+  gains `trash` (used only by the desktop app's services through craft-platform),
+  craft-audio, craft-media and craft-stream-codecs; craft-font-store (ureq) is still reached
+  only through `craft_font_manager::axes`. Packaging: release v0.24.6 lists 54 assets, the
+  52 names of v0.24.2 plus FreeBSD `.pkg` packages (aarch64, x86_64; since v0.24.4), among
+  them `SHA256SUMS.txt` (5548 bytes, with `.asc`),
+  `photocraft-cli-0.24.6-macos-universal.zip` (142933916),
+  `photocraft-0.24.6-linux-x86_64.tar.gz` (208252657) and
+  `photocraft-0.24.6-windows-x64-portable.zip` (216408913); not opened. Packaging diffs: the
+  RPM requires `libm.so.6(GLIBC_2.35)` (RHEL 9 refuses it, 0.24.6), the `.app` ships the
+  licence files, `verify.sh` runs the CLI only after every trust check and checks the DMG's
+  team, and the release workflow builds each macOS architecture on its own runner and stages
+  Flatpak OCI images; the stable layout is unchanged. Nothing was built, run or downloaded.
+  Card: `render_preview` as the only listed preview tool with the `doc_render_preview`
+  alias, the headless count of 20, the overwrite guard for JPEG 2000 and read-only
+  extensions, the Linux scratch folder, and the date.
+- TextureCraft v0.7.3 (`ba45386`; 97 commits over tags v0.7.1..v0.7.2..v0.7.3, 75 of them
+  not merges; v0.7.2 (`49d74b4`, "Promote TextureCraft 0.7.2 to release") was released on
+  2026-12-08 and v0.7.3, the latest, on 2026-12-10; the v0.7.3 tag is a merge on `release`
+  whose tree equals main's `e29ea4d` (PR #1054), and v0.7.1 is an ancestor; the four
+  v0.7.3-nightly prereleases and the tag v0.7.4 (`a9bcffc`, 2026-12-14, no GitHub release
+  when checked) are not covered): launch accepted unchanged.
+  `apps/texturecraft-cli/src/args.rs` only replaces `McpArgs`'s derived `Debug` with one
+  that redacts `--token` (PR #1011, 0.7.2); the root aliases, the two-roots requirement, the
+  repeat refusal, `--headless`, `--when-closed` and the global flags are unchanged, and the
+  CLI's other files have no diff. Tools: `crates/automation` changes only `rpc.rs` (the
+  `serve --port` loopback server logs refused and failed connections, PR #1012), so
+  `server.rs`, `workspace.rs`, `live.rs` and `agents.rs` have no diff: still 23 tools, none
+  added, removed or renamed, no schema change. Smoke tool `session_inspect`: present, no
+  parameters, read-only `inspect()`, unchanged. craft-libs moves `8fa4db6` → `31eba2a`; in
+  the CLI's agents client (`crates/control/src/agents/live.rs`) a headless session that
+  looked up the app's agent folders now ends when consent is withdrawn even if none could be
+  used; the token and connection-file changes (a user-and-SYSTEM ACL on Windows) are on the
+  app side. Docs: `docs/control-protocol.md` changes only the padding default,
+  `docs/architecture.md` notes the shared wgpu instance; no SECURITY.md. Behaviour: since
+  0.7.3 (`e45fdd0`) a new texture set's `uvPadding` is "2d" (island edges), not "3d" (across
+  seams); older sets without a mode stay "2d" and sets saved with "3d" keep it; since 0.7.2
+  exports into a write root on a Windows network share keep the UNC path
+  (`crates/formats/src/windows_export.rs`, PR #1038); projects open on several threads
+  within the same open limit (PR #994), and a project file still being written when it is
+  opened is reported as changed, not damaged; GPU fixes cover Linux Vulkan heap budgets,
+  large bake uploads and compositor out-of-memory retries, and the desktop app saves the
+  project and restarts after a driver reset (not a `--control` window; PR #1040). No new
+  environment variable, network use or process start on the mcp path: the CLI's lockfile
+  graph gains craft-control-protocol, notify (through craft-platform), craft-pathops and
+  craft-geom and drops the vectorcraft geometry crates; craft-tablet and craft-update stay
+  outside it. Packaging: no packaging or workflow diff; release v0.7.3 lists 52 assets, the
+  50 names of v0.7.1 and v0.7.2 plus FreeBSD `.pkg` packages (aarch64, x86_64), among them
+  `SHA256SUMS.txt` (5,379 bytes, with `.asc`), `texturecraft-cli-0.7.3-macos-universal.zip`
+  (28,866,820), `texturecraft-0.7.3-linux-x86_64.tar.gz` (71,245,679) and
+  `texturecraft-0.7.3-windows-x64-portable.zip` (73,726,110); not opened. Nothing was built,
+  run or downloaded. Card: the island-edge padding default and the date.
+- VectorCraft v0.25.3 (`c390b24`; 4,063 commits over tags v0.25.2..v0.25.3; the tag is
+  `Release: VectorCraft v0.25.3 (main into release)`, 2026-12-07, merging main's PR #11144
+  (`44a2c50`) with the release branch (`5085424`, #10703), and v0.25.2 is an ancestor; the
+  v0.25.3-nightly.20261210… prerelease is not covered; craft-libs `052344f` → `22334cf`, not
+  reviewed): launch accepted unchanged. The `mcp` arm of `apps/vectorcraft-cli/src/main.rs`
+  still takes `--headless`, `--allow-plugin-grants`, repeatable
+  `--automation-read-root`/`--automation-write-root` (also `=DIR`) and `--connect`, and adds
+  `--when-closed launch|headless|error` (refused beside `--connect`, `--headless`,
+  `--safe-mode`, `--allow-plugin-grants` or a root); the root branch is still first
+  (`confine_process`, `Headless::with_document().with_automation_roots(..)`), so `mcp
+  --headless --automation-read-root {work} --automation-write-root {outputs}` keeps its
+  meaning. Changed: plain `mcp` (no root, `--headless`, `--safe-mode`, `--allow-plugin-grants`
+  or `--connect`) is now the live client (`crates/mcp/src/agents.rs`, PR #10622, over
+  craft-libs' `craft::automation::agents`): while the suite's `AI-MCP` flag and the ArtCraft
+  Launcher's switch let agents use VectorCraft, each call reads `agent-connection.json` in the
+  settings folder and goes over 127.0.0.1 with a challenge handshake to the open window, which
+  confines it to its agent folders (`Documents/ArtCraft/Agents/VectorCraft` by default); with
+  the app closed the closed-app choice applies (default: start the app beside the CLI);
+  otherwise a headless session. `--connect` prints a deprecation line and still needs a
+  control token; bare `mcp`'s token probe of 127.0.0.1:7979 is gone. `run`/`convert`
+  `--width`, `--height`, `--background` (#10727) and the `--dwg-worker` child mode lie outside
+  `mcp`. MCP: `crates/mcp/src/server.rs` has no diff (framing, 16 MiB lines, batches, the 2 s
+  busy limit unchanged); `docs/mcp.md` (2026-12-03) adds "Agents in the open window",
+  `agent_folders`, `--when-closed` and the macOS CLI path, and drops "Connect to the desktop
+  app". Tools (`crates/mcp/src/tools/definitions.rs`): 33 → 34, the new `agent_folders` (empty
+  schema, read-only; a confined headless session answers its roots as
+  `read_folder`/`write_folder`, with `read_folders`/`write_folders` when a flag is repeated);
+  none removed or renamed, no required parameter changed; `export`'s enum gains `dwg` and
+  `pict`; the headless UI-tool error (`NEEDS_WINDOW`) now says to turn on AI agents and run
+  without `--headless`. Smoke tool `doc_inspect` unchanged: readOnlyHint, only optional
+  `inspect_props`. Engine: DWG R10–2018 (.dwg, .dws, .dwt) opens through craft-dwg (acadrust
+  0.6.6, MPL-2.0) in a `--dwg-worker` child copy of the CLI and exports as DWG 2000–2018
+  (#10802, #10870); binary CGM, PICT export (#10974) and .txt/.rtf/.docx/.doc opening as area
+  type (#10874); DXF/DWG external references are read through the read-root checks
+  (`read_xref` → `file_stamp`/`may_read`, `document_path`), so one outside the roots is left
+  out with a warning; Language packs (`cmd/packs.rs`, #9777): `proof.installPack`,
+  `proof.removePack` and `proof.packs {refresh}` are refused under automation roots and
+  download only after the person turned downloading on; the engine now links craft-font-store
+  and its `ureq`. Confinement: `file_access.rs` refactors the refusal messages, rechecks a
+  checked write's real path as it commits on Unix, and keeps a script gate from writing over a
+  read-only or held file; `AutomationRoots::check` covers the same files. Regression: the
+  0.25.2 PDF export downscale of images over 2^27 pixels (release-branch `2961f88`) is not in
+  v0.25.3, whose `crates/pdf/src/images.rs` and `export/images.rs` are main's: such an image is
+  left out with "an image couldn't be decoded and is missing from the picture"; the Live
+  Paint, Shape Builder and Divide complexity refusals survive (`crates/pathops/src/planar` has
+  no diff). The lockfile drops reqwest, hyper and the sigstore crates and adds craft-dwg,
+  acadrust, craft-ai-agents and craft-flags. No SECURITY.md. Packaging: release v0.25.3
+  (published 2026-12-07T13:53Z, target `c390b24`) lists 50 assets, v0.25.2's 49 plus the
+  FreeBSD aarch64 tarball again (`release.yml` drops the x86_64-only FreeBSD override and moves
+  craft-fonts-ref); among them `SHA256SUMS.txt` (5,170 bytes),
+  `vectorcraft-cli-0.25.3-macos-universal.zip` (177,859,228, sha256 `b5ade5891b24…`),
+  `vectorcraft-0.25.3-linux-x86_64.tar.gz` (248,772,600, `e7c331b26627…`) and
+  `vectorcraft-0.25.3-windows-x64-portable.zip` (260,146,508, `50eb9d6138d4…`); the archives
+  were not opened. `packaging/macos/package.sh` now copies and signs
+  `Contents/MacOS/vectorcraft-cli` into the `.app` while the CLI zip stays; Linux keeps
+  `/usr/bin/vectorcraft-cli`. Card: the macOS `.app` CLI, 34 tools and `agent_folders`, the
+  UI-tool error advice, the open-window route of plain `mcp` with `--when-closed` and the
+  deprecated `--connect` (replacing the 0.25.1 token statement), DWG and PICT export, the new
+  readers, external references and the DWG worker, Language packs refused under the roots, the
+  PDF image regression (replacing the 0.25.2 statement) and the date.
+- WordCraft v0.21.0 (`261c619`; 417 commits over tags v0.20.2..v0.21.0; the tag is `Merge main
+  (ba418838e8) into release for WordCraft v0.21.0`, 2026-12-09, and v0.20.2 is an ancestor;
+  the v0.21.0-nightly.20261210… to 20261214… prereleases are not covered; craft-libs `476e89c`
+  → `21804e1`, not reviewed): launch accepted with its v0.20.2 meaning. `run_mcp`, `mcp_plan`,
+  `MCP_OPTIONS` (`--headless`, `--when-closed`, `--author`) and `automation_args.rs` have no
+  diff, so `mcp --automation-read-root {work} --automation-write-root {outputs}` is still the
+  confined headless session while the `AI-MCP` flag is off and the live client while it is on;
+  the `--headless` catalog change recorded on 2026-12-07 stays pending. `main.rs` changes lie
+  outside `mcp`: `convert` and `run --save` write a password-protected input's non-Word output
+  as a plain copy, PDF metric-font notices come from the save, and "wrote" lines escape their
+  path (#9316). MCP: `crates/mcp/src/server.rs` (#6984, #6972) runs its own serve loop over
+  craft-mcp-server's `read_message` (1 MiB lines unchanged) and drops `tools/call` arguments a
+  tool's schema does not declare before the shared check, which still refuses a declared one
+  of the wrong type or a missing required one; `execute`'s nested params pass as sent; the
+  differential test withdraws difference 5. Tools: 19 → 19 (18 listed plus craft-libs'
+  `agent_folders`), none added, removed or renamed; the only schema text change is
+  `inspect_document`'s description (UTF-8 byte positions, 3-byte object placeholders,
+  `objects` with `off`/`textAt`/`textLen`, #9936). Smoke tool `inspect_document` unchanged:
+  optional `doc` only, read-only. `docs/mcp.md` documents the ignored extra arguments,
+  `defaultFileLocation` among the read-root folders, the inspect positions and the strict
+  CharProps/ParaProps. Engine: `p::props` makes `format.set`, `para.set` and the table styles'
+  `para` refuse an unknown non-null top-level field and keep a field set to null (#8492,
+  #8350); a save, not a copy, of a document with a password to a format that cannot carry it is
+  refused (#10071, #7593); `file.options defaultFileLocation` must be a local folder inside the
+  read root (#6745); Set As Default (`format.setDefault`, `para.setDefault`,
+  `layout.setDefault`, `styles.setDefault`, default scope `new`) and `defaults.reset` write or
+  delete the person's `Normal.dotx` and are refused in headless sessions, which have no
+  template store (#4621); `document.inspect` adds `languageRuns` and `defaultLanguage`
+  (#10056); new documents use the bundled Inter instead of Aptos (#10145). Engine command ids
+  by `CommandSpec::new` grep: 5 added (the four `*.setDefault` and `defaults.reset`), none
+  removed. Confinement: `crates/engine/src/file_access.rs` has no diff. The lockfile drops
+  reqwest, hyper, the sigstore crates and their stacks and adds no HTTP client. `SECURITY.md`
+  unchanged. Packaging: release v0.21.0 (published 2026-12-09T14:37Z, target `261c619`) lists
+  52 assets, v0.20.2's 50 plus FreeBSD x86_64 and aarch64 `.pkg` files; among them
+  `SHA256SUMS.txt` (5,281 bytes), `wordcraft-cli-0.21.0-macos-universal.zip` (120,870,652,
+  sha256 `10affbdc798b…`), `wordcraft-0.21.0-linux-x86_64.tar.gz` (173,578,039,
+  `c2528a92a18e…`) and `wordcraft-0.21.0-windows-x64-portable.zip` (174,731,870,
+  `84a967c288c6…`); the archives were not opened. The packaging diff only moves the Flatpak's
+  craft-i18n commit; `release.yml` and the macOS, Linux and Windows scripts are unchanged.
+  Card: extra `tools/call` arguments dropped again (replacing the 0.19.x statement), the strict
+  format.set/para.set/table style `para` (replacing the "still ignore" statement), the
+  password-dropping save refusal, Set As Default scope and headless refusal,
+  `defaultFileLocation` inside the read root, inspect positions, objects, languageRuns and
+  defaultLanguage, the Inter default font, and the date.

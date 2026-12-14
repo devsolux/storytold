@@ -54,7 +54,9 @@ reads only version 3 `.mcmat` files and cooks with `materialcraft-cli export --p
 MaterialCraft 0.4 writes version 2 and its `export` has no `--profile`), so material_load
 of its `.mcmat` is refused and of its `.mcraft` fails in a cook inside `materialcraft-cli`,
 which runs outside TextureCraft's roots (see both cards; read in source for TextureCraft
-0.7.1). The exported-map route was observed in the 2026-11-13 acceptance runs: a height map
+0.7.1). MaterialCraft 0.5.0 writes version 3 and takes `--profile maps`, so those reasons no
+longer hold in source at that pin, but the linked route has not been exercised; keep to
+exported maps. The exported-map route was observed in the 2026-11-13 acceptance runs: a height map
 from outputs_export, imported with resource_import and used as a height layer, reached the
 saved `.tcraft` byte-identical. Verify the layer, session_inspect and every exported
 texture; neither app reopens the other's file.
