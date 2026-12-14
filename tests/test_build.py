@@ -285,11 +285,12 @@ class BuildTests(WorkspaceCase):
                (rezip({**members,'plugin.json':members['plugin.json'].replace(b'"storytold"',b'"other"',1)}),'names another plugin'),
                (rezip({**members,'link':b'/etc/passwd'},mode=stat.S_IFLNK|0o777),'not a confined regular file'),
                (good[:-40],'not a readable ZIP')]
+        # Bytes, as package() writes it: write_text would give the .sha256 file a CRLF on Windows.
         for data,message in cases:
             with self.subTest(message):
-                p.write_bytes(data);sums.write_text(hashlib.sha256(data).hexdigest()+'  '+p.name+'\n')
+                p.write_bytes(data);sums.write_bytes((hashlib.sha256(data).hexdigest()+'  '+p.name+'\n').encode())
                 with self.assertRaisesRegex(StorytoldError,message): verify_plugin(self.repo,p)
-        p.write_bytes(good);sums.write_text('0'*64+'  '+p.name+'\n')
+        p.write_bytes(good);sums.write_bytes(('0'*64+'  '+p.name+'\n').encode())
         with self.assertRaisesRegex(StorytoldError,'does not match its .sha256'): verify_plugin(self.repo,p)
     def test_dist_target_is_offline_and_verifies(self):
         if not shutil.which('make'):self.skipTest('GNU make unavailable')
