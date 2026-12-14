@@ -97,7 +97,8 @@ class WorkflowTests(unittest.TestCase):
         # The files come from the merged commit, built without the write token.
         self.assertIn('needs: [refresh, merge]',assets);self.assertIn('contents: read',assets);self.assertNotIn('contents: write',assets)
         self.assertIn('ref: ${{ needs.merge.outputs.sha }}',assets)
-        for kind in ('plugin','source','dsh'):
+        # dist builds the plugin ZIP and reads it back before it can be attached.
+        for kind in ('dist','source','dsh'):
             self.assertIn('python scripts/build.py '+kind,assets)
         self.assertEqual(text.count('gh release create'),1);self.assertIn('gh release create',release)
         self.assertIn('needs: [refresh, merge, assets]',release)

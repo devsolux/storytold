@@ -11,7 +11,7 @@ be described in one subject line and reverted alone: it passes the gates below
 by itself and carries the plugins/storytold it regenerates, and anything
 unrelated found along the way gets its own commit.
 
-Run make check, make test, make build, make verify-build, make package and make
+Run make check, make test, make build, make verify-build, make dist and make
 source. Every core test is discovered automatically in an isolated source copy.
 No native app, host install, live model or network call belongs in the core suite.
 The separate make test-sdk gate needs the pinned optional SDK and exercises a

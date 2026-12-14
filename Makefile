@@ -8,7 +8,7 @@ export PYTHONDONTWRITEBYTECODE := 1
 PLUGIN := storytold@devsolux-storytold
 REPOSITORY := devsolux/storytold
 
-.PHONY: help setup setup-probe lock-probe doctor refresh-releases sign-releases setup-confined check lint test test-sdk build verify-build publish-check package package-dsh source release clean host-validate install-claude install-codex install-claude-local install-codex-local install-antigravity-local
+.PHONY: help setup setup-probe lock-probe doctor refresh-releases sign-releases setup-confined check lint test test-sdk build verify-build publish-check dist package package-dsh source release clean host-validate install-claude install-codex install-claude-local install-codex-local install-antigravity-local
 
 help: ## Show maintenance targets; no tools installed or started
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-23s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -59,7 +59,10 @@ publish-check: ## Offline gate before any push: source checks and committed-plug
 	"$(PYTHON)" scripts/check.py >/dev/null
 	"$(PYTHON)" scripts/build.py check >/dev/null
 
-package: check build ## Create deterministic plugin ZIP and checksum
+dist: check build ## Build the installable plugin ZIP (dist/storytold-<version>-plugin.zip, .sha256) and verify it reads back as the committed plugin
+	"$(PYTHON)" scripts/build.py dist
+
+package: check build ## Create deterministic plugin ZIP and checksum (unverified; make dist also reads it back)
 	"$(PYTHON)" scripts/build.py plugin
 
 package-dsh: check build ## Create the deterministic DeepSeek Harness bundle tarball (dist/storytold-<version>-dsh.tgz)
@@ -73,7 +76,7 @@ release: ## Ordered core verification and packages; no publish/native acceptance
 	$(MAKE) test
 	$(MAKE) build
 	$(MAKE) verify-build
-	"$(PYTHON)" scripts/build.py plugin
+	"$(PYTHON)" scripts/build.py dist
 	"$(PYTHON)" scripts/build.py source
 	"$(PYTHON)" scripts/build.py dsh
 
@@ -330,7 +333,7 @@ github-release: github-check publish-check ## Publishes: tag the pushed main com
 	if [ "$$CI" != "completed success" ]; then \
 		echo "error: CI on main at $$SHA is '$${CI:-not started}', not 'completed success'; release after it passes"; exit 1; \
 	fi; \
-	for KIND in plugin source dsh; do "$(PYTHON)" scripts/build.py $$KIND >/dev/null; done; \
+	for KIND in dist source dsh; do "$(PYTHON)" scripts/build.py $$KIND >/dev/null; done; \
 	DIST=dist/storytold-$$VERSION; \
 	printf '%s\n' "$$NOTES" | gh release create "v$$VERSION" --repo $(GITHUB_FULL) --target "$$SHA" --title "v$$VERSION" --notes-file - --latest \
 		"$$DIST-plugin.zip" "$$DIST-plugin.zip.sha256" "$$DIST-source.zip" "$$DIST-source.zip.sha256" "$$DIST-dsh.tgz" "$$DIST-dsh.tgz.sha256"

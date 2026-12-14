@@ -243,7 +243,7 @@ def check() -> dict:
             require(not re.search(r'\bpython\b|scripts/', body),
                     f'release workflow job {name} holds the write token and must run no repository code')
     require('contents: read' in jobs['assets'] and 'contents: write' not in jobs['assets']
-            and all(f'scripts/build.py {kind}' in jobs['assets'] for kind in ('plugin', 'source', 'dsh')),
+            and all(f'scripts/build.py {kind}' in jobs['assets'] for kind in ('dist', 'source', 'dsh')),
             'release files are built read-only from the merged commit')
     require('actions/checkout' not in jobs['release'] and 'sha256sum -c' in jobs['release'] and '--latest "$@"' in jobs['release'],
             'the release job checks the built files and publishes them with the release')

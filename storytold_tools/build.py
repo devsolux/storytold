@@ -7,6 +7,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 import gzip
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -15,7 +16,7 @@ import stat
 import tarfile
 import tempfile
 import zipfile
-from .common import ROOT,absolute,child,create_new,digest,directory,encoded,keys,load_json,require,snapshot
+from .common import ROOT,StorytoldError,absolute,child,create_new,digest,directory,encoded,keys,load_json,require,snapshot
 from .catalog import load_catalog,templates
 
 BUILD_MARKER='.storytold-build.json'
@@ -254,3 +255,33 @@ def package(root: Path=ROOT,kind: str='plugin') -> Path:
     data=tgz_bytes(files) if kind=='dsh' else zip_bytes(files);publish_or_identical(path,data)
     publish_or_identical(path.with_name(path.name+'.sha256'),(digest(data)+'  '+path.name+'\n').encode())
     return path
+
+def verify_plugin(root: Path,path: Path) -> dict:
+    """Read the plugin ZIP back as a host would unpack it.
+
+    It must be byte for byte the committed plugin with both manifests at its root
+    (no wrapping folder), name and version from packaging/project.json, at least one
+    Skill, only confined regular files, and the digest its .sha256 file records.
+    """
+    p=project(root);expected=tree(build(root,check=True))
+    data=snapshot(path,limit=64*1024*1024,body=True)[2]
+    sidecar=snapshot(path.with_name(path.name+'.sha256'),limit=4096,body=True)[2]
+    require(sidecar==(digest(data)+'  '+path.name+'\n').encode(),'plugin ZIP does not match its .sha256 file')
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            require(z.testzip() is None,'plugin ZIP has a corrupt member')
+            infos=z.infolist();names=[i.filename for i in infos]
+            require(len(names)==len(set(names)),'plugin ZIP lists a member twice')
+            for i in infos:
+                n=i.filename
+                require(not i.is_dir() and stat.S_IFMT(i.external_attr>>16) in {0,stat.S_IFREG} and not n.startswith('/')
+                        and '..' not in n.split('/') and '\\' not in n,'plugin ZIP member is not a confined regular file: '+n)
+            files={n:z.read(n) for n in names}
+    except zipfile.BadZipFile as exc: raise StorytoldError('plugin ZIP is not a readable ZIP: '+str(exc)) from None
+    for manifest in ('plugin.json','.claude-plugin/plugin.json'):
+        require(manifest in files,'plugin ZIP has no '+manifest+' at its root')
+        value=json.loads(files[manifest])
+        require(value.get('name')==p['name'] and value.get('version')==p['version'],manifest+' in the plugin ZIP names another plugin or version')
+    require(any(re.fullmatch(r'skills/[^/]+/SKILL\.md',n) for n in files),'plugin ZIP carries no Skill')
+    require(files==expected,'plugin ZIP differs from the committed plugins/'+p['name']+'; run make clean, then make dist')
+    return {'path':str(path),'sha256':digest(data),'bytes':len(data),'files':len(files),'version':p['version']}

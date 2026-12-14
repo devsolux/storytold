@@ -301,6 +301,13 @@ The repository no longer ships `.vscode/settings.json`: its
 `chat.agentSkillsLocations` mapping is deprecated and reached only VS Code's
 Local harness, which is removed in February 2027. Not run in VS Code.
 
+**Plugin ZIP.** Each GitHub release attaches `storytold-<version>-plugin.zip`
+with its `.sha256` file, and `make dist` builds the same ZIP from a clone of that
+release's commit, then reads it back. Unpacked, the ZIP is the `plugins/storytold`
+folder itself, with both manifests at its root and no wrapping folder, so a host
+that installs from a folder (Antigravity, VS Code) takes the unpacked folder in
+place of the clone's `plugins/storytold`. Compare the checksum before unpacking.
+
 **Cursor** keeps `.cursor-plugin/plugin.json` and
 `.cursor-plugin/marketplace.json` unchanged, and **Windsurf** keeps
 `.windsurf/rules/craft.md` and `.windsurf/workflows/craft.md`, which point a
@@ -535,6 +542,7 @@ make verify-build
 | `make check` | Validate source, links, identities, catalog, examples and inactive packaging. |
 | `make test` | Run all core tests in an isolated source copy; no network or native binaries. |
 | `make build` / `make verify-build` | Generate the shared plugin from allowlisted canonical files, then check it for drift. |
+| `make dist` | Build the installable plugin ZIP, `dist/storytold-<version>-plugin.zip`, with a checksum, then read it back: byte for byte the committed plugin, both manifests at its root. |
 | `make package` / `make source` | Create the deterministic plugin ZIP and the complete source ZIP, each with a checksum. |
 | `make package-dsh` | Create the deterministic DeepSeek Harness bundle tarball, `dist/storytold-<version>-dsh.tgz`, with a checksum. |
 | `make release` | Ordered checks, core tests and reproducible packaging; no publishing or native acceptance claim. |

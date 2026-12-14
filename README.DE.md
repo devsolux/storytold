@@ -318,6 +318,14 @@ dessen Zuordnung `chat.agentSkillsLocations` ist veraltet und erreichte nur den
 Local-Harness von VS Code, der im Februar 2027 entfällt. In VS Code nicht
 ausgeführt.
 
+**Plugin-ZIP.** Jedes GitHub-Release hängt `storytold-<version>-plugin.zip` mit
+seiner `.sha256`-Datei an, und `make dist` erzeugt dasselbe ZIP aus einem Klon des
+Release-Commits und liest es danach zurück. Entpackt ist das ZIP der Ordner
+`plugins/storytold` selbst, mit beiden Manifesten in seiner Wurzel und ohne
+umhüllenden Ordner; ein Host, der aus einem Ordner installiert (Antigravity, VS
+Code), nimmt den entpackten Ordner anstelle von `plugins/storytold` des Klons.
+Vergleiche die Prüfsumme vor dem Entpacken.
+
 **Cursor** behält `.cursor-plugin/plugin.json` und
 `.cursor-plugin/marketplace.json` unverändert, und **Windsurf** behält
 `.windsurf/rules/craft.md` und `.windsurf/workflows/craft.md`, die einen als
@@ -570,6 +578,7 @@ make verify-build
 | `make check` | Quellen, Links, Identitäten, Katalog, Beispiele und inaktive Paketierung validieren. |
 | `make test` | Alle Kerntests in einer isolierten Quellkopie ausführen; kein Netzwerk, keine nativen Binärdateien. |
 | `make build` / `make verify-build` | Das gemeinsame Plugin aus freigegebenen kanonischen Dateien erzeugen und anschließend auf Abweichungen prüfen. |
+| `make dist` | Das installierbare Plugin-ZIP, `dist/storytold-<version>-plugin.zip`, mit Prüfsumme erzeugen und zurücklesen: Byte für Byte das committete Plugin, beide Manifeste in seiner Wurzel. |
 | `make package` / `make source` | Das deterministische Plugin-ZIP und das vollständige Quell-ZIP erzeugen, jeweils mit Prüfsumme. |
 | `make package-dsh` | Das deterministische DeepSeek-Harness-Bundle als Tarball erzeugen, `dist/storytold-<version>-dsh.tgz`, mit Prüfsumme. |
 | `make release` | Geordnete Checks, Kerntests und reproduzierbare Paketierung; keine Veröffentlichung, keine Behauptung nativer Abnahme. |

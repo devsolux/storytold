@@ -4,13 +4,14 @@ import io
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
 import unittest
 import zipfile
 from storytold_tools.build import (DSH_COMPATIBILITY,DSH_TAR_TIME,source_map,render,build,package,clean,disposable,
-                                   allowlist,ensure_owned)
+                                   allowlist,ensure_owned,verify_plugin)
 from storytold_tools.common import ROOT,StorytoldError
 from tests.support import WorkspaceCase
 
@@ -216,6 +217,45 @@ class BuildTests(WorkspaceCase):
         self.assertEqual(r.returncode,0,r.stderr)
         version=json.loads((new/'packaging/project.json').read_text())['version']
         self.assertEqual(json.loads(r.stdout)['storytold'],version)
+    def test_dist_zip_is_the_installable_plugin_folder(self):
+        target=build(self.repo);p=package(self.repo,'plugin');v=verify_plugin(self.repo,p)
+        version=json.loads((self.repo/'packaging/project.json').read_text())['version']
+        self.assertEqual((v['version'],v['sha256']),(version,hashlib.sha256(p.read_bytes()).hexdigest()))
+        # Unpacked, the ZIP is the plugin folder itself: manifests at its root, no wrapping directory.
+        with zipfile.ZipFile(p) as z:
+            self.assertEqual({n:z.read(n) for n in z.namelist()},
+                             {q.relative_to(target).as_posix():q.read_bytes() for q in target.rglob('*') if q.is_file()})
+            self.assertIn('plugin.json',z.namelist());self.assertIn('.claude-plugin/plugin.json',z.namelist())
+    def test_dist_refuses_a_zip_that_is_not_the_committed_plugin(self):
+        build(self.repo);p=package(self.repo,'plugin');good=p.read_bytes();sums=p.with_name(p.name+'.sha256')
+        with zipfile.ZipFile(io.BytesIO(good)) as z: members={n:z.read(n) for n in z.namelist()}
+        def rezip(files,folder='',mode=None):
+            out=io.BytesIO()
+            with zipfile.ZipFile(out,'w') as z:
+                for n,b in sorted(files.items()):
+                    info=zipfile.ZipInfo(folder+n);info.create_system=3
+                    info.external_attr=((mode if mode and n=='link' else stat.S_IFREG|0o644))<<16;z.writestr(info,b)
+            return out.getvalue()
+        cases=[(rezip(members,'storytold/'),'no plugin.json at its root'),
+               (rezip({**members,'extra.txt':b'x'}),'differs from the committed'),
+               (rezip({n:b for n,b in members.items() if not n.startswith('skills/')}),'carries no Skill'),
+               (rezip({**members,'plugin.json':members['plugin.json'].replace(b'"storytold"',b'"other"',1)}),'names another plugin'),
+               (rezip({**members,'link':b'/etc/passwd'},mode=stat.S_IFLNK|0o777),'not a confined regular file'),
+               (good[:-40],'not a readable ZIP')]
+        for data,message in cases:
+            with self.subTest(message):
+                p.write_bytes(data);sums.write_text(hashlib.sha256(data).hexdigest()+'  '+p.name+'\n')
+                with self.assertRaisesRegex(StorytoldError,message): verify_plugin(self.repo,p)
+        p.write_bytes(good);sums.write_text('0'*64+'  '+p.name+'\n')
+        with self.assertRaisesRegex(StorytoldError,'does not match its .sha256'): verify_plugin(self.repo,p)
+    def test_dist_target_is_offline_and_verifies(self):
+        if not shutil.which('make'):self.skipTest('GNU make unavailable')
+        (self.repo/'dist').mkdir(exist_ok=True)  # a dist/ directory must not make the phony target look up to date
+        r=subprocess.run(['make','-n','dist','release','PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertEqual(r.stdout.count('scripts/build.py dist'),2);self.assertNotIn('scripts/build.py plugin',r.stdout)
+        for word in ('plugin install','plugin add','git push','gh release','curl','pip install'):
+            self.assertNotIn(word,r.stdout)
     def test_archive_change_is_not_silent_overwrite(self):
         build(self.repo);p=package(self.repo);p.write_bytes(b'user changed archive')
         with self.assertRaises(StorytoldError): package(self.repo)

@@ -316,6 +316,14 @@ bağlantı olarak mı eklendiği belgelenmemiştir. Depo artık
 eşlemesi kullanımdan kaldırılmıştır ve yalnızca VS Code'un Şubat 2027'de
 kaldırılacak Local harness'ına ulaşıyordu. VS Code'da çalıştırılmadı.
 
+**Eklenti ZIP'i.** Her GitHub sürümü `storytold-<version>-plugin.zip` dosyasını
+`.sha256` dosyasıyla birlikte ekler; `make dist` aynı ZIP'i o sürümün commit'inin
+bir klonundan oluşturur ve ardından geri okur. Açıldığında ZIP, `plugins/storytold`
+klasörünün kendisidir: iki manifest de kökündedir ve saran bir klasör yoktur. Bu
+yüzden klasörden kuran bir ana uygulama (Antigravity, VS Code), klonun
+`plugins/storytold` klasörü yerine açılmış klasörü alır. Açmadan önce sağlama
+toplamını karşılaştırın.
+
 **Cursor** `.cursor-plugin/plugin.json` ve `.cursor-plugin/marketplace.json`
 dosyalarını, **Windsurf** ise çalışma alanı olarak açılan bir kaynak kopyasını
 aynı `craft` Skill'ine yönlendiren `.windsurf/rules/craft.md` ve
@@ -565,6 +573,7 @@ make verify-build
 | `make check` | Kaynakları, bağlantıları, kimlikleri, kataloğu, örnekleri ve pasif paketlemeyi doğrular. |
 | `make test` | Tüm çekirdek testleri yalıtılmış bir kaynak kopyasında çalıştırır; ağ ya da yerel ikili dosya kullanmaz. |
 | `make build` / `make verify-build` | Ortak eklentiyi izin listesindeki kanonik dosyalardan üretir, ardından sapmaya karşı denetler. |
+| `make dist` | Kurulabilir eklenti ZIP'ini, `dist/storytold-<version>-plugin.zip`, sağlama toplamıyla oluşturur ve geri okur: bayt bayt commit edilmiş eklenti, iki manifest de kökünde. |
 | `make package` / `make source` | Deterministik eklenti ZIP'ini ve eksiksiz kaynak ZIP'ini, her birini sağlama toplamıyla oluşturur. |
 | `make package-dsh` | Deterministik DeepSeek Harness paketini, `dist/storytold-<version>-dsh.tgz`, sağlama toplamıyla oluşturur. |
 | `make release` | Sıralı denetimler, çekirdek testler ve yeniden üretilebilir paketleme; yayımlama ya da yerel kabul iddiası yoktur. |

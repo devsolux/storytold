@@ -41,7 +41,7 @@ jobs:
       - run: python scripts/check.py
       - run: python scripts/test.py
       - run: python scripts/build.py check
-      - run: python scripts/build.py plugin
+      - run: python scripts/build.py dist
       - run: python scripts/build.py source
       - run: python scripts/build.py dsh
   sdk-contract:

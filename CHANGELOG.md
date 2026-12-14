@@ -36,6 +36,12 @@
   `plugin@marketplace` commands through the Claude catalog and VS Code's folder
   install, and labels Cursor and Windsurf modernization as blocked because their
   documentation addresses redirect to other products' sites.
+- `make dist` builds the installable plugin ZIP,
+  `dist/storytold-<version>-plugin.zip`, with its `.sha256` file and reads it
+  back: byte for byte the committed plugin, both manifests at its root with the
+  project's name and version, at least one Skill, only regular files. CI, `make
+  release`, `make github-release` and the release workflow's assets job build the
+  ZIP this way, and the READMEs describe installing from the unpacked folder.
 - Release refresh: the workflow has no schedule anymore and runs only when the
   operator starts it with `make github-run-workflow`, so new Craft releases wait
   for that run. The READMEs, guides and operations notes say so, and a test
