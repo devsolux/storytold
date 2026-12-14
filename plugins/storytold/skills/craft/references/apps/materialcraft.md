@@ -19,7 +19,7 @@ ZIP and the Linux `.deb`, `.rpm` and tarball carry the CLI next to the app. The 
 launch arguments live in the single reviewed [app catalog](../../../../config/apps.json), not
 in a copied engine registry.
 
-The catalog launches `mcp` with `--read-root` (the workspace) and `--write-root` (outputs/).
+The catalog launches `mcp` with `--headless`, `--read-root` (the workspace) and `--write-root` (outputs/).
 Since 0.2.0 `--automation-read-root` and `--automation-write-root` are aliases of them (the
 last root given wins). Both folders must exist at launch, and a root left out denies that kind
 of access. The roots are held directory handles, so a request path is relative to its root in
@@ -35,7 +35,7 @@ on stderr). Since 0.5.0 the CLI refuses the desktop launcher's `--launch-profile
 `--profile-root` anywhere (exit 2); the catalog passes neither.
 
 Open window: since 0.5.0 (PRs #357, #381) plain `mcp` without `--headless`, as the catalog
-launches it, is not always headless. When MaterialCraft's settings folder exists
+launched it before it passed the flag, is not always headless. When MaterialCraft's settings folder exists
 (`MATERIALCRAFT_DATA_DIR` overrides it, `MATERIALCRAFT_NO_PREFS` turns the lookup off) and agents
 are allowed there (Edit › Preferences › AI Agents › Let AI agents use this window, `connectAgents`
 in `agents.json`, off by default; with the suite's `AI-MCP` flag in `ArtCraft/flags.toml`,
@@ -52,7 +52,8 @@ can't start it from here"). The headless choice uses the catalog's roots, and a 
 headless stays so until the client restarts it. Call agent_folders first: if its `read_folder`
 and `write_folder` are not the workspace and outputs/, or a call says MaterialCraft isn't running,
 stop and tell the user rather than work in their open window. `--headless` (0.4.1 rejects it)
-forces the session without a window; the catalog does not pass it yet.
+forces the session without a window, and the catalog passes it; `setup --app materialcraft
+--upgrade --replace` rewrites a registration written before that change.
 
 Dependencies: up to 0.4.1 package_open also loaded every other `.sbs` package the opened one
 instances (its SBS dependency file names) with plain reads of the user's files, absolute or

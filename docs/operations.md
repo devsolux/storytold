@@ -567,7 +567,10 @@ unknown `mcp` flags, so `preflight` (and with it `setup`, `probe` and
 version; `setup --app soundcraft --upgrade --replace` moves it. It refuses
 DeckCraft before 0.8.0, DesignCraft before 0.9.0, FigCraft before 0.7.0 and
 PdfCraft before 0.9.0 the same way, since those releases refuse the flags
-and would not start. What a
+and would not start, and FigCraft before 0.19.0, PhotoCraft before 0.24.0,
+TextureCraft before 0.7.0, WordCraft before 0.20.2 and MaterialCraft before
+0.5.0, whose `mcp` refuses the `--headless` the catalog passes them so that no
+call reaches the person's open window. What a
 failure leaves behind: download, checksum, provenance, preflight or probe
 failure → nothing changed, `evidence/<app>-candidate.json` kept; failure during
 the file replace → the old file (the replace is atomic) and a `reverted`

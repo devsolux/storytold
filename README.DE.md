@@ -490,12 +490,16 @@ python3 ~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/storytold.
 
 Ändert ein Release die Startargumente einer App (WordCrafts Wurzel-Flags in
 1.5.0, SoundCrafts in 1.5.2, DeckCrafts, DesignCrafts, FigCrafts und PdfCrafts
-in 1.5.4), ergänze `--replace`, damit die abweichende Registrierung neu
-geschrieben wird; ohne das Flag meldet `setup` die Abweichung nur und lässt sie
-stehen. SoundCraft beachtet seine Wurzeln erst ab 0.7.0, daher wird ein älteres
-installiertes SoundCraft abgelehnt, bis `setup --app soundcraft --upgrade
---replace` es aktualisiert; dasselbe gilt für DeckCraft vor 0.8.0, DesignCraft
-vor 0.9.0, FigCraft vor 0.7.0 und PdfCraft vor 0.9.0, die die Flags ablehnen.
+in 1.5.4; `--headless` für FigCraft, PhotoCraft, TextureCraft, WordCraft,
+MaterialCraft und LightCraft nach 1.6.12), ergänze `--replace`, damit die
+abweichende Registrierung neu geschrieben wird; ohne das Flag meldet `setup` die
+Abweichung nur und lässt sie stehen. SoundCraft beachtet seine Wurzeln erst ab
+0.7.0, daher wird ein älteres installiertes SoundCraft abgelehnt, bis `setup
+--app soundcraft --upgrade --replace` es aktualisiert; dasselbe gilt für
+DeckCraft vor 0.8.0, DesignCraft vor 0.9.0, FigCraft vor 0.7.0 und PdfCraft vor
+0.9.0, die die Flags ablehnen, sowie für FigCraft vor 0.19.0, PhotoCraft vor
+0.24.0, TextureCraft vor 0.7.0, WordCraft vor 0.20.2 und MaterialCraft vor
+0.5.0, die `--headless` ablehnen.
 
 ### Entfernen
 

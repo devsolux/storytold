@@ -172,7 +172,7 @@ class MacSetupTests(SetupCase):
         candidate=load_json(self.paths['evidence_dir']/'photocraft-candidate.json');self.assertEqual(candidate['probed_bin_dir'],str(self.paths['state_dir']/'staging/photocraft/bin'))
         self.assertEqual(entry['candidate_probe']['bin_dir'],str(self.paths['state_dir']/'staging/photocraft/bin'));self.assertEqual(entry['probe']['bin_dir'],str(self.bin))
         self.assertFalse((self.paths['state_dir']/'staging/photocraft').exists());self.assertFalse(s.recovery_marker(self.paths,'photocraft').exists())
-        work=self.home/'craft-work-storytold';expected=['mcp','--automation-read-root',str(work),'--automation-write-root',str(work/'outputs')]
+        work=self.home/'craft-work-storytold';expected=['mcp','--headless','--automation-read-root',str(work),'--automation-write-root',str(work/'outputs')]
         for host in ('codex','claude'):
             self.assertEqual(self.world.hosts[host]['photocraft'],{'command':str(binary),'args':expected})
         self.assertEqual(sorted(x['host'] for x in entry['registrations']),['claude','codex'])
@@ -286,7 +286,7 @@ class MacSetupTests(SetupCase):
         self.setup(['photocraft']);new=b'SYNTHETIC promoted but not pinned';old_pin=load_json(self.lock)['apps']['photocraft']
         marker=s.recovery_marker(self.paths,'photocraft');marker.parent.mkdir(exist_ok=True)
         marker.write_bytes(encoded({'schema_version':1,'app':'photocraft','candidate_sha256':digest(new),'previous_sha256':old_pin['sha256'],'previous_pin':old_pin,
-                                    'commit':old_pin['revision'],'label':'0.7.0 (test, promoted)','written_at':'2026-10-12T00:00:00+00:00'}))
+                                    'commit':old_pin['revision'],'label':'0.24.6 (test, promoted)','written_at':'2026-10-12T00:00:00+00:00'}))
         self.installed('photocraft').write_bytes(new)  # the crash happened between os.replace and the lock rewrite
         self.assertEqual(s.recovery_state(self.paths,self.world.catalog,'photocraft')['state'],'completable')
         r=self.setup(['photocraft']);entry=r['apps'][0];self.assertEqual(r['status'],'passed',entry);self.assertEqual(entry['recovery'],'completable')
@@ -387,14 +387,14 @@ class PathsWithSpacesTests(SetupCase):
         r=self.setup(['photocraft']);entry=r['apps'][0];self.assertEqual(r['status'],'passed',entry)
         self.assertIn(' ',str(self.home));self.assertEqual(entry['registrations'][1]['status'],'registered')
         current=s.host_get('claude','photocraft',self.world.run,self.world.which,self.env,self.home)
-        self.assertEqual(current['args'],['mcp','--automation-read-root',str(self.home/'craft-work-storytold'),'--automation-write-root',str(self.home/'craft-work-storytold/outputs')])
+        self.assertEqual(current['args'],['mcp','--headless','--automation-read-root',str(self.home/'craft-work-storytold'),'--automation-write-root',str(self.home/'craft-work-storytold/outputs')])
         r=self.setup(['photocraft']);self.assertEqual(r['apps'][0]['registrations'][1]['status'],'already_registered')
     def test_text_only_claude_output_is_compared_whole_not_split(self):
         self.world.claude_json=False
         r=self.setup(['photocraft']);self.assertEqual(r['status'],'passed',r['apps'][0])
         current=s.host_get('claude','photocraft',self.world.run,self.world.which,self.env,self.home)
         self.assertIsNone(current['args']);self.assertIn('--automation-read-root '+str(self.home/'craft-work-storytold'),current['args_text'])
-        launch={'command':str(self.installed('photocraft')),'args':['mcp','--automation-read-root',str(self.home/'craft-work-storytold'),'--automation-write-root',str(self.home/'craft-work-storytold/outputs')]}
+        launch={'command':str(self.installed('photocraft')),'args':['mcp','--headless','--automation-read-root',str(self.home/'craft-work-storytold'),'--automation-write-root',str(self.home/'craft-work-storytold/outputs')]}
         self.assertTrue(s.registration_matches(current,launch['command'],launch['args']))
         self.assertFalse(s.registration_matches(current,launch['command'],launch['args'][:-1]))
         # Setup stays idempotent on the whole-line match, but removal needs exact argument identity, which text output cannot prove.

@@ -5342,3 +5342,64 @@ no `config/apps.json` change is made here. Findings that change how an agent wor
   password-dropping save refusal, Set As Default scope and headless refusal,
   `defaultFileLocation` inside the read root, inspect positions, objects, languageRuns and
   defaultLanguage, the Inter default font, and the date.
+
+## Reviewed catalog change: `--headless` for six apps — 2026-12-14
+
+FigCraft, PhotoCraft, TextureCraft, WordCraft, MaterialCraft and LightCraft now launch
+`mcp --headless`, as VectorCraft has since its review. Without the flag each of their
+pinned releases decides per call whether to serve the person's open window: with the
+suite's `AI-MCP` flag and the ArtCraft Launcher's switch (TextureCraft and MaterialCraft
+also by their own window setting) the call goes there, where the app's agent folders, or
+LightCraft's own library, apply instead of the launch roots. Source review at each pinned
+tag, in blob-less clones read with `git show` and `git grep` (nothing built or run):
+
+- FigCraft v0.20.0 (`7caa0f2`): `apps/figcraft-cli/src/lib.rs` `mcp_plan` returns
+  `McpPlan::Headless` with the roots whenever `a.headless`, before reading the Launcher;
+  `args.rs` declares `--headless` conflicting only with `--attach` and `--when-closed`,
+  neither of which the catalog passes. First taken in 0.19.0 (absent in 0.18.1).
+- PhotoCraft v0.24.6 (`3d66f4e`): `apps/photocraft-cli/src/automation.rs` `mcp` takes the
+  live route only `if !a.headless && mcp_flag()`; `args.rs` drops `PHOTOCRAFT_CONTROL_PORT`
+  from the parse when `mcp --headless` is given, so an exported port no longer turns the
+  session into a bridge. `--headless` conflicts only with `--when-closed` and `--bridge`.
+  First in 0.24.0 (tag without a GitHub release), absent in 0.23.1.
+- TextureCraft v0.7.3 (`ba45386`): `McpArgs::live` is `window && bridge.is_none() &&
+  !headless`; a headless `mcp` needs both roots, which the catalog gives through the
+  `--automation-*` aliases. `--headless` with `--bridge` is a usage error the catalog
+  cannot meet. First in 0.7.0 (absent in 0.6.1).
+- WordCraft v0.21.0 (`261c619`): `apps/wordcraft-cli/src/main.rs` `mcp_plan` returns
+  `McpPlan::Headless` with both roots `if headless || !flag`, and the headless plan calls
+  `confine_process` on them; without the flag, the AI-MCP flag on and both roots given
+  meant the live client, which is the catalog's case until now. First in 0.20.2 (absent
+  in 0.20.1).
+- MaterialCraft v0.5.0 (`c913d46`): `apps/materialcraft-cli/src/main.rs` declares
+  `--headless` as an `mcp` switch and `mcp_mode` returns `McpMode::Live` only `if window
+  && !a.has("--headless")`; `--headless` conflicts only with the deprecated `--bridge`.
+  0.4.1 rejects the flag.
+- LightCraft v0.23.0 (`4ddea79`): `apps/lightcraft-cli/src/main.rs` `mcp` sets
+  `headless`, clears `--connect`, and computes `live` as `!headless && mcp_flag()`;
+  `--compact` is unaffected. Every release from 0.1.0 parses `--headless`, so no release
+  gate.
+
+`HEADLESS_SINCE` in `storytold_tools/catalog.py` holds those first releases: `preflight`
+refuses an older or unreadable pin with `setup --app <app> --upgrade --replace`, and
+`setup` and `doctor` no longer call such a pin current. Every current pin is newer.
+`scripts/check.py` refuses a card that documents `--when-closed` for an app launched
+without `--headless`; today exactly these seven cards document it.
+
+The other eight apps were read at their pinned tags too (FilmCraft v0.21.1, SoundCraft
+v0.21.0, PdfCraft v0.23.2, EffectCraft v0.26.0, GridCraft v0.20.0, DesignCraft v0.22.0,
+DeckCraft v0.20.0, CadCraft v0.21.0): their CLIs carry neither `--when-closed`,
+`--headless` nor an AI-MCP check, so they keep their launches, which they would refuse
+`--headless` in. GitHub code search finds `when-closed` on all fifteen main branches, so
+each of those pin moves must add `--headless` and its `HEADLESS_SINCE` entry in the same
+reviewed change, as AGENTS.md now says.
+
+Local `preflight` and `probe` with the new launches, on macOS (Darwin 27, arm64): `setup` for
+the six apps downloaded each pinned `macos-universal` archive, checked its published SHA-256
+and Sigstore bundle, then started the staged and the installed binary through the official
+SDK. All twelve probes passed initialize, tools/list and the read-only smoke call, and each
+evidence file's launch fingerprint and binary hash match what `preflight` computes from the
+catalog, so every probe ran `mcp --headless`. The run used a scratch home, state, install
+folder, lock and workspace, with no `claude` or `codex` on `PATH` and writes to the real home
+denied by a macOS sandbox: nothing was registered. Details in
+[verification](verification.md#--headless-for-six-launches-unreleased--december-14-2026).

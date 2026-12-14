@@ -14,7 +14,7 @@ import shutil
 import subprocess
 import tomllib
 from typing import Mapping
-from .catalog import APP_IDS, honours_roots, load_catalog
+from .catalog import APP_IDS, launchable, load_catalog
 from .common import MAX_JSON, ROOT, StorytoldError, parse_json, require, snapshot
 from .releases import load_releases
 from .setup import load_state, resolve_paths
@@ -83,11 +83,11 @@ def pins(lock_path: Path) -> tuple[dict, str | None]:
 def up_to_date(app: str, pin: dict | None, row: dict) -> bool | None:
     """Whether the lock pins the manifest release, as `setup` decides it; None when the lock has no entry for the app.
 
-    A pin at the manifest commit whose label predates the app's root flags is
-    stale too: `setup` refuses it without --upgrade.
+    A pin at the manifest commit whose label predates the app's root flags or
+    `--headless` is stale too: `setup` refuses it without --upgrade.
     """
     if pin is None: return None
-    return pin['revision']==row['commit'] and honours_roots(app, pin['version'])
+    return pin['revision']==row['commit'] and launchable(app, pin['version'])
 
 def report(env: Mapping[str,str], cwd: Path, home: Path, app_dirs: list[Path], plugin_root: Path = ROOT) -> dict:
     catalog = load_catalog(); releases = load_releases(); found = {}; errors = []

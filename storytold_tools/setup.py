@@ -41,7 +41,7 @@ from urllib.parse import urlsplit
 import urllib.request
 import zipfile
 import zlib
-from .catalog import APP_IDS, honours_roots, load_catalog, platform_id, preflight
+from .catalog import APP_IDS, launchable, load_catalog, platform_id, preflight
 from .common import MAX_JSON, ROOT, StorytoldError, absolute, create_new, directory, encoded, keys, load_json, parse_json, require, sha, snapshot, within, acl_writers
 from .probe import SDK_VERSION
 from .releases import asset_url, load_releases, load_signatures, published_hash, sums_url
@@ -953,8 +953,8 @@ def binary_decision(app: str, current: dict, row: dict, catalog: dict, *, upgrad
     --acknowledge-unconfined; it is never touched and the batch goes on.
     `refuse`: the batch stops here with `reason`.
     """
-    # A pin whose label cannot show the root flags apply is stale even at the manifest commit; --upgrade rewrites it.
-    up_to_date = bool(current['owned'] and current['pin'].get('revision')==row['commit'] and honours_roots(app, current['pin'].get('version')))
+    # A pin whose label cannot show the launch flags apply is stale even at the manifest commit; --upgrade rewrites it.
+    up_to_date = bool(current['owned'] and current['pin'].get('revision')==row['commit'] and launchable(app, current['pin'].get('version')))
     blocked = (f"{app}: {current['path']} exists but {current['reason']}; move it aside before setup will touch this path"
                if current['exists'] and not current['owned'] else
                f"{app}: installed at a different pin ({current['pin'].get('version')}); pass --upgrade to move to {row['tag']}"

@@ -34,8 +34,9 @@ Since 0.24.1 `mcp` also takes `--headless` (always a headless session with only 
 roots; `--bridge` or a token flag beside it is a usage error, and an exported
 `PHOTOCRAFT_CONTROL_PORT` is then ignored) and `--when-closed launch|headless|error` (refused
 with `--headless` or `--bridge`), and `--launch-profile` or `--profile-root` before `--` stops any
-command (exit 2). The catalog passes no `--headless`. Plain `mcp` stays headless with the launch
-roots unless the suite's experimental `AI-MCP` flag is on (off by default; set in
+command (exit 2). The catalog passes `--headless`, so its launch never takes the route below; a
+registration written before that change does until `setup --app photocraft --upgrade --replace`
+rewrites it. Plain `mcp` stays headless with the launch roots unless the suite's experimental `AI-MCP` flag is on (off by default; set in
 `ArtCraft/flags.toml` in the per-user configuration folder, by `CRAFT_FLAGS_FILE`, or by an
 inherited `CRAFT_FLAGS=AI-MCP`): then, before every tool call, it looks in PhotoCraft's settings
 folder (`PHOTOCRAFT_CONFIG_DIR` overrides it) for an open window that the ArtCraft Launcher's

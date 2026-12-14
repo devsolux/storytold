@@ -9,6 +9,45 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
+## `--headless` for six launches, unreleased — December 14, 2026
+
+The reviewed catalog change launches FigCraft, PhotoCraft, TextureCraft, WordCraft,
+MaterialCraft and LightCraft with `mcp --headless`; the source review is in the
+[source ledger](source-ledger.md#reviewed-catalog-change---headless-for-six-apps--2026-12-14).
+macOS (Darwin 27, arm64) with Python **3.11.18**, with the operator's approval for the
+download and probe:
+
+| Gate | Result |
+|---|---|
+| `make check` | Passed, **96 checks**: the new `open-window-apps-launch-headless` finds exactly the seven cards that document `--when-closed` among the seven apps launched with `--headless`. |
+| `make test` | **316 tests**, no failures or skips: the `HEADLESS_SINCE` gate refuses an older, unreadable or pre-release label and accepts the first release that takes the flag; `make check` refuses a card that documents `--when-closed` without `--headless`, and a launch whose `--headless` was dropped. |
+| `make build`, `make verify-build` | Passed; the regenerated `config/claude.mcp.example.json` and `config/portable.mcp.example.json` carry `--headless` for the seven apps. |
+| `setup --dry-run` for the six apps | `would_pass`, each `installed_no_host_cli`; nothing written. |
+| `setup` for the six apps | Each pinned `macos-universal` archive downloaded from its GitHub release (figcraft 0.20.0 106,934,503 bytes, photocraft 0.24.6 142,933,916, texturecraft 0.7.3 28,866,820, wordcraft 0.21.0 120,870,652, materialcraft 0.5.0 58,554,220, lightcraft 0.23.0 162,925,845; 621 MB in all), checked against its published SHA-256 and its Sigstore bundle with cosign, staged, probed, installed and probed again. No host CLI was on `PATH`, so nothing was registered. |
+| `preflight` for the six apps | Each launch is `mcp --headless` followed by the catalog's roots (LightCraft `--compact`), and its fingerprint and binary hash equal the probe evidence's. |
+
+| App | Release | Revision | Protocol | Tools | Read-only call |
+|---|---|---|---|---|---|
+| FigCraft | 0.20.0 | `7caa0f2` | 2025-06-18 | 25 | `inspect_document` |
+| PhotoCraft | 0.24.6 | `3d66f4e` | 2025-11-25 | 20 | `doc_inspect` |
+| TextureCraft | 0.7.3 | `ba45386` | 2025-11-25 | 23 | `session_inspect` |
+| WordCraft | 0.21.0 | `261c619` | 2025-06-18 | 19 | `inspect_document` |
+| MaterialCraft | 0.5.0 | `c913d46` | 2025-11-25 | 21 | `session_inspect` |
+| LightCraft | 0.23.0 | `4ddea79` | 2025-06-18 | 16 | `doc_inspect` |
+
+Isolation: `HOME`, the state folder, install folder, lock and workspace were scratch
+folders, the environment was cleared except `PATH` (cosign and the system folders only),
+and `sandbox-exec` denied the run any write under the real home and any read of
+`~/.claude.json`, `~/.claude`, `~/.codex` and `~/.dsh`. The scratch home held only
+cosign's Sigstore cache afterwards, so no app created a settings folder; neither
+`~/.claude.json` nor `~/.codex/config.toml` names the scratch folder.
+
+**Not run:** the open-window route itself (the AI-MCP flag with the Launcher switch or an
+app's own setting) was not turned on, so `--headless` overriding it rests on the source
+review; root denials were not repeated; Linux and Windows run these launches in the
+release workflow's `verify` jobs on its next run from `main`. Existing installs on this
+Mac were not re-registered.
+
 ## Plugin ZIP, workflow policy and runtime fixes, unreleased — December 14, 2026
 
 macOS (Darwin 27, arm64) with Python **3.11.18**. The app cards were rechecked

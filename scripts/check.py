@@ -12,7 +12,7 @@ from urllib.parse import unquote, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from storytold_tools.build import (AGENT_PLUGINS_SCHEMA, DSH_COMPATIBILITY, DSH_PATCH, DSH_SKILL_PROVIDER,
                                    LEGACY_MANIFEST_DIRS, allowlist, dsh_patch, project, render, source_map)
-from storytold_tools.catalog import APP_IDS, load_catalog, templates
+from storytold_tools.catalog import APP_IDS, HEADLESS, HEADLESS_SINCE, load_catalog, templates
 from storytold_tools.probe import SDK_VERSION
 from storytold_tools.releases import load_releases, load_signatures
 from storytold_tools.common import ROOT, StorytoldError, digest, encoded, parse_json, require
@@ -229,6 +229,15 @@ def check() -> dict:
     catalog = load_catalog()
     require(set(catalog) == set(APP_IDS), 'expected every native app')
     checks.append('native-apps-exact-reviewed-flags')
+    # A card that documents the open-window route (`--when-closed`) means the pinned `mcp` can leave the
+    # launch roots for the person's window; only `--headless` keeps the catalog's launch out of it.
+    windowed = sorted(app for app in APP_IDS
+                      if '--when-closed' in files[f'skills/craft/references/apps/{app}.md'].decode('utf-8')
+                      and '--headless' not in catalog[app]['args'])
+    require(not windowed, f'{", ".join(windowed)}: the card documents the open-window route (--when-closed) '
+                          'but the catalog launches it without --headless')
+    require(set(HEADLESS_SINCE) <= HEADLESS, 'HEADLESS_SINCE names an app the catalog does not launch with --headless')
+    checks.append('open-window-apps-launch-headless')
     for name, data in templates(catalog).items():
         require(files['config/' + name] == data, f'launch template drift: {name}')
         checks.append('template:' + name)

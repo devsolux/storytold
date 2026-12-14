@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from storytold_tools.catalog import APP_IDS,load_catalog,selected,load_lock,inventory,templates,preflight
+from storytold_tools.catalog import APP_IDS,HEADLESS,HEADLESS_SINCE,load_catalog,selected,load_lock,inventory,templates,preflight
 from storytold_tools.common import ROOT,encoded,StorytoldError
 from tests.support import WorkspaceCase
 
@@ -14,20 +14,43 @@ class CatalogTests(WorkspaceCase):
     def test_native_root_flags_exact(self):
         self.assertEqual(sum(a['confinement']=='read_write' for a in self.catalog.values()),len(APP_IDS)-4)
         self.assertEqual({a for a,r in self.catalog.items() if r['confinement']=='os_only'},{'filmcraft','lightcraft','gridcraft','cadcraft'})
-        self.assertIn('--headless',self.catalog['vectorcraft']['args'])
+        # Every app whose pinned `mcp` can reach the person's open window is launched headless.
+        self.assertEqual({a for a,r in self.catalog.items() if '--headless' in r['args']},
+                         {'vectorcraft','figcraft','photocraft','texturecraft','wordcraft','materialcraft','lightcraft'})
+        self.assertTrue(all(r['args'][:2]==['mcp','--headless'] for r in self.catalog.values() if '--headless' in r['args']))
+        self.assertEqual(self.catalog['lightcraft']['args'],['mcp','--headless','--compact'])
         # Both PdfCraft roots apply: a path must be inside --root and inside the matching automation root.
         self.assertEqual(self.catalog['pdfcraft']['args'],['mcp','--automation-read-root','{work}','--automation-write-root','{outputs}','--root','{work}','--compact'])
         # MaterialCraft keeps its short root spelling (the --automation-* aliases arrived in 0.2.0, after its review).
-        self.assertEqual(self.catalog['materialcraft']['args'],['mcp','--read-root','{work}','--write-root','{outputs}'])
-        self.assertEqual(self.catalog['texturecraft']['args'],['mcp','--automation-read-root','{work}','--automation-write-root','{outputs}'])
+        self.assertEqual(self.catalog['materialcraft']['args'],['mcp','--headless','--read-root','{work}','--write-root','{outputs}'])
+        self.assertEqual(self.catalog['texturecraft']['args'],['mcp','--headless','--automation-read-root','{work}','--automation-write-root','{outputs}'])
     def test_newly_rooted_apps_need_the_release_that_added_the_flags(self):
         # These releases refuse unknown mcp flags, so an older pin would not start; preflight refuses it before any launch.
-        for app,old,new in (('deckcraft','v0.7.0','0.8.0'),('designcraft','v0.8.0','0.9.0'),('figcraft','v0.6.0','0.7.0'),('pdfcraft','v0.8.0','0.9.0')):
+        # FigCraft took the roots in 0.7.0 and `--headless` in 0.19.0; the launch needs both.
+        for app,old,new in (('deckcraft','v0.7.0','0.8.0'),('designcraft','v0.8.0','0.9.0'),('figcraft','v0.6.0','0.19.0'),('pdfcraft','v0.8.0','0.9.0')):
             self.pins['apps'][app]['version']=old;self.save_pins()
             with self.assertRaisesRegex(StorytoldError,'ignore or refuse them; run setup --app '+app+' --upgrade --replace'): self.pf([app],ack=False)
             self.pins['apps'][app]['version']=f'{new} (v{new}, synthetic)';self.save_pins()
             x=self.pf([app],ack=False)['launches'][0]
-            self.assertEqual(x['args'][:5],['mcp','--automation-read-root',str(self.work),'--automation-write-root',str(self.work/'outputs')])
+            expected=['mcp']+(['--headless'] if app in HEADLESS else [])+['--automation-read-root',str(self.work),'--automation-write-root',str(self.work/'outputs')]
+            self.assertEqual(x['args'][:len(expected)],expected)
+    def test_headless_apps_need_the_release_that_takes_the_flag(self):
+        # Their `mcp` refuses an unknown flag, so an older pin would not start; preflight refuses it before any launch.
+        for app,since in HEADLESS_SINCE.items():
+            major,minor,patch=since
+            older=f'{major}.{minor}.{patch-1}' if patch else f'{major}.{minor-1}.99'
+            # A readable older release names the missing flag; an unreadable label fails closed at the first gate it meets.
+            for label,message in ((f'{older} (v{older}, synthetic)','predates `mcp --headless`'),('synthetic-test-only','predates'),
+                                  (f'{major}.{minor}.{patch}-rc1','predates')):
+                with self.subTest(app=app,label=label):
+                    self.pins['apps'][app]['version']=label;self.save_pins()
+                    with self.assertRaisesRegex(StorytoldError,message+'.*run setup --app '+app+' --upgrade --replace'): self.pf([app])
+            current='.'.join(map(str,since))
+            self.pins['apps'][app]['version']=f'{current} (v{current}, synthetic)';self.save_pins()
+            self.assertEqual(self.pf([app])['launches'][0]['args'][:2],['mcp','--headless'])
+        # LightCraft's `mcp` has taken the flag since 0.1.0: no release gate.
+        self.pins['apps']['lightcraft']['version']='synthetic-test-only';self.save_pins()
+        self.assertEqual(self.pf(['lightcraft'])['launches'][0]['args'],['mcp','--headless','--compact'])
     def test_roots_need_a_release_that_honours_them(self):
         # SoundCraft before 0.7.0 ignores unknown mcp flags, so an older or unreadable pin must not launch with roots.
         for label in ('0.6.1 (v0.6.1, synthetic)','synthetic-test-only','v0.6.9','0.7.0-rc1','٠.٧.٠','0.7.0abc'):

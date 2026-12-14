@@ -5,7 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 import tempfile
 import unittest
-from storytold_tools.catalog import APP_IDS,load_catalog,platform_id,preflight
+from storytold_tools.catalog import APP_IDS,HEADLESS_SINCE,load_catalog,platform_id,preflight
 from storytold_tools.common import encoded,digest
 from storytold_tools.workspace import init_workspace
 
@@ -24,7 +24,9 @@ class WorkspaceCase(unittest.TestCase):
         for app in APP_IDS:
             name=app+'-cli'+('.exe' if os.name=='nt' else '')
             p=self.bin/name;p.write_bytes(b'SYNTHETIC; MUST NOT EXECUTE '+app.encode());p.chmod(0o755)
-            self.pins['apps'][app]={'revision':hashlib.sha1(app.encode()).hexdigest(),'version':'synthetic-test-only','sha256':digest(p.read_bytes())}
+            # An app launched with `--headless` needs a release that takes it; the label says it is synthetic all the same.
+            label=('.'.join(map(str,HEADLESS_SINCE[app]))+' (synthetic-test-only)') if app in HEADLESS_SINCE else 'synthetic-test-only'
+            self.pins['apps'][app]={'revision':hashlib.sha1(app.encode()).hexdigest(),'version':label,'sha256':digest(p.read_bytes())}
         self.save_pins()
     def save_pins(self): self.lock.write_bytes(encoded(self.pins))
     def pf(self,apps=None,ack=True):

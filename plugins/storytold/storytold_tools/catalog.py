@@ -14,12 +14,31 @@ ROOTED = {'photocraft','vectorcraft','effectcraft','wordcraft','soundcraft','dec
 # Releases before these lack the root flags: SoundCraft's ignore unknown `mcp` flags and would run
 # unconfined, the others refuse them and would not start. Either way the pin must move first.
 ROOTS_SINCE = {'soundcraft': (0,7,0), 'deckcraft': (0,8,0), 'designcraft': (0,9,0), 'figcraft': (0,7,0), 'pdfcraft': (0,9,0)}
+# Without `--headless` these apps send each tool call to the person's open window, where the app's
+# agent folders or the person's own library apply instead of the launch roots, whenever the suite's
+# AI-MCP flag and the Launcher (or the app's own setting) let agents in. VectorCraft was launched
+# headless from the start; LightCraft's `mcp` has taken the flag since 0.1.0.
+HEADLESS = frozenset({'vectorcraft','figcraft','photocraft','texturecraft','wordcraft','materialcraft','lightcraft'})
+# The first release whose `mcp` accepts `--headless`; an older one refuses the unknown flag and would not start.
+HEADLESS_SINCE = {'figcraft': (0,19,0), 'photocraft': (0,24,0), 'texturecraft': (0,7,0), 'wordcraft': (0,20,2), 'materialcraft': (0,5,0)}
+
+def released_since(label: str, minimum: tuple[int,int,int] | None) -> bool:
+    """Whether a lock label names a release at or after `minimum` (always true without one); unreadable labels fail closed."""
+    if minimum is None: return True
+    m=re.match(r'v?(\d+)\.(\d+)\.(\d+)(?=$|[ (])', label, re.ASCII) if isinstance(label, str) else None
+    return m is not None and tuple(map(int,m.groups()))>=minimum
 
 def honours_roots(app: str, label: str) -> bool:
     """Whether a lock label names a release that applies the catalog's root flags (always true outside ROOTS_SINCE)."""
-    if app not in ROOTS_SINCE: return True
-    m=re.match(r'v?(\d+)\.(\d+)\.(\d+)(?=$|[ (])', label, re.ASCII) if isinstance(label, str) else None
-    return m is not None and tuple(map(int,m.groups()))>=ROOTS_SINCE[app]
+    return released_since(label, ROOTS_SINCE.get(app))
+
+def takes_headless(app: str, label: str) -> bool:
+    """Whether a lock label names a release whose `mcp` accepts the catalog's `--headless` (always true outside HEADLESS_SINCE)."""
+    return released_since(label, HEADLESS_SINCE.get(app))
+
+def launchable(app: str, label: str) -> bool:
+    """Whether the catalog's launch flags all work with the release a lock label names; preflight refuses the rest."""
+    return honours_roots(app, label) and takes_headless(app, label)
 
 def load_catalog(root: Path = ROOT) -> dict[str, dict]:
     raw = keys(load_json(root/'config/apps.json'), {'schema_version','basis','apps'}, label='catalog')
@@ -35,7 +54,7 @@ def load_catalog(root: Path = ROOT) -> dict[str, dict]:
         require(row['confinement']==('read_write' if app in ROOTED else 'os_only'), 'unexpected root policy')
         # Integration flags, not engine commands. Keep the authorized native mode exact.
         expected = ['mcp']
-        if app=='vectorcraft': expected += ['--headless']
+        if app in HEADLESS: expected += ['--headless']
         # MaterialCraft keeps the short spelling it was reviewed with (the --automation-* aliases exist since 0.2.0);
         # TextureCraft takes both and uses the suite's. Switching spelling is a reviewed catalog change.
         if app=='materialcraft': expected += ['--read-root','{work}','--write-root','{outputs}']
@@ -116,6 +135,9 @@ def preflight(bin_dir: Path, work: Path, outputs: Path, lock_path: Path,
         require(honours_roots(app, pin['version']),
                 f'{app}: the pinned binary ({pin["version"].split(" ")[0][:40]}) predates its root flags '
                 f'({".".join(map(str,ROOTS_SINCE.get(app,())))}+), so it would ignore or refuse them; run setup --app {app} --upgrade --replace')
+        require(takes_headless(app, pin['version']),
+                f'{app}: the pinned binary ({pin["version"].split(" ")[0][:40]}) predates `mcp --headless` '
+                f'({".".join(map(str,HEADLESS_SINCE.get(app,())))}+), so it would refuse the launch; run setup --app {app} --upgrade --replace')
         if row['confinement']=='os_only':
             require(acknowledge_unconfined, f'{app}: no verified native root flags; use tested OS isolation or explicitly acknowledge non-sensitive local testing')
         args=[{'{work}':str(work),'{outputs}':str(outputs)}.get(x,x) for x in row['args']]

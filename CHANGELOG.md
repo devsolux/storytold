@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Launches: FigCraft, PhotoCraft, TextureCraft, WordCraft, MaterialCraft and
+  LightCraft now start `mcp --headless`, as VectorCraft already did. Without it
+  their pinned releases send each tool call to the person's open app window
+  whenever the suite's AI-MCP flag and the ArtCraft Launcher (or MaterialCraft's
+  and TextureCraft's own setting) let agents in, where the app's agent folders,
+  or for LightCraft the person's own library, apply instead of the workspace
+  and outputs/; with it every call stays in a session without a window inside
+  the launch roots, and PhotoCraft ignores an exported `PHOTOCRAFT_CONTROL_PORT`.
+  `preflight`, and with it `setup`, `probe` and `configure`, refuses a pinned
+  release whose `mcp` does not take the flag (FigCraft before 0.19.0, PhotoCraft
+  before 0.24.0, TextureCraft before 0.7.0, WordCraft before 0.20.2,
+  MaterialCraft before 0.5.0), and `make check` refuses a card that documents
+  `--when-closed` for an app launched without `--headless`. Existing installs
+  re-register with `setup --app <app> --upgrade --replace`.
+
 ## 1.6.12 — 2026-12-14
 
 Automated release by the Craft release refresh (run 49377616525): 6 pins moved

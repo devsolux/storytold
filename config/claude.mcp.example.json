@@ -39,6 +39,7 @@
     "figcraft": {
       "args": [
         "mcp",
+        "--headless",
         "--automation-read-root",
         "${CRAFT_WORK_ROOT}",
         "--automation-write-root",
@@ -61,6 +62,7 @@
     "lightcraft": {
       "args": [
         "mcp",
+        "--headless",
         "--compact"
       ],
       "command": "${CRAFT_BIN_DIR}/lightcraft-cli"
@@ -68,6 +70,7 @@
     "materialcraft": {
       "args": [
         "mcp",
+        "--headless",
         "--read-root",
         "${CRAFT_WORK_ROOT}",
         "--write-root",
@@ -91,6 +94,7 @@
     "photocraft": {
       "args": [
         "mcp",
+        "--headless",
         "--automation-read-root",
         "${CRAFT_WORK_ROOT}",
         "--automation-write-root",
@@ -111,6 +115,7 @@
     "texturecraft": {
       "args": [
         "mcp",
+        "--headless",
         "--automation-read-root",
         "${CRAFT_WORK_ROOT}",
         "--automation-write-root",
@@ -132,6 +137,7 @@
     "wordcraft": {
       "args": [
         "mcp",
+        "--headless",
         "--automation-read-root",
         "${CRAFT_WORK_ROOT}",
         "--automation-write-root",

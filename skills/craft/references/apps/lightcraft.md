@@ -20,7 +20,7 @@ anywhere before `--` (exit 2); the catalog launch passes neither.
 No native MCP root restriction is established here. Assume OS-user-wide access.
 
 Open window: since 0.23.0 (PR #5140) plain `mcp` without `--headless`, FILES, `--demo` or
-`--library`, as the catalog launches it, is not always headless. With the suite's experimental
+`--library`, as the catalog launched it before it passed the flag, is not always headless. With the suite's experimental
 `AI-MCP` flag on (off by default; `ArtCraft/flags.toml`, `CRAFT_FLAGS`, `CRAFT_FLAGS_FILE`) and a
 LightCraft settings folder (`LIGHTCRAFT_CONFIG_DIR` overrides it), while the ArtCraft Launcher's AI
 agents switch admits LightCraft (and Settings › AI Agents › Allow Agent Control stays on, its
@@ -36,8 +36,9 @@ parameters, not annotated read-only) names Settings › AI Agents' folders (defa
 agent to keep to them itself (keep to the workspace and outputs/ instead), so it does not tell
 where calls go: before work check that tools/list carries no ui_inspect or screenshot and that
 doc_inspect shows no photos you did not import, else stop and ask the user rather than work in
-their window. `--headless` (accepted by 0.22.0 too) forces the session without a window; the
-catalog does not pass it yet. Never turn on the flag or the switch.
+their window. `--headless` (`mcp` has parsed it since 0.1.0) forces the session without a
+window, and the catalog passes it; `setup --app lightcraft --upgrade --replace` rewrites a
+registration written before that change. Never turn on the flag or the switch.
 
 ## Discover before execution
 

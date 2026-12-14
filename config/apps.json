@@ -10,6 +10,7 @@
       "confinement": "read_write",
       "args": [
         "mcp",
+        "--headless",
         "--automation-read-root",
         "{work}",
         "--automation-write-root",
@@ -55,6 +56,7 @@
       "confinement": "os_only",
       "args": [
         "mcp",
+        "--headless",
         "--compact"
       ],
       "repository": "https://github.com/storytold/lightcraft",
@@ -131,6 +133,7 @@
       "confinement": "read_write",
       "args": [
         "mcp",
+        "--headless",
         "--automation-read-root",
         "{work}",
         "--automation-write-root",
@@ -191,6 +194,7 @@
       "confinement": "read_write",
       "args": [
         "mcp",
+        "--headless",
         "--automation-read-root",
         "{work}",
         "--automation-write-root",
@@ -207,6 +211,7 @@
       "confinement": "read_write",
       "args": [
         "mcp",
+        "--headless",
         "--read-root",
         "{work}",
         "--write-root",
@@ -223,6 +228,7 @@
       "confinement": "read_write",
       "args": [
         "mcp",
+        "--headless",
         "--automation-read-root",
         "{work}",
         "--automation-write-root",

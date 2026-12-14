@@ -149,6 +149,10 @@ class BuildTests(WorkspaceCase):
             ('.agents/plugins/marketplace.json',once('"interface": {','"interface": {"chat.agentSkillsLocations": {"skills": true}, '),
              'chat.agentSkillsLocations is deprecated'),
             ('skills/craft/SKILL.md',once('\ndescription: ','\ndescription: '+'x'*1100),'description 1 to 1024'),
+            # A recheck that finds the open-window route in a new pin must bring --headless with it.
+            ('skills/craft/references/apps/gridcraft.md',once('Since 0.13.0 list_windows','Since 0.21.0 `mcp --when-closed` exists. Since 0.13.0 list_windows'),
+             'gridcraft: the card documents the open-window route'),
+            ('config/apps.json',once('"mcp",\n        "--headless",\n        "--compact"','"mcp",\n        "--compact"'),'launch flags need a reviewed'),
             (build_py,once("'private':True,","'private':True,'scripts':{'postinstall':'node x.js'},"),'scripts'),
             (build_py,once("'private':True,","'private':True,'main':'index.js',"),'DSH package.json'),
             (build_py,once("'engines':{'dsh':DSH_COMPATIBILITY}","'engines':{'dsh':'*'}"),'engines.dsh'),

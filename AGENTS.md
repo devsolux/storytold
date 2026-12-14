@@ -28,6 +28,11 @@ change to an app's launch arguments or confinement in config/apps.json is a
 reviewed catalog change: source review plus a local `preflight` and `probe` of
 the pinned binary, and because it changes the registration `setup` writes,
 existing installs re-register with `setup --app <app> --upgrade --replace`.
+Every launch stays out of the person's open app window: when a new pin's `mcp`
+gains that route (`--when-closed`, the suite's AI-MCP flag), the same reviewed
+change adds `--headless` to its launch and the release that takes the flag to
+`HEADLESS_SINCE` in storytold_tools/catalog.py; `make check` refuses a card that
+documents `--when-closed` for an app launched without `--headless`.
 
 Read relevant source, configuration, and tests before editing. Canonical sources
 are skills/, config/, storytold_tools/, scripts/, and docs/. plugins/storytold/

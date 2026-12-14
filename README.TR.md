@@ -486,13 +486,17 @@ python3 ~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/storytold.
 
 Bir sürüm bir uygulamanın başlatma argümanlarını değiştirdiğinde (1.5.0'da
 WordCraft'ın, 1.5.2'de SoundCraft'ın, 1.5.4'te DeckCraft, DesignCraft,
-FigCraft ve PdfCraft'ın kök bayrakları), farklı kaydın yeniden yazılması için
-`--replace` ekleyin; o olmadan `setup` farkı yalnızca bildirir ve kaydı olduğu
-gibi bırakır. SoundCraft köklerine yalnızca 0.7.0'dan itibaren uyar; bu yüzden
-daha eski bir kurulu SoundCraft, `setup --app soundcraft --upgrade --replace`
-onu güncelleyene kadar reddedilir. Bayrakları reddeden 0.8.0 öncesi DeckCraft,
-0.9.0 öncesi DesignCraft, 0.7.0 öncesi FigCraft ve 0.9.0 öncesi PdfCraft için
-de aynısı geçerlidir.
+FigCraft ve PdfCraft'ın kök bayrakları; 1.6.12'den sonra FigCraft, PhotoCraft,
+TextureCraft, WordCraft, MaterialCraft ve LightCraft için `--headless`),
+farklı kaydın yeniden yazılması için `--replace` ekleyin; o olmadan `setup`
+farkı yalnızca bildirir ve kaydı olduğu gibi bırakır. SoundCraft köklerine
+yalnızca 0.7.0'dan itibaren uyar; bu yüzden daha eski bir kurulu SoundCraft,
+`setup --app soundcraft --upgrade --replace` onu güncelleyene kadar reddedilir.
+Bayrakları reddeden 0.8.0 öncesi DeckCraft, 0.9.0 öncesi DesignCraft, 0.7.0
+öncesi FigCraft ve 0.9.0 öncesi PdfCraft için de, `--headless` bayrağını
+reddeden 0.19.0 öncesi FigCraft, 0.24.0 öncesi PhotoCraft, 0.7.0 öncesi
+TextureCraft, 0.20.2 öncesi WordCraft ve 0.5.0 öncesi MaterialCraft için de
+aynısı geçerlidir.
 
 ### Kaldırma
 

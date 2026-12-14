@@ -45,7 +45,9 @@ isn't running, and this install can't start it from here". The headless choice u
 catalog's roots, and a session that went headless stays so until the client restarts it. Call
 agent_folders first: if its `read_folder` and `write_folder` are not the workspace and outputs/,
 or a call says TextureCraft isn't running, stop and tell the user rather than work in their open
-window. `--headless` forces the session without a window; the catalog does not pass it yet.
+window. `--headless` forces the session without a window, and the catalog passes it: only a
+registration written before that change takes the route above, until `setup --app texturecraft
+--upgrade --replace` rewrites it.
 
 Not confined: material_load of a `.mcraft` or, since 0.7.0, of any `.mcmat`, and the
 `material.link.*` commands that re-cook a linked MaterialCraft layer (`material.link.set` does by
