@@ -9,6 +9,29 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
+## Plugin ZIP, workflow policy and runtime fixes, unreleased — December 14, 2026
+
+macOS (Darwin 27, arm64) with Python **3.11.18**. The app cards were rechecked
+at the six newer tags ahead of the pin move; findings are in the
+[source ledger](source-ledger.md#release-tag-recheck-of-the-six-apps-with-newer-releases--2026-12-14).
+
+| Gate | Result |
+|---|---|
+| `make release` | `make check` passed (95 checks), **315 tests**, build, verify-build, then `make dist` read the plugin ZIP back as the committed `plugins/storytold` (59 files, manifests at its root), and the source ZIP and DSH tarball. All three archives were byte-identical across two runs from `make clean`. Unreleased: the version is still 1.6.11, so these are not the v1.6.11 release files. |
+| `make test-sdk` | The 8 synthetic-fixture checks passed with `mcp` 2.3.0 from the hash-locked `.venv`. |
+| `make host-validate` (Claude Code 2.1.282) | `claude plugin validate --strict` passed for the repository marketplace and the plugin. |
+| `make dist` refusals | A ZIP with a wrapper folder, an extra file, no Skill, another plugin name, a symlink member, a truncated body or a `.sha256` that does not match is refused, each with its own message. |
+| Workflow policy | `scripts/check.py` now refuses a file under `.github/` that `packaging/files.json` does not list, and per workflow an action not pinned to a commit, no top-level `permissions:`, `pull_request_target`, `workflow_run`, a self-hosted runner, `write-all`, a secret, a cache, or `${{ }}` inside a `run:` script; the guard test breaks each in a scratch copy. |
+| Publishing guard | `scripts/build.py publishable` in a scratch Git repository, with global and system Git configuration off, refused exactly the two untracked files the allowlist does not name; `make github-push` and `make github-initial-commit` run it before `git add -A`. |
+| Release refresh | `scripts/refresh_releases.py` in a scratch copy, from unauthenticated release metadata, accepted lightcraft 0.23.0, materialcraft 0.5.0, photocraft 0.24.6, texturecraft 0.7.3, vectorcraft 0.25.3 and wordcraft 0.21.0, each with three platform archives and published checksums; `config/` was not touched. |
+| Runtime defects | Twelve defects in `setup`, `--remove` and the CLI were reproduced against synthetic state (the injected fake hosts and downloads, temporary folders). Eleven are fixed in code and `BugHuntRegressionTests` keeps one case each; the twelfth, that the `claude mcp get` of `--remove --dry-run` and `--list` starts the registered server, is now stated in `SECURITY.md`. The ACL refusal ran against a real `chmod +a` entry on a scratch folder. |
+
+**Not run:** no pin moved: pins change only through the release workflow on
+main, whose Sigstore identity `make check` requires. No Craft binary was
+downloaded or run, so the six launches still lack `--headless`. `zizmor` and
+`actionlint` were not fetched. The Windows quoting and `cmd.exe` refusals ran
+only against synthetic Windows state on macOS. No host installed the plugin.
+
 ## Multi-host modernization, unreleased — December 14, 2026
 
 macOS (Darwin 27, arm64) with Python **3.11.18**. Contracts and sources are in
