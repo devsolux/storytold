@@ -4951,18 +4951,20 @@ Decisions:
 - `engines.dsh` widens to `<0.4.0-0`; the patch is unchanged.
 - Cursor, Windsurf and Gemini Code Assist files are unchanged.
 
-## Release-tag recheck of the six apps with newer releases — 2026-12-14
+## Release-tag recheck of the six apps moved by pull request #26 — 2026-12-14
 
-On 2026-12-14 six apps had a GitHub release newer than their pin: LightCraft 0.22.0 →
-0.23.0, MaterialCraft 0.4.1 → 0.5.0, PhotoCraft 0.24.2 → 0.24.6, TextureCraft 0.7.1 →
-0.7.3, VectorCraft 0.25.2 → 0.25.3 and WordCraft 0.20.2 → 0.21.0. The other nine pins are
-each app's latest release. This recheck runs ahead of the pin move: `config/releases.json`
-and `config/signatures.json` still pin the old tags, because only the release workflow on
-main can sign with the identity `scripts/check.py` trusts. `scripts/refresh_releases.py`
-was run against a scratch copy of the sources (the repository's `config/` untouched): its
-guards passed and it took the six new tags with the commits named below, a macOS CLI zip, a
-Linux tarball and a Windows portable zip each, and their hashes from each release's
-`SHA256SUMS.txt`; the sizes and digests the reviewers read from the GitHub API match it.
+Pull request #26 (release 1.6.12, run 49377616525) moved LightCraft 0.22.0 → 0.23.0,
+MaterialCraft 0.4.1 → 0.5.0, PhotoCraft 0.24.2 → 0.24.6, TextureCraft 0.7.1 → 0.7.3,
+VectorCraft 0.25.2 → 0.25.3 and WordCraft 0.20.2 → 0.21.0; the other nine pins did not
+move and were each app's latest release. The recheck below was done before that run,
+because only the release workflow on main signs with the identity `scripts/check.py`
+trusts: `scripts/refresh_releases.py`, run against a scratch copy of the sources (the
+repository's `config/` untouched), passed its guards and took the six new tags with the
+commits named below, a macOS CLI zip, a Linux tarball and a Windows portable zip each, and
+their hashes from each release's `SHA256SUMS.txt`; the sizes and digests the reviewers read
+from the GitHub API match it. The workflow pinned the same tags, commits and assets, and
+its verify jobs ran `setup --all` with them on Linux, Windows and macOS runners
+(download, checksum, cosign, pin and probe) before the merge.
 Tags without a GitHub release are not covered: MaterialCraft `v0.5.1` (`a9662f5`) and
 TextureCraft `v0.7.4` (`a9bcffc`), both 2026-12-14, had no GitHub release.
 
@@ -4981,7 +4983,7 @@ no `config/apps.json` change is made here. Findings that change how an agent wor
   reports `confined: false` on either route, so its card gives a tools/list and doc_inspect
   check instead. The reviewed catalog change (`--headless` in six launches) still needs a
   local preflight and probe of each pinned binary; LightCraft accepts the flag since 0.22.0
-  and MaterialCraft only from 0.5.0, so its launch can change only with this pin move.
+  and MaterialCraft only from 0.5.0, its pin since this move.
 - MaterialCraft 0.5.0 reads a package's `.sbs` dependencies only through the read root and
   writes version 3 `.mcmat` files with `export --profile maps`, which is what TextureCraft
   0.7.x calls; both are source-derived and the linked route has not been exercised, so the

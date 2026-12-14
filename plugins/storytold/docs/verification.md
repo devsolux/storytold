@@ -13,7 +13,7 @@ release from documentary evidence.
 
 macOS (Darwin 27, arm64) with Python **3.11.18**. The app cards were rechecked
 at the six newer tags ahead of the pin move; findings are in the
-[source ledger](source-ledger.md#release-tag-recheck-of-the-six-apps-with-newer-releases--2026-12-14).
+[source ledger](source-ledger.md#release-tag-recheck-of-the-six-apps-moved-by-pull-request-26--2026-12-14).
 
 | Gate | Result |
 |---|---|
