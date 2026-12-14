@@ -4,7 +4,7 @@ from pathlib import Path
 import os
 import platform
 import re
-from .common import ROOT, absolute, directory, encoded, digest, keys, load_json, require, sha, snapshot, text
+from .common import ROOT, absolute, acl_writers, directory, within, encoded, digest, keys, load_json, require, sha, snapshot, text
 
 APP_IDS = ('photocraft','vectorcraft','filmcraft','lightcraft','pdfcraft','effectcraft',
            'designcraft','gridcraft','wordcraft','deckcraft','cadcraft','soundcraft','figcraft',
@@ -101,11 +101,12 @@ def preflight(bin_dir: Path, work: Path, outputs: Path, lock_path: Path,
     bin_dir=directory(bin_dir); work=directory(work); outputs=directory(outputs)
     ws=open_workspace(work)
     require(outputs==work/'outputs', 'CRAFT_OUTPUT_ROOT must be exactly CRAFT_WORK_ROOT/outputs')
-    require(not bin_dir.is_relative_to(work) and not work.is_relative_to(bin_dir), 'binary directory and workspace must not overlap')
+    require(not within(bin_dir, work) and not within(work, bin_dir), 'binary directory and workspace must not overlap')
     if os.name!='nt':
         require(bin_dir.stat().st_mode & 0o022 == 0, 'binary directory is writable by group/others')
+        require(not acl_writers(bin_dir), 'binary directory has an access control list that lets another account write there (chmod -N)')
     lock_path=absolute(lock_path)
-    require(not lock_path.is_relative_to(work), 'installation lock must be outside the native workspace')
+    require(not within(lock_path, work), 'installation lock must be outside the native workspace')
     lock=load_lock(lock_path,apps)
     rows=[]
     for app in apps:

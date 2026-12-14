@@ -10,7 +10,7 @@ import wave
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
-from .common import absolute,child,create_new,digest,directory,encoded,keys,load_json,parse_json,regular,require,sha,snapshot,text,StorytoldError
+from .common import absolute,child,create_new,digest,directory,encoded,keys,load_json,parse_json,regular,require,sha,snapshot,text,within,StorytoldError
 
 MARKER='.storytold-workspace.json'
 STAGE_LIMIT=128*1024*1024
@@ -39,7 +39,7 @@ def open_workspace(root: Path) -> dict:
 
 def stage(root: Path, source: Path, name: str | None=None) -> dict:
     ws=open_workspace(root); source=regular(source)
-    require(not source.is_relative_to(root), 'stage originals from outside this workspace')
+    require(not within(source, root), 'stage originals from outside this workspace')
     name=text(name or source.name,'staged filename',255)
     require('/' not in name and '\\' not in name and not name.startswith('.'), 'staged filename must be one visible basename')
     dest=child(root/'inputs',name)
@@ -68,7 +68,7 @@ def verify_inputs(root: Path) -> dict:
         require(len(r['staged_path'].split('/'))==2,'staged input must be a basename')
         require(r['staged_path'] not in tracked, 'duplicate receipt for one staged input')
         tracked.add(r['staged_path'])
-        original=absolute(r['source']); require(not original.is_relative_to(root),'original must remain outside workspace')
+        original=absolute(r['source']); require(not within(original,root),'original must remain outside workspace')
         for label,path in [('original',original),('copy',child(root,r['staged_path']))]:
             h,n,_=snapshot(path)
             require((h,n)==(r['sha256'],r['bytes']),f'{label} changed: {path.name}')

@@ -13,8 +13,42 @@ import os
 from pathlib import Path
 import re
 import stat
+import subprocess
+import sys
 import tempfile
 from typing import Any
+import unicodedata
+
+def within(child: str | Path, parent: str | Path) -> bool:
+    """True when `child` is `parent` or below it under any spelling a case- or normalization-insensitive volume accepts.
+
+    APFS, NTFS and FAT ignore letter case and the Unicode normalization form, so `Work` and
+    `work`, or an NFC and an NFD `Café`, are one folder there. Exclusion checks (this must stay
+    outside that) use this fold and so refuse every spelling; a check that a path is inside a
+    root must keep comparing exactly, since folding would loosen it on a case-sensitive volume.
+    """
+    def folded(p: str | Path) -> tuple[str, ...]:
+        return tuple(unicodedata.normalize('NFC', part).casefold() for part in Path(os.path.abspath(p)).parts)
+    c, p = folded(child), folded(parent)
+    return c[:len(p)] == p
+
+ACL_WRITE = re.compile(r'\b(write|append|add_file|add_subdirectory|delete|delete_child|writeattr|writeextattr|writesecurity|chown)\b')
+
+def acl_writers(path: Path, *, system: str = sys.platform) -> list[str]:
+    """macOS access-control entries that let another account add, replace or delete files in `path`.
+
+    The mode bits a group/others check reads do not show these: `chmod +a "everyone allow
+    add_file,delete_child"` leaves 0o755. Entries for the current user and deny entries are fine.
+    """
+    if system != 'darwin' or not Path(path).is_dir(): return []
+    try:
+        out = subprocess.run(['/bin/ls', '-lde', str(path)], capture_output=True, text=True, encoding='utf-8', errors='replace',
+                             timeout=30, check=False).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ['its access control list could not be read']
+    me = 'user:' + os.environ.get('USER', '') + ' '
+    return [line.strip() for line in out.splitlines()[1:]
+            if ' allow ' in line and ACL_WRITE.search(line) and me not in line + ' ']
 
 MAX_JSON = 8 * 1024 * 1024
 MAX_FILE = 512 * 1024 * 1024

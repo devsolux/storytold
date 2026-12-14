@@ -1,6 +1,7 @@
 """Explicit, deterministic Storytold maintenance commands."""
 from __future__ import annotations
 import argparse
+import http.client
 import asyncio
 import importlib.metadata
 import json
@@ -9,7 +10,7 @@ from pathlib import Path
 import shutil
 import sys
 from .catalog import load_catalog,selected,inventory,preflight
-from .common import ROOT,StorytoldError,absolute,create_new,encoded,load_json,local,require
+from .common import ROOT,StorytoldError,absolute,create_new,encoded,load_json,local,require,within
 from .configuration import write_config
 from .doctor import default_app_dirs,report as connection_report
 from .setup import load_state,remove as setup_remove,setup as run_setup,status as setup_status
@@ -48,7 +49,7 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument('--upgrade',action='store_true',help='Replace an already installed binary with the manifest release')
     s.add_argument('--replace',action='store_true',help='Replace a differing existing host registration of the same name; the previous entry is restored if the new one cannot be added')
     s.add_argument('--dry-run',action='store_true',help='Preview: with install, the downloads, paths and registrations; with --remove, exactly what would be unregistered or deleted. Changes nothing')
-    s.add_argument('--remove',action='store_true',help='Unregister and delete the selected apps that Storytold provably manages (workspace is kept); combine with --dry-run for a read-only preview')
+    s.add_argument('--remove',action='store_true',help='Unregister and delete the selected apps that Storytold provably manages (workspace is kept); combine with --dry-run for a preview that changes nothing on disk (`claude mcp get` still starts the registered server for its health check)')
     s.add_argument('--list',action='store_true',help='Show manifest, installed, pinned and registered state')
     s.add_argument('--timeout',type=probe_timeout,default=60,help='Probe timeout in seconds, at most 120')
     for flag,key in (('--bin-dir','bin_dir'),('--work-root','work_root'),('--lock','lock'),('--evidence-dir','evidence_dir')):
@@ -154,10 +155,10 @@ def main(argv: list[str] | None=None) -> int:
             if cmd=='preflight': result=pf
             elif cmd=='configure': result=write_config(pf,required_path(args.evidence_dir,'CRAFT_EVIDENCE_DIR (--evidence-dir)'),args.host,local(args.output))
             else:
-                require(not output.is_relative_to(Path(pf['launches'][0]['working_directory'])),
+                require(not within(output,pf['launches'][0]['working_directory']),
                         'probe evidence output must be outside the native workspace')
                 if args.call_json:
-                    require(not local(args.call_json).is_relative_to(Path(pf['launches'][0]['working_directory'])),
+                    require(not within(local(args.call_json),pf['launches'][0]['working_directory']),
                             'approved probe request must be outside the native workspace')
                 call=load_json(local(args.call_json)) if args.call_json else None
                 result=asyncio.run(probe(pf['launches'][0],timeout=args.timeout,call=call))
@@ -167,7 +168,8 @@ def main(argv: list[str] | None=None) -> int:
         elif cmd=='verify-inputs': result=verify_inputs(required_path(args.work_root,'CRAFT_WORK_ROOT'))
         else: result=verify_artifact(required_path(args.work_root,'CRAFT_WORK_ROOT'),args.path,args.format,args.expected_sha256)
         sys.stdout.buffer.write(encoded(result));return code
-    except (OSError,ValueError,TypeError,KeyError,OverflowError) as exc:
+    # A dropped download (http.client.IncompleteRead) or a truncated archive is a refusal too, never a traceback.
+    except (OSError,ValueError,TypeError,KeyError,OverflowError,EOFError,http.client.HTTPException) as exc:
         print('storytold: '+str(exc),file=sys.stderr);return 1
 
 if __name__=='__main__':

@@ -484,7 +484,8 @@ class ReplacementTests(SetupCase):
         self.stale_codex(('mcp','--flag','/path with spaces/x'));self.world.fail_add={'codex'}
         r=self.setup(['photocraft'],replace=True);row=self.codex_row(r)
         self.assertEqual(row['status'],'failed');self.assertTrue(row.get('registration_lost'));self.assertIn('Re-add it by hand',row['error'])
-        self.assertIn('codex mcp add photocraft -- /elsewhere/photocraft-cli mcp --flag "/path with spaces/x"',row['error']);self.assertNotIn('photocraft',self.world.hosts['codex'])
+        self.assertIn('codex mcp add photocraft -- /elsewhere/photocraft-cli mcp --flag '
+                      +('"/path with spaces/x"' if os.name=='nt' else "'/path with spaces/x'"),row['error']);self.assertNotIn('photocraft',self.world.hosts['codex'])
         self.assertEqual(r['status'],'failed');self.assertEqual(r['apps'][0]['status'],'partially_registered')
 
     def test_scope_mismatch_and_unrestorable_entries_refuse_before_removal(self):
@@ -570,3 +571,107 @@ class StrictProvenanceTests(unittest.TestCase):
         self.assertNotIn('contents: write',refresh);self.assertNotIn('pull-requests: write',refresh);self.assertIn('id-token: write',refresh)
         self.assertIn('contents: write',publish);self.assertNotIn('python',publish);self.assertNotIn('id-token',publish)
         self.assertNotIn('x-access-token',text);self.assertIn('gh auth setup-git',publish)
+
+
+class BugHuntRegressionTests(SetupCase):
+    """One case per runtime defect the 2026-12-14 review reproduced (docs/verification.md lists them)."""
+
+    def test_remove_with_another_bin_dir_keeps_the_pin_of_the_real_install(self):
+        self.assertEqual(self.setup(['photocraft'])['status'],'passed');real=self.installed('photocraft')
+        a=self.remove(['photocraft'],bin_dir=str(self.home/'other-bin'))['apps'][0]
+        self.assertEqual(a['status'],'attention');self.assertEqual(a['pin']['action'],'kept');self.assertIn(str(real),a['elsewhere'])
+        self.assertIn('photocraft',load_json(self.lock)['apps']);self.assertTrue(real.is_file())
+        a=self.remove(['photocraft'])['apps'][0]
+        self.assertEqual(a['binary']['action'],'delete');self.assertFalse(real.exists())
+
+    def upgrade_with_failing_active_probe(self):
+        self.assertEqual(self.setup(['photocraft'])['status'],'passed');before=self.installed('photocraft').read_bytes()
+        pin=load_json(self.lock)['apps']['photocraft']
+        self.world.set_archive('photocraft',b'SYNTHETIC photocraft v2');self.world.releases['apps']['photocraft']['commit']='b2c3d4e5'*5
+        self.world.probe_fail_bin_dirs={str(self.bin)}
+        return before,pin,self.setup(['photocraft'],upgrade=True)['apps'][0]
+
+    def test_upgrade_that_fails_the_active_probe_is_rolled_back(self):
+        before,pin,entry=self.upgrade_with_failing_active_probe()
+        self.assertEqual(entry['status'],'rolled_back');self.assertNotIn('registrations',entry)
+        # The registrations that launch the active path start exactly the bytes and pin they did before.
+        self.assertEqual(self.installed('photocraft').read_bytes(),before);self.assertEqual(load_json(self.lock)['apps']['photocraft'],pin)
+        self.assertTrue(s.managed_binary(self.paths,self.world.catalog,'photocraft')['owned'])
+        self.assertEqual({h:v['photocraft']['command'] for h,v in self.world.hosts.items()},{h:str(self.installed('photocraft')) for h in ('codex','claude')})
+        self.assertFalse(s.staging_dir(self.paths,'photocraft').exists());self.assertEqual(s.recovery_state(self.paths,self.world.catalog,'photocraft')['state'],'none')
+
+    def test_unchanged_binary_that_fails_the_active_probe_is_not_called_promoted(self):
+        self.assertEqual(self.setup(['photocraft'])['status'],'passed');self.world.probe_fail_bin_dirs={str(self.bin)}
+        entry=self.setup(['photocraft'])['apps'][0]
+        self.assertEqual(entry['status'],'installed_unverified');self.assertIn('existing registrations are unchanged',entry['next'])
+
+    def test_case_and_unicode_spellings_of_one_folder_count_as_one(self):
+        from storytold_tools.common import within
+        self.assertTrue(within('/x/Work/outputs/bin','/x/work'));self.assertTrue(within('/x/CAFE\u0301/a','/x/caf\u00e9'))
+        self.assertFalse(within('/x/workshop','/x/work'))
+        from storytold_tools.workspace import init_workspace
+        work=self.home/'Work';init_workspace(work)
+        with self.assertRaisesRegex(StorytoldError,'must stay outside the native workspace'):
+            self.setup(['photocraft'],work_root=str(work),bin_dir=str(self.home/'work/outputs/bin'),lock=str(self.home/'WORK/outputs/pins.lock.json'))
+        self.assertEqual([c for c in self.world.calls if c[0]=='fetch'],[])
+
+    def test_layout_refusals_come_before_any_download(self):
+        cases=[(dict(lock=str(self.home/'not-yet/installations.lock.json')),'folder of the installation lock'),
+               (dict(bin_dir=str(self.home/'craft'),work_root=str(self.home/'craft/work')),'must not be inside the binary directory')]
+        for options,message in cases:
+            with self.subTest(message):
+                self.world.calls.clear()
+                with self.assertRaisesRegex(StorytoldError,message): self.setup(['photocraft'],**options)
+                self.assertEqual([c for c in self.world.calls if c[0]=='fetch'],[])
+        # The preview predicts the same stop instead of a passing run.
+        preview=self.setup(['photocraft'],dry_run=True,lock=str(self.home/'not-yet/installations.lock.json'))
+        self.assertTrue(any('folder of the installation lock' in w for w in preview['warnings']),preview.get('warnings'))
+        self.assertFalse(preview['would_pass'])
+
+    def test_a_dropped_download_is_a_report_row_not_a_traceback(self):
+        import http.client
+        def fetch(url,dest,limit): raise http.client.IncompleteRead(b'x',10)
+        r=self.setup(['photocraft','vectorcraft'],fetch=fetch)
+        self.assertEqual([(a['app'],a['status']) for a in r['apps']],[('photocraft','failed'),('vectorcraft','not_reached')])
+        from storytold_tools import cli
+        with mock.patch.object(cli,'run_setup',side_effect=http.client.IncompleteRead(b'x',10)), \
+             mock.patch.dict(os.environ,{'STORYTOLD_STATE_DIR':str(self.home/'state')}), mock.patch('sys.stderr'):
+            self.assertEqual(cli.main(['setup','--app','photocraft']),1)
+
+    def test_staging_left_after_promotion_does_not_fail_the_app(self):
+        real=s.clear_staging;calls=[]
+        def clear(paths,app,log):
+            calls.append(app)
+            if len(calls)==2: raise PermissionError(13,'Permission denied','f')
+            return real(paths,app,log)
+        with mock.patch.object(s,'clear_staging',clear): r=self.setup(['photocraft','soundcraft'],acknowledge_unconfined=True)
+        self.assertEqual([(a['app'],a['status']) for a in r['apps']],[('photocraft','registered'),('soundcraft','registered')])
+
+    def test_replace_never_removes_what_cmd_exe_could_not_add_back(self):
+        self.world.hosts['codex']['photocraft']={'command':'C:\\tools\\photocraft-cli.exe','args':['mcp']};self.world._sync_codex_toml()
+        shim='C:\\Users\\Jo!\\AppData\\Roaming\\npm\\codex.cmd';which=lambda name:shim if name=='codex' else self.world.which(name)
+        rows=s.register('photocraft',{'command':str(self.installed('photocraft')),'args':['mcp']},['codex'],self.world.run,True,
+                        self.world.logs.append,which,self.env,self.home)
+        self.assertEqual(rows[0]['status'],'failed');self.assertIn('nothing was removed',rows[0]['error'])
+        self.assertEqual(self.mcp_mutations(),[]);self.assertIn('photocraft',self.world.hosts['codex'])
+        with self.assertRaisesRegex(StorytoldError,'nothing was removed'): s.host_remove('codex','photocraft',self.world.run,which)
+
+    def test_manual_command_pastes_as_the_same_arguments(self):
+        import shlex
+        command="/home/o'brien/my $HOME dir;x/J\u00f6rg/photocraft-cli"
+        line=s.manual_add_command('codex','photocraft',command,['mcp','--flag','a b'],windows=False)
+        self.assertEqual(shlex.split(line),['codex','mcp','add','photocraft','--',command,'mcp','--flag','a b'])
+        line=s.manual_add_command('claude','photocraft','C:\\Users\\John Doe\\bin\\photocraft-cli.exe',['mcp'],windows=True)
+        self.assertEqual(line,'claude mcp add --scope user photocraft -- "C:\\Users\\John Doe\\bin\\photocraft-cli.exe" mcp')
+
+    def test_host_cli_output_is_read_as_utf8_whatever_the_locale(self):
+        code,out,err=s.default_runner([sys.executable,'-c',"import sys;sys.stdout.buffer.write('J\u00f6rg '.encode()+bytes([255]))"])
+        self.assertEqual(code,0);self.assertTrue(out.startswith('J\u00f6rg '),out);self.assertIn('\ufffd',out)
+
+    @unittest.skipUnless(sys.platform=='darwin','macOS access control lists')
+    def test_a_writable_acl_on_the_bin_dir_is_refused(self):
+        self.bin.mkdir(parents=True,mode=0o755)
+        if subprocess.run(['/bin/chmod','+a','everyone allow add_file,delete_child',str(self.bin)],capture_output=True).returncode:
+            self.skipTest('chmod +a unavailable')
+        self.assertTrue(any('access control list' in p for p in s.layout_problems(self.paths)))
+        with self.assertRaisesRegex(StorytoldError,'access control list'): self.setup(['photocraft'])

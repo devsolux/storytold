@@ -78,6 +78,10 @@ at the first failure, and prints a JSON report:
    fingerprint. A binary that passed as a candidate but fails here is
    reported as `promoted_unverified`, stays installed and pinned, and is not
    registered; re-run `setup` to probe again or `setup --remove --app <app>`.
+   An `--upgrade` that fails here is `rolled_back` instead: the registrations
+   that already launch that path get the previous binary and its pin back,
+   kept in staging until this probe passes. An unchanged binary that fails
+   here is `installed_unverified`, its registrations left as they were.
 8. Registration through the host's own CLI, user scope, absolute command and the
    exact catalog args: `codex mcp add` and/or `claude mcp add --scope user`,
    for every host CLI on PATH (`--host` limits). A registration that already
@@ -572,7 +576,8 @@ marker the next run clears; failure between the replace and the lock rewrite
 lock from the marker; a binary that matches neither → `ambiguous`, refused
 until you intervene; a failed active probe after promotion →
 `promoted_unverified`, installed and pinned but not registered, re-run `setup`
-to probe again; a failed registration → binary and pin current,
+to probe again, or `rolled_back` on an `--upgrade`, the previous binary and
+pin restored; a failed registration → binary and pin current,
 `partially_registered` in the report, re-run `setup` to register; a failed
 `--replace` → the previous registration restored and verified, or
 `registration_lost` with the command to re-add it. To roll back, `setup --remove --app <app>` and either install

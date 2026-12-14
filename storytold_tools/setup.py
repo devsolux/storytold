@@ -22,11 +22,13 @@ from __future__ import annotations
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import errno
+import http.client
 import importlib.metadata
 import json
 import os
 from pathlib import Path
 import platform
+import shlex
 import shutil
 import stat
 import subprocess
@@ -38,8 +40,9 @@ from typing import Callable, Iterator
 from urllib.parse import urlsplit
 import urllib.request
 import zipfile
+import zlib
 from .catalog import APP_IDS, honours_roots, load_catalog, platform_id, preflight
-from .common import MAX_JSON, ROOT, StorytoldError, absolute, create_new, directory, encoded, keys, load_json, parse_json, require, sha, snapshot
+from .common import MAX_JSON, ROOT, StorytoldError, absolute, create_new, directory, encoded, keys, load_json, parse_json, require, sha, snapshot, within, acl_writers
 from .probe import SDK_VERSION
 from .releases import asset_url, load_releases, load_signatures, published_hash, sums_url
 from .workspace import MARKER, init_workspace, open_workspace
@@ -145,6 +148,12 @@ def layout_problems(paths: dict) -> list[str]:
         # preflight refuses this too, but only after a candidate was promoted and pinned; say it before anything is downloaded.
         if paths['bin_dir'].is_dir() and paths['bin_dir'].stat().st_mode & 0o022:
             problems.append(f"{paths['bin_dir']} is writable by group/others (chmod go-w), so another account could swap the installed binaries")
+        if acl_writers(paths['bin_dir']):
+            problems.append(f"{paths['bin_dir']} has an access control list that lets another account write there "
+                            f"({'; '.join(acl_writers(paths['bin_dir']))}); remove it with chmod -N")
+    lock_dir = paths['lock'].parent
+    if lock_dir != paths['state_dir'] and not lock_dir.is_dir():
+        problems.append(f'the folder of the installation lock {paths["lock"]} does not exist; create it or choose another --lock')
     marker = writing_marker(paths['lock'])
     if marker.exists() or marker.is_symlink():
         problems.append(f'{marker} is left over from an interrupted run, or another setup is rewriting the lock; delete it once no setup is running')
@@ -171,6 +180,7 @@ def ensure_layout(paths: dict, log: Logger) -> None:
     directory(bin_dir)
     if os.name != 'nt':
         require(bin_dir.stat().st_mode & 0o022 == 0, f'{bin_dir} is writable by group/others (chmod go-w); nothing was installed')
+        require(not acl_writers(bin_dir), f'{bin_dir} has an access control list that lets another account write there (chmod -N); nothing was installed')
     work = paths['work_root']
     if not work.exists():
         directory(work.parent); init_workspace(work); log(f'created workspace {work}')
@@ -268,7 +278,7 @@ RUN_TIMEOUT = 1800  # seconds; no verifier, host CLI, pip or probe child may han
 
 def default_runner(argv: list[str]) -> tuple[int, str, str]:
     try:
-        r = subprocess.run(argv, capture_output=True, text=True, check=False, timeout=RUN_TIMEOUT)
+        r = subprocess.run(argv, capture_output=True, text=True, encoding='utf-8', errors='replace', check=False, timeout=RUN_TIMEOUT)
     except subprocess.TimeoutExpired as exc:
         raise StorytoldError(f'{Path(argv[0]).name} did not finish within {RUN_TIMEOUT} s; nothing after it was attempted') from exc
     return r.returncode, r.stdout, r.stderr
@@ -834,27 +844,38 @@ def restorable_original(host: str, app: str, current: dict, env: dict | None, ho
             f"{host}: '{app}' carries settings that `{host} mcp add` cannot restore; replace it by hand")
     return {'command': current['command'], 'args': list(args)}
 
+CMD_EXE_SPECIAL = '&|<>^%!"'
+
+def cmd_exe_problem(host: str, words: list[str], which: Which = shutil.which) -> str:
+    """The characters cmd.exe would re-parse in the shim path or `words` when `host` is a .cmd shim; empty otherwise."""
+    base = host_argv(host, which) or [host]
+    if base[0]!='cmd.exe': return ''
+    return ''.join(sorted({c for a in [*base[3:], *words] for c in a if c in CMD_EXE_SPECIAL}))
+
 def host_add(host: str, app: str, command: str, args: list[str], run: Runner, which: Which = shutil.which) -> None:
     base = host_argv(host, which) or [host]
     argv = ([*base, 'mcp', 'add', app, '--', command, *args] if host=='codex'
             else [*base, 'mcp', 'add', '--scope', 'user', '--transport', 'stdio', app, '--', command, *args])
-    if base[0]=='cmd.exe':
-        # cmd.exe re-parses its command line: these characters would split or expand a path.
-        bad = sorted({c for a in argv[3:] for c in a if c in '&|<>^%!"'})
-        require(not bad, f'{host}: a path contains {"".join(bad)}, which cmd.exe would interpret; register it by hand: '
-                         f'{manual_add_command(host, app, command, args)}')
+    # cmd.exe re-parses its command line: these characters would split or expand a path.
+    bad = cmd_exe_problem(host, [command, *args], which)
+    require(not bad, f'{host}: a path contains {bad}, which cmd.exe would interpret; register it by hand: '
+                     f'{manual_add_command(host, app, command, args)}')
     code, out, err = run(argv)
     require(code==0, f'{host}: registration failed:\n{(out+err).strip()[:800]}')
 
 def host_remove(host: str, app: str, run: Runner, which: Which = shutil.which) -> None:
     base = host_argv(host, which) or [host]
     argv = [*base, 'mcp', 'remove', app] if host=='codex' else [*base, 'mcp', 'remove', '--scope', 'user', app]
+    bad = cmd_exe_problem(host, [], which)
+    require(not bad, f'{host}: its path contains {bad}, which cmd.exe would interpret; nothing was removed')
     code, out, err = run(argv)
     require(code==0, f'{host}: removal failed:\n{(out+err).strip()[:800]}')
 
-def manual_add_command(host: str, app: str, command: str, args: list[str]) -> str:
-    quoted = ' '.join(json.dumps(a) if ' ' in a else a for a in [command, *args])
-    return f'{host} mcp add {app} -- {quoted}' if host=='codex' else f'{host} mcp add --scope user {app} -- {quoted}'
+def manual_add_command(host: str, app: str, command: str, args: list[str], windows: bool = os.name=='nt') -> str:
+    """The registration as one line for this system's shell: POSIX shell quoting, or the Windows
+    argument rules there (cmd.exe still expands &|<>^%! inside it, which is why setup refused it)."""
+    words = [host, 'mcp', 'add', *([] if host=='codex' else ['--scope', 'user']), app, '--', command, *args]
+    return subprocess.list2cmdline(words) if windows else shlex.join(words)
 
 def register(app: str, launch: dict, hosts: list[str], run: Runner, replace: bool, log: Logger, which: Which = shutil.which,
              env: dict | None = None, home: Path | None = None) -> list[dict]:
@@ -879,6 +900,10 @@ def register(app: str, launch: dict, hosts: list[str], run: Runner, replace: boo
                         else 'different arguments' if current.get('command')==launch['command'] else f"a different command ({current.get('command')})")
                 require(replace, f"{host}: '{app}' is already registered with {what}; pass --replace to re-register it")
                 original = restorable_original(host, app, current, env, home)
+                bad = cmd_exe_problem(host, [launch['command'], *launch['args'], original['command'], *original['args']], which)
+                require(not bad, f"{host}: a path contains {bad}, which cmd.exe would interpret, so '{app}' could be removed "
+                                 f'but neither added nor restored; nothing was removed. Register it by hand: '
+                                 f"{manual_add_command(host, app, launch['command'], launch['args'])}")
                 host_remove(host, app, run, which); log(f'{host}: removed previous {app} registration')
             if not matches:
                 try:
@@ -1025,8 +1050,10 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
     plat = platform_key(system, machine)
     paths = resolve_paths(env, home, system, **overrides)
     # Staging, the probe venv and the binaries are as sensitive as the lock: none may sit where the apps can write.
-    require(not any(paths[k].is_relative_to(paths['work_root']) for k in ('lock', 'evidence_dir', 'state_dir', 'bin_dir')),
+    require(not any(within(paths[k], paths['work_root']) for k in ('lock', 'evidence_dir', 'state_dir', 'bin_dir')),
             'lock, evidence, setup state and binaries must stay outside the native workspace')
+    # preflight refuses the reverse too, but only after a candidate was promoted and pinned; say it before any download.
+    require(not within(paths['work_root'], paths['bin_dir']), 'the native workspace must not be inside the binary directory')
     targets = plan_hosts(hosts, which)
     report = {'schema_version': 1, 'dry_run': dry_run, 'platform': platform_id(), 'platform_key': plat, 'cosign': which('cosign'),
               'paths': {k: str(v) for k, v in paths.items()}, 'hosts': targets, 'apps': [],
@@ -1048,6 +1075,7 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
         python_exe = None
         for app in apps:
             row = releases['apps'][app]; entry = {'app': app, 'release': row['tag']}
+            previous_copy = None
             try:
                 recovered = reconcile(paths, catalog, app, log)
                 if recovered['state']!='none': entry['recovery'] = recovered['state']
@@ -1086,6 +1114,11 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
                                                              bin_dir=Path(staged['bin_dir']), lock=Path(staged['lock']),
                                                              output=paths['evidence_dir']/(app+'-candidate.json'))
                     staged_sha = staged['sha256']
+                    if current['owned'] and current['sha256']!=staged_sha:
+                        # Existing registrations launch the active path, so an upgrade that fails the probe there is
+                        # rolled back; the previous bytes stay in staging until that probe has passed.
+                        previous_copy = staging_dir(paths, app)/('previous-'+exe_name(catalog, app))
+                        create_new(previous_copy, snapshot(Path(current['path']), body=True)[2] or b'', mode=0o700)
                     if current['owned'] and current['sha256']==staged_sha:
                         entry['pin'] = pin(paths['lock'], app, row, staged_sha, staged['label'])
                         log(f'{app}: installed binary already matches this release; pin updated, file unchanged')
@@ -1094,7 +1127,6 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
                     entry['install'] = {'path': str(paths['bin_dir']/exe_name(catalog, app)), 'sha256': staged_sha, 'bytes': staged['bytes'],
                                         'archive_sha256': staged['archive_sha256'], 'previous_sha256': current['sha256'], 'label': staged['label'],
                                         **{k: staged[k] for k in ('notarized', 'team', 'sigstore', 'identity', 'provenance') if k in staged}}
-                    clear_staging(paths, app, lambda _: None)
                 # Active-launch verification: the binary and lock must agree, and the evidence must describe this very launch.
                 launch = preflight(paths['bin_dir'], paths['work_root'], paths['output_root'], paths['lock'], [app], catalog, acknowledge_unconfined)['launches'][0]
                 if skip_probe:
@@ -1105,17 +1137,38 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
                         python_exe = python_exe or probe_python(paths['state_dir'], run, log, system)
                         entry['probe'] = run_probe(app, row['smoke_tool'], paths, python_exe, run, timeout, log, acknowledge_unconfined)
                     except (OSError, ValueError) as exc:
-                        entry['status'] = 'promoted_unverified'; entry['error'] = str(exc)[:1000]
-                        entry['next'] = (f'{app} is installed and pinned but failed the probe at its active path; it was not registered. '
-                                         f'Re-run setup to probe again, or `setup --remove --app {app}`.')
+                        entry['error'] = str(exc)[:1000]
+                        if decision['action']=='keep':
+                            entry['status'] = 'installed_unverified'
+                            entry['next'] = (f'{app} is unchanged and pinned but failed the probe at its active path; nothing was registered and '
+                                             f'existing registrations are unchanged. Re-run setup to probe again, or `setup --remove --app {app}`.')
+                        elif previous_copy is not None:
+                            before = current['pin']
+                            entry['rollback'] = promote(paths, catalog, app, previous_copy, current['sha256'], {'commit': before['revision']},
+                                                        before['version'], managed_binary(paths, catalog, app), log)
+                            entry['status'] = 'rolled_back'
+                            entry['next'] = (f'{app} {row["tag"]} failed the probe at its active path, so the previous binary ({before["version"]}) and '
+                                             f'its pin were restored for the registrations that launch it. Run setup again without --upgrade to '
+                                             f're-probe it, and report the failure above.')
+                            log(f'{app}: restored the previous binary after the failed probe')
+                        else:
+                            entry['status'] = 'promoted_unverified'
+                            entry['next'] = (f'{app} is installed and pinned but failed the probe at its active path; it was not registered. '
+                                             f'Re-run setup to probe again, or `setup --remove --app {app}`.')
                         report['apps'].append(entry); log(f'{app}: FAILED after promotion: {exc}')
+                        try: clear_staging(paths, app, lambda _: None)
+                        except OSError: pass
                         break
+                # The binary is promoted, pinned and probed; a leftover staging file (an exe a scanner still holds) is cleared next run.
+                try: clear_staging(paths, app, lambda _: None)
+                except OSError as exc: log(f'{app}: staging not cleared yet ({exc}); the next run clears it')
                 entry['registrations'] = register(app, launch, targets, run, replace, log, which, env, home) if targets else []
                 failed_hosts = [r['host'] for r in entry['registrations'] if r['status']=='failed']
                 entry['status'] = ('installed_no_host_cli' if not targets else 'partially_registered' if failed_hosts else 'registered')
                 if not targets: entry['next'] = 'No codex/claude CLI on PATH: install one, then re-run setup to register.'
                 if failed_hosts: entry['next'] = f"binary and pin are current; registration failed for {', '.join(failed_hosts)}; fix the message above and re-run setup"
-            except (OSError, ValueError, TypeError, KeyError, tarfile.TarError, zipfile.BadZipFile) as exc:
+            except (OSError, ValueError, TypeError, KeyError, tarfile.TarError, zipfile.BadZipFile, http.client.HTTPException,
+                    EOFError, RuntimeError, NotImplementedError, zlib.error) as exc:
                 entry['status'] = 'failed'; entry['error'] = str(exc)[:1000]
                 report['apps'].append(entry); log(f'{app}: FAILED: {exc}')
                 try: clear_staging(paths, app, lambda _: None)
@@ -1223,7 +1276,22 @@ def remove_app(app: str, paths: dict, catalog: dict, targets: list[str], hosts: 
     if references: entry['references'] = references; entry['status'] = 'attention'
     # A kept registration that may still launch the managed binary must not be left pointing at a deleted file,
     # and the pin is what lets a later --remove prove such a registration is Storytold's, so both stay while one remains.
-    blocked = bool(still_launched or references)
+    # No binary here while the pin matches the file a kept registration launches: the same install under another
+    # --bin-dir (a stale CRAFT_BIN_DIR, a mistyped flag). Dropping the pin would leave it beyond --remove and setup.
+    elsewhere = []
+    if pinned is not None and not managed['exists']:
+        for r in entry['registrations']:
+            command = r.get('command')
+            if r['action']!='kept' or not isinstance(command, str) or Path(command).name!=exe_name(catalog, app): continue
+            try: found = snapshot(Path(command))[0]
+            except (OSError, ValueError): continue
+            if found==pinned.get('sha256'): elsewhere.append(command)
+    if elsewhere:
+        entry['status'] = 'attention'
+        entry['elsewhere'] = (f"the pinned binary is installed at {', '.join(dict.fromkeys(elsewhere))}, not in {paths['bin_dir']}; "
+                              f'run --remove again with --bin-dir set to its folder')
+        log(f"{app}: {entry['elsewhere']}")
+    blocked = bool(still_launched or references or elsewhere)
     releasable = not blocked and (managed['owned'] or not managed['exists'])
     if not managed['exists']:
         entry['binary'] = {'action': 'none', 'path': expected, 'reason': 'not installed'}
@@ -1255,7 +1323,9 @@ def remove_app(app: str, paths: dict, catalog: dict, targets: list[str], hosts: 
         except (OSError, ValueError) as exc:
             entry['pin'] = {'action': 'kept', 'reason': str(exc)[:500]}; entry['status'] = 'attention'; releasable = False
     elif pinned is not None:
-        entry['pin'] = {'action': 'kept', 'reason': ("registrations that may still launch the managed path were kept; the pin stays so a later --remove can prove they are Storytold's"
+        entry['pin'] = {'action': 'kept', 'reason': ('the pinned binary is installed under another bin directory, which a kept registration launches'
+                                                    if elsewhere else
+                                                    "registrations that may still launch the managed path were kept; the pin stays so a later --remove can prove they are Storytold's"
                                                     if blocked else 'the binary at that path was kept, so its pin stays with it')}
     evidence = paths['evidence_dir']/(app+'.json')
     # Active, candidate (a failed run's record) and approved-call files are all kept, in archive/.

@@ -52,6 +52,23 @@
   untracked file that `packaging/files.json` does not list before their
   `git add -A`, so private material dropped into the clone is not pushed to the
   public repository.
+- `setup` and `--remove`, from a reproduced review of the runtime: an
+  `--upgrade` whose binary fails the probe at its active path puts the previous
+  binary and pin back (`rolled_back`) for the registrations that launch it, and
+  an unchanged one that fails is `installed_unverified`, not "promoted";
+  `--remove` with another `--bin-dir` keeps the pin of the install a kept
+  registration still launches; overlap checks treat case and Unicode spellings
+  of one folder as one (APFS, NTFS), refuse a workspace inside the binary
+  directory and a missing lock folder before any download, and dry runs predict
+  both; on macOS an access control list that lets others write the binary
+  directory is refused; host CLI output is read as UTF-8 whatever the locale;
+  `--replace` checks the cmd.exe characters before it removes anything, so a
+  Windows registration is never lost to them; the "register it by hand" line
+  pastes as the same arguments (POSIX shell or Windows quoting); a dropped
+  download or a damaged archive is a report row, never a traceback; a staging
+  file left after a promotion no longer fails the app. `SECURITY.md` now says
+  that the `claude mcp get` of `--remove --dry-run` and `--list` starts the
+  registered server, as `docs/operations.md` already did.
 - Release refresh: the workflow has no schedule anymore and runs only when the
   operator starts it with `make github-run-workflow`, so new Craft releases wait
   for that run. The READMEs, guides and operations notes say so, and a test

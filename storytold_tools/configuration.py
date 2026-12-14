@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
-from .common import create_new,directory,digest,encoded,keys,load_json,require,text
+from .common import create_new,directory,digest,encoded,keys,load_json,require,text,within
 from .probe import SDK_VERSION,validate_tool
 
 MAX_EVIDENCE_AGE_DAYS=30
@@ -51,7 +51,7 @@ def generate(preflight: dict, evidence_dir: Path, host: str) -> bytes:
     require(preflight.get('ready_to_probe') is True and bool(launches),'missing successful preflight')
     require(len({x['app'] for x in launches})==len(launches),'duplicate launch')
     for launch in launches:
-        require(not evidence_dir.is_relative_to(Path(launch['working_directory'])),
+        require(not within(evidence_dir,launch['working_directory']),
                 'probe evidence must be outside the native workspace')
         validate_evidence(load_json(evidence_dir/(launch['app']+'.json')),launch)
     if host=='claude':

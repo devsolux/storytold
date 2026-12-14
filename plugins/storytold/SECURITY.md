@@ -24,7 +24,9 @@ matches neither the previous pin nor the candidate is refused, never
 entry Storytold wrote and unregisters only the user-scope entry Storytold
 itself writes (same command, same arguments, same scope, confirmed in the
 host's own file) for an app that is still pinned; `--dry-run` previews
-removal without any side effect. `--replace` removes a registration only when
+removal and changes nothing on disk, though the `claude mcp get` it shares with
+`--list` starts the registered server for its health check, as a Claude Code
+session does. `--replace` removes a registration only when
 it can be restored exactly and restores it if the new one cannot be added.
 The release workflow verifies every pinned archive against its Sigstore bundle
 and refuses to run `setup` with `--trust-upstream-sums`.
