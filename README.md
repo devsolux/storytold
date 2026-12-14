@@ -174,32 +174,38 @@ marketplace instead.
 
 ### Antigravity CLI
 
-Install the CLI from
+Needs Antigravity CLI 1.5.9 or later, the first CLI release that reads Agent
+Plugins 1.0.0 packages; install it from
 [Antigravity's getting started page](https://antigravity.google/docs/getting-started/?tab=cli).
-Antigravity reads `.antigravity-plugin/plugin.json`, its documented manifest for
-a plugin that also ships other hosts' manifests: it takes precedence over the
-portable `plugin.json` and adds the Storytold name and logo. The Skill loads
-from the default `skills/`. `agy plugin install` takes a GitHub URL only when the
-plugin sits at the repository root, and Storytold's sits in
-`plugins/storytold/`, so install from a clone:
+Antigravity reads the portable `plugin.json`: its `$schema` selects Agent
+Plugins semantics, and the Skill loads from `skills/craft/`. Storytold ships no
+`.antigravity-plugin/` overlay, which would take precedence over that manifest.
+`agy plugin install` takes a GitHub URL only when the plugin sits at the
+repository root, and Storytold's sits in `plugins/storytold/`, so install from a
+clone:
 
 ```bash
 git clone https://github.com/devsolux/storytold.git
-agy plugin validate "$PWD/storytold/plugins/storytold"
+agy plugin validate --strict "$PWD/storytold/plugins/storytold"
 agy plugin install "$PWD/storytold/plugins/storytold"
 ```
 
-Antigravity's documentation says `validate` warns about the root `plugin.json`
-that the overlay shadows, which is expected in a multi-tool plugin, so `--strict`
-fails on that warning alone. The plugin installs in user scope, in
-`~/.gemini/config/plugins/storytold/`; `agy plugin list` shows it, and
-`agy plugin list --json` lists its one skill, `craft`, with no MCP server, agent,
-rule or hook. Antigravity documents no update command: pull the clone, run
-`agy plugin uninstall storytold`, and install again. From a source checkout,
-`make install-antigravity-local` runs the same install. `setup` does not register
-servers with Antigravity; add each one yourself with `agy mcp add`, taking its
-command and arguments from `config/portable.mcp.example.json` and the paths
-`setup --list` prints. No Antigravity host has validated or loaded Storytold yet.
+`--strict` fails on warnings as well as errors. Without an overlay there is no
+shadowed manifest to warn about; whether Antigravity also warns about the other
+hosts' files the plugin carries (`.claude-plugin/`, `.cursor-plugin/`,
+`package.json`, `cordis.patch.yml`) is not documented, and the command has not
+been run. `agy plugin validate` without `--strict` still fails on any error. The
+plugin installs in user scope, in `~/.gemini/config/plugins/storytold/`;
+`agy plugin list` shows it, and `agy plugin list --json` should report one
+skill, `craft`, and no MCP server, agent, rule or hook. Antigravity lists the
+plugin as `storytold`, without a logo: those were fields of the overlay, and the
+portable manifest has none for them. Antigravity documents no update command:
+pull the clone, run `agy plugin uninstall storytold`, and install again. From a
+source checkout, `make install-antigravity-local` runs the same install. `setup`
+does not register servers with Antigravity; add each one yourself with
+`agy mcp add`, taking its command and arguments from
+`config/portable.mcp.example.json` and the paths `setup --list` prints. No
+Antigravity host has validated or loaded Storytold yet.
 
 ### DeepSeek Harness Desktop
 
@@ -210,8 +216,12 @@ installs plugins as npm *bundles* into its own `desktop` profile. The generated
 `plugins/storytold/` is such a bundle: its `package.json` declares one patch
 layer, `cordis.patch.yml`, which mounts the packaged `skills/` through DSH's own
 filesystem skill provider. It holds no code, install scripts or dependencies. It
-needs DSH 0.2.2-rc.5 or a later 0.2.x release (`engines.dsh` is
-`>=0.2.2-rc.5 <0.3.0-0`); DSH refuses it on any other version.
+needs DSH 0.2.2-rc.5 or later, up to the 0.3.x releases (`engines.dsh` is
+`>=0.2.2-rc.5 <0.4.0-0`); DSH refuses it on any other version. Every DSH release
+so far is a GitHub pre-release; 0.3.0-rc.1 and 0.3.0-rc.2 were read in source.
+The bundle attached to the 1.6.11 release still declares `<0.3.0-0`, so DSH 0.3.0
+refuses it when it is added and skips it at startup; on DSH 0.3.0, build the
+bundle from a clone as shown below.
 
 Every [release](https://github.com/devsolux/storytold/releases/latest) since 1.6.11 carries the self-contained bundle,
 `storytold-<version>-dsh.tgz`, and its checksum file. Download both into one
@@ -238,36 +248,70 @@ path and install.
 `plugins/storytold` directory instead; DSH then links the clone, so keep it in
 place.
 
-Desktop's bundled `dsh` command manages the same profile: launch Desktop once,
-quit it fully, run
+Desktop's bundled `dsh` command manages the same profile, as Desktop's own
+README documents: launch Desktop once, quit it fully, run
 `dsh plugin --profile desktop add /absolute/path/to/storytold-<version>-dsh.tgz`
 and reopen Desktop. To update, download or build the newer tarball, remove the
-bundle and add the new tarball. To remove it, uninstall `storytold` on the
+bundle and add the new tarball; DSH refuses to add a bundle that is already
+installed. To remove it, uninstall `storytold` on the
 **Plugins** page, or run `dsh plugin --profile desktop remove storytold` with
 Desktop closed.
 
 The bundle is installed per profile, and its provider reads only the package's
 `skills/`, at the bundled rank: a project or user skill named `craft` in
 `.dsh/skills/`, `.agents/skills/`, `~/.dsh/skills/` or `~/.agents/skills/` takes
-precedence. Opening this repository as a DSH workspace does not discover the
-Skill, which lives in `skills/`. `setup` does not register the Craft MCP servers
+precedence. In DSH 0.3.0, a session that runs its tools on a remote execution
+host with host switching off sees no local skill root, this one included.
+Opening this repository as a DSH workspace does not discover the Skill, which
+lives in `skills/`. `setup` does not register the Craft MCP servers
 with DSH, DSH enables no MCP server by default, and this bundle adds none. The
 DSH CLI installs the same bundle into its own, separate profiles with
 `dsh plugin --profile <profile> add <absolute path>`, after which
-`dsh --profile <profile> --dump-config` shows its `storytold` layer. DSH
-0.2.2-rc.5 composed the patch read-only; no DSH host has installed or loaded the
-bundle yet.
+`dsh --profile <profile> --dump-config` shows its `storytold` layer (the dump
+flags refuse the `desktop` profile). DSH 0.2.2-rc.5 and 0.3.0-rc.1 composed the
+patch read-only; no DSH host has installed or loaded the bundle yet.
 
 ### Other hosts
 
-The same plugin carries manifests for GitHub Copilot CLI (`.plugin/plugin.json`,
-the portable manifest byte for byte) and Cursor (`.cursor-plugin/plugin.json`,
-listed in `.cursor-plugin/marketplace.json`). A checkout opened as the workspace
-points GitHub Copilot in VS Code (`.vscode/settings.json`) and Windsurf
-(`.windsurf/`) at the same `craft` Skill; these pointers apply only while that
-checkout is open. None of these hosts has loaded them yet, and `setup` registers
-the Craft MCP servers with Claude Code and Codex only; elsewhere, register a
-server yourself with `config/portable.mcp.example.json` as the template.
+**GitHub Copilot CLI** reads the same portable `plugin.json`, which takes
+precedence over its other manifest locations, and the Claude catalog in
+`.claude-plugin/marketplace.json`, so it also takes **plugin@marketplace**:
+
+```bash
+copilot plugin marketplace add devsolux/storytold
+copilot plugin install storytold@devsolux-storytold
+```
+
+`copilot plugin list` shows it, `copilot plugin update storytold` updates it and
+`copilot plugin uninstall storytold` removes it. These commands follow GitHub's
+[CLI plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference);
+no Copilot CLI has run them.
+
+**VS Code** with GitHub Copilot installs the same portable plugin from a folder,
+in the Copilot harness, with agent plugins enabled (`chat.plugins.enabled`).
+Clone the repository, run **Chat: Install Plugin from Source** from the Command
+Palette and enter the absolute path of the clone's `plugins/storytold`. The
+Plugins page then lists `storytold`; in a new Copilot session the Skill is
+`/storytold:craft`. To remove it, open the plugin on the Plugins page and choose
+**Uninstall**. VS Code's
+[agent plugin documentation](https://code.visualstudio.com/docs/agent-customization/agent-plugins)
+does not name the catalog files its marketplaces read, so no marketplace route is
+given here, and whether a folder install is copied or linked is not documented.
+The repository no longer ships `.vscode/settings.json`: its
+`chat.agentSkillsLocations` mapping is deprecated and reached only VS Code's
+Local harness, which is removed in February 2027. Not run in VS Code.
+
+**Cursor** keeps `.cursor-plugin/plugin.json` and
+`.cursor-plugin/marketplace.json` unchanged, and **Windsurf** keeps
+`.windsurf/rules/craft.md` and `.windsurf/workflows/craft.md`, which point a
+checkout opened as the workspace at the same `craft` Skill. Their modernization
+is blocked: Cursor's documentation addresses redirect to `docs.grok.com` and
+Windsurf's to `docs.devin.ai`, so neither product's current format could be
+read, and no Cursor or Windsurf host has loaded these files.
+
+`setup` registers the Craft MCP servers with Claude Code and Codex only;
+elsewhere, register a server yourself with `config/portable.mcp.example.json`
+as the template.
 
 `.gemini/` is not a plugin installation: it configures Gemini Code Assist
 pull-request review for this repository and takes effect only where that GitHub
@@ -527,9 +571,10 @@ each release from documentary evidence.
 | `scripts/`, `Makefile` | Offline checks, tests, guarded builds and packaging |
 | `tests/` | Core regression tests, synthetic SDK fixture, native acceptance scenarios |
 | `docs/` | Architecture, operations, acceptance, sources and verification |
-| `plugins/storytold/` | Generated shared runtime and DeepSeek Harness bundle, with the Claude, portable, Copilot, Cursor and Antigravity manifests; never edit it directly |
-| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Claude Code, Codex and Cursor marketplaces for that one runtime |
-| `.vscode/`, `.windsurf/`, `.gemini/` | Workspace pointers to the `craft` Skill; pull-request review settings |
+| `plugins/storytold/` | Generated shared runtime and DeepSeek Harness bundle, with the portable, Claude and Cursor manifests; never edit it directly |
+| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Claude Code (also read by Copilot CLI), Codex and Cursor marketplaces for that one runtime |
+| `.windsurf/`, `.gemini/` | Windsurf workspace pointers to the `craft` Skill; pull-request review settings |
+| `packaging/` | Version, file allowlists, the plugin README template and the pinned Agent Plugins schema |
 | `.github/workflows/` | Offline CI matrix and the on-demand release refresh, signing and three-OS verification |
 
 [Architecture](docs/architecture.md) records why the native plan takes

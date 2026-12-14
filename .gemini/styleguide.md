@@ -12,6 +12,9 @@ authority on repository rules; this guide names what to look for, not new rules.
   release workflow's `bot/releases` pull request.
 - An active `.mcp.json`, `mcp.json` or `.vscode/mcp.json`, a manifest with
   `mcpServers` or `hooks`, or Skill frontmatter with `allowed-tools`.
+- A `.plugin/`, `.antigravity-plugin/` or `.codex-plugin/` manifest, a
+  reverse-domain client folder in the plugin, or a `chat.agentSkillsLocations`
+  setting: each shadows the portable `plugin.json` or uses a deprecated route.
 - A Craft upstream link in an app card, the catalog or the docs that points at a
   release tag instead of the repository's main branch.
 - A workflow action not pinned to a full commit SHA, a checkout that persists
@@ -25,7 +28,7 @@ authority on repository rules; this guide names what to look for, not new rules.
 
 - The committed generated runtime in `plugins/storytold/`.
 - The missing `.codex-plugin/`: `plugin.json` carries `extensions.com.openai`.
-- `$schema` in `plugin.json` and `.plugin/plugin.json`, or identical bytes in both.
+- `$schema` in `plugin.json`, and the pinned schema under `packaging/schemas/`.
 - Standard-library-only helpers; third-party packages are kept out on purpose.
 - `make` targets that change host state; each is an explicit operator command.
 

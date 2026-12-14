@@ -5,9 +5,9 @@
 This is the generated `storytold` plugin from `devsolux/storytold`, marketplace
 `devsolux-storytold`. Its canonical Skill is [craft](skills/craft/SKILL.md).
 Claude Code exposes it as `/storytold:craft`; Codex lists it as `storytold:craft`
-in its Skill picker. Antigravity reads `.antigravity-plugin/plugin.json` and
-loads the same Skill from `skills/`. DeepSeek Harness installs this directory,
-or the `storytold-<version>-dsh.tgz` built from it and attached to each GitHub
+in its Skill picker. Antigravity, GitHub Copilot CLI and VS Code read the
+portable `plugin.json` and load the same Skill from `skills/`. DeepSeek
+Harness installs this directory, or the `storytold-<version>-dsh.tgz` built from it and attached to each GitHub
 release since 1.6.11, as an npm bundle whose `cordis.patch.yml` mounts `skills/`
 through DSH's own filesystem skill provider; it adds no MCP server, hook or
 tool. No remote ChatGPT integration is implied.

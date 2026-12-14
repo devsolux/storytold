@@ -22,14 +22,16 @@ class BuildTests(WorkspaceCase):
     def test_shared_manifest_identity_and_skill(self):
         target=build(self.repo)
         project=json.loads((self.repo/'packaging/project.json').read_text())
-        for name in ('plugin.json','.plugin/plugin.json','.claude-plugin/plugin.json','.cursor-plugin/plugin.json',
-                     '.antigravity-plugin/plugin.json','package.json'):
+        for name in ('plugin.json','.claude-plugin/plugin.json','.cursor-plugin/plugin.json','package.json'):
             manifest=json.loads((target/name).read_text())
             self.assertEqual((manifest['name'],manifest['license']),('storytold','MIT'))
             self.assertEqual((manifest['version'],manifest['description']),(project['version'],project['description']))
             self.assertFalse({'mcpServers','mcp','hooks','agents','commands','rules','scripts'}&set(manifest))
-        # One portable manifest at both locations, so the copy Copilot CLI reads cannot drift.
-        self.assertEqual((target/'.plugin/plugin.json').read_bytes(),(target/'plugin.json').read_bytes())
+        # One portable manifest: no legacy copy or overlay that a host would read instead of it.
+        for legacy in ('.plugin','.antigravity-plugin','.codex-plugin'):
+            self.assertFalse((target/legacy).exists(),legacy)
+        self.assertEqual(json.loads((target/'plugin.json').read_text())['$schema'],
+                         'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json')
         cursor=json.loads((target/'.cursor-plugin/plugin.json').read_text())
         self.assertEqual((cursor['skills'],cursor['logo']),('./skills/','./assets/logo.png'))
         self.assertFalse({'rules','agents','commands'}&set(cursor))
@@ -47,14 +49,12 @@ class BuildTests(WorkspaceCase):
         self.assertFalse((target/'assets/icon.svg').exists())
         self.assertTrue((target/'skills/craft/SKILL.md').exists())
         self.assertFalse((target/'.mcp.json').exists());self.assertFalse((target/'mcp.json').exists())
-    def test_antigravity_overlay_and_dsh_bundle(self):
+    def test_portable_route_and_dsh_bundle(self):
         target=build(self.repo)
-        # Antigravity reads its overlay before plugin.json; the overlay adds only its schema, name and logo.
-        overlay=json.loads((target/'.antigravity-plugin/plugin.json').read_text())
-        self.assertEqual(overlay['$schema'],'https://antigravity.google/schemas/v1/plugin.json')
-        self.assertEqual((overlay['displayName'],overlay['logo']),('Storytold','./assets/logo.png'))
-        self.assertEqual([q.name for q in (target/'.antigravity-plugin').iterdir()],['plugin.json'])
-        for name in ('mcp_config.json','hooks.json','rules','agents','commands','hooks'):
+        # Antigravity, Copilot CLI and VS Code take the portable route: skills/<name>/SKILL.md, nothing auto-active.
+        self.assertEqual(sorted(q.relative_to(target).as_posix() for q in target.glob('skills/*/SKILL.md')),['skills/craft/SKILL.md'])
+        for name in ('mcp.json','mcp_config.json','hooks.json','rules','agents','commands','hooks',
+                     'com.google.antigravity','com.github.copilot'):
             self.assertFalse((target/name).exists(),name)
         # DSH: a declarative npm bundle, no code to run on install.
         bundle=json.loads((target/'package.json').read_text())
@@ -104,7 +104,9 @@ class BuildTests(WorkspaceCase):
             return edit
         build_py='storytold_tools/build.py'
         add="result[DSH_PATCH]=dsh_patch(p['name'])"
-        overlay="'logo':'./assets/logo.png'})"
+        claude="'icon':'./assets/logo.png'})"
+        portable="encoded({'$schema':AGENT_PLUGINS_SCHEMA,**common,"
+        no_legacy="require(not any(n.split('/')[0] in LEGACY_MANIFEST_DIRS"
         cases=[
             ('README.md',swap_hosts,'installation hosts must be'),
             # The release workflow's write token never runs repository code, and its release carries the built files.
@@ -118,9 +120,25 @@ class BuildTests(WorkspaceCase):
             ('README.TR.md',once('### Diğer host\'lar\n','### Diğer\n'),'installation hosts must be'),
             ('README.TR.md',once('### Codex CLI\n','### Codex CLI\n\n`<owner>`\n'),'placeholder'),
             ('README.md',once('### Codex CLI\n','### Codex CLI\n\nSee {{plugin}}.\n'),'placeholder'),
-            (build_py,once(overlay,"'logo':'./assets/logo.png','skills':'./skills/'})"),'Antigravity overlay'),
-            (build_py,once(overlay,"'logo':'./assets/logo.png','version':'0.0.0'})"),'identity'),
-            (build_py,once(overlay,"'logo':'../logo.png'})"),'leaves the plugin'),
+            (build_py,once(claude,"'icon':'./assets/logo.png','version':'0.0.0'})"),'identity'),
+            (build_py,once(claude,"'icon':'../logo.png'})"),'leaves the plugin'),
+            # The portable manifest against the pinned Agent Plugins 1.0.0 schema.
+            (build_py,once(portable,"encoded({**common,"),'fails the Agent Plugins 1.0.0 schema'),
+            (build_py,once(portable,portable+"'skills':'./skills/',"),'unknown property'),
+            (build_py,once("'extensions':{'com.openai':","'extensions':{'com.example':1,'com.openai':"),'expected object'),
+            ('packaging/schemas/agent-plugins/1.0.0/plugin.schema.json',once('"maxLength": 64','"maxLength": 128'),
+             'pinned Agent Plugins schema modified'),
+            # No legacy copy or overlay that a host reads instead of plugin.json, even without the build's refusal.
+            (build_py,both(once(no_legacy,"require(True or not any(n.split('/')[0] in LEGACY_MANIFEST_DIRS"),
+                           once(add,add+";result['.plugin/plugin.json']=result['plugin.json']")),'no legacy or overlay manifest'),
+            (build_py,both(once(no_legacy,"require(True or not any(n.split('/')[0] in LEGACY_MANIFEST_DIRS"),
+                           once(add,add+";result['.antigravity-plugin/plugin.json']=b'{}'")),'no legacy or overlay manifest'),
+            (build_py,once(add,add+";result['.codex-plugin/plugin.json']=b'{}'"),'shadow the portable plugin.json'),
+            # A client namespace folder would load that host's agents, rules, hooks or MCP overlay.
+            (build_py,once(add,add+";result['com.github.copilot/agents/x.md']=b'x'"),'no host may discover'),
+            ('.agents/plugins/marketplace.json',once('"interface": {','"interface": {"chat.agentSkillsLocations": {"skills": true}, '),
+             'chat.agentSkillsLocations is deprecated'),
+            ('skills/craft/SKILL.md',once('\ndescription: ','\ndescription: '+'x'*1100),'description 1 to 1024'),
             (build_py,once("'private':True,","'private':True,'scripts':{'postinstall':'node x.js'},"),'scripts'),
             (build_py,once("'private':True,","'private':True,'main':'index.js',"),'DSH package.json'),
             (build_py,once("'engines':{'dsh':DSH_COMPATIBILITY}","'engines':{'dsh':'*'}"),'engines.dsh'),
@@ -132,16 +150,33 @@ class BuildTests(WorkspaceCase):
             # The check stands on its own when the generator's refusals are gone.
             (build_py,both(once("require(not {'.mcp.json'","require(True or not {'.mcp.json'"),
                            once(add,add+";result['hooks.json']=b'{}'")),'no host may discover'),
-            (build_py,both(once("require(not any(n.split('/')[0]","require(True or not any(n.split('/')[0]"),
+            (build_py,both(once("require(not any(n.split('/')[0] in {'rules'","require(True or not any(n.split('/')[0] in {'rules'"),
                            once(add,add+";result['agents/x.md']=b'x'")),'no host may discover'),
-            (build_py,both(once("require([n for n in result if n.startswith('.antigravity-plugin/')]",
-                                "require(True or [n for n in result if n.startswith('.antigravity-plugin/')]"),
-                           once(add,add+";result['.antigravity-plugin/skills/x/SKILL.md']=b'x'")),'skills and other components'),
         ]
         for path,edit,message in cases:
             with self.subTest(path=path,message=message):
                 r=self.check_with(path,edit)
                 self.assertEqual(r.returncode,1,r.stdout[-300:]);self.assertIn(message,r.stderr)
+    def test_check_refuses_a_vscode_workspace_file(self):
+        # chat.agentSkillsLocations served only VS Code's deprecated Local harness; VS Code installs the plugin.
+        (self.repo/'.vscode').mkdir();(self.repo/'.vscode/settings.json').write_bytes(b'{"editor.tabSize": 2}\n')
+        p=self.repo/'packaging/files.json';data=json.loads(p.read_bytes())
+        data['source']=sorted(data['source']+['.vscode/settings.json']);p.write_bytes((json.dumps(data,indent=2)+'\n').encode())
+        r=subprocess.run([sys.executable,str(self.repo/'scripts/check.py')],capture_output=True,text=True,encoding='utf-8',
+                         env={**os.environ,'PYTHONIOENCODING':'utf-8'},check=False)
+        self.assertEqual(r.returncode,1,r.stdout[-300:]);self.assertIn('no VS Code workspace file',r.stderr)
+    def test_schema_evaluator_fails_closed_with_ecma_anchors(self):
+        sys.path.insert(0,str(ROOT/'scripts'))
+        try: from check import schema_errors
+        finally: sys.path.remove(str(ROOT/'scripts'))
+        schema=json.loads((ROOT/'packaging/schemas/agent-plugins/1.0.0/plugin.schema.json').read_bytes())
+        manifest=json.loads(render(ROOT)['plugin.json'])
+        self.assertEqual(schema_errors(manifest,schema),[])
+        # ECMA-262 `$` does not match before a trailing newline, as Python's does.
+        self.assertTrue(schema_errors({**manifest,'name':'storytold\n'},schema))
+        self.assertTrue(schema_errors({**manifest,'name':'a'*65},schema))
+        # A keyword the evaluator does not implement is an error, never a pass.
+        self.assertTrue(schema_errors(manifest,{**schema,'unevaluatedProperties':False}))
     def test_generated_drift_is_detected(self):
         build(self.repo);p=self.repo/'skills/craft/SKILL.md';p.write_text(p.read_text()+'\nSource change.\n')
         with self.assertRaises(StorytoldError): build(self.repo,check=True)

@@ -32,27 +32,33 @@ acceptance remains an operator gate. Local Codex configuration is an additive
 adapter; remote ChatGPT, cloud execution and live GUI mode remain out of scope.
 No interpretation of a marketplace requirement creates a gateway need.
 
-The generated plugin carries six manifests built from `packaging/project.json`,
-with one identity, version and description:
-`.claude-plugin/plugin.json` for Claude Code, a portable root `plugin.json`
-whose `extensions.com.openai` object holds the Codex/OpenAI presentation, the same
-bytes at `.plugin/plugin.json`, where GitHub Copilot CLI looks,
-`.cursor-plugin/plugin.json`, which names only the shared `skills/` and the logo,
-`.antigravity-plugin/plugin.json` and the DeepSeek Harness `package.json`.
-The extension replaces the older `.codex-plugin/plugin.json` overlay, so the overlay
-is not generated. The Claude, Codex (`.agents/plugins/`) and Cursor marketplaces
-point at the same `./plugins/storytold`, and no host gets a copy of the Skill.
+The generated plugin carries four manifests built from `packaging/project.json`,
+with one identity, version and description. The portable root `plugin.json`
+(Agent Plugins 1.0.0) is the one manifest Codex, Antigravity, GitHub Copilot CLI
+and VS Code read; its `extensions.com.openai` object holds the Codex/OpenAI
+presentation and replaces the older `.codex-plugin/plugin.json` overlay.
+`.claude-plugin/plugin.json` serves Claude Code, which reads no portable manifest,
+`.cursor-plugin/plugin.json` names only the shared `skills/` and the logo, and
+`package.json` makes the directory a DeepSeek Harness bundle. The Claude, Codex
+(`.agents/plugins/`) and Cursor marketplaces point at the same
+`./plugins/storytold`; Copilot CLI reads the Claude one. No host gets a copy of
+the Skill.
 
-Antigravity documents `.antigravity-plugin/plugin.json` as the manifest of a plugin
-that also ships other tools' manifests, read before the root `plugin.json`. The
-generated overlay adds only Antigravity's schema URL, `displayName` and `logo` to
-the shared identity. Skills stay at the plugin root, so the overlay is the only
-file in `.antigravity-plugin/`. This reverses the 1.6.9 decision to refuse the
-overlay and use the root manifest as it is: with the overlay, the Storytold name
-and logo reach Antigravity without a field its schema refuses in `plugin.json`.
-The build still refuses a plugin-level `mcp_config.json` or `hooks.json`, and
-`rules/`, `agents/`, `commands/` and `hooks/` folders, which Antigravity or
-another host would load or activate without a manifest naming them.
+No copy or overlay shadows the portable manifest. The 1.6.11 overlay,
+`.antigravity-plugin/plugin.json`, took precedence over `plugin.json` in
+Antigravity only to show the Storytold display name and logo; since Antigravity
+CLI 1.5.9 reads Agent Plugins 1.0.0 packages, it now takes the portable route
+and lists the plugin as `storytold`. The `.plugin/plugin.json` copy is gone too:
+Copilot CLI and VS Code list `.plugin/` as a legacy location and read the root
+manifest first. The build refuses `.plugin/`, `.antigravity-plugin/` and
+`.codex-plugin/`, and `scripts/check.py` validates `plugin.json` offline against
+the official schema pinned in `packaging/schemas/`. A presentation field is not
+reason enough to return to a native overlay; a capability the portable contract
+cannot express would be, with its precedence tested. The build still refuses a
+plugin-level `mcp_config.json` or `hooks.json`, `rules/`, `agents/`, `commands/`
+and `hooks/` folders, and `scripts/check.py` a reverse-domain client folder such
+as `com.github.copilot/`, which a host would load or activate without a manifest
+naming them.
 
 DeepSeek Harness (DSH) installs npm bundles into a profile. The generated
 `package.json` is private and has no `main`, `bin`, `scripts` or dependencies: it
@@ -70,13 +76,15 @@ checks their checksums and attaches them as it creates the release. Workspace `.
 `.agents/skills` links were not added: a symlinked Skill would lose the
 plugin-root `storytold.py`, `config/` and `docs/` its instructions name.
 
-Hosts that read instructions from an open workspace instead of an installed
-plugin get thin pointers in the source tree: `.vscode/settings.json` maps
-`skills/` for GitHub Copilot in VS Code, and `.windsurf/rules/craft.md` and
-`.windsurf/workflows/craft.md` send Windsurf to `skills/craft/SKILL.md`. They
-apply only while this checkout is the open workspace, register no MCP server and
-pre-approve nothing; `setup` still registers servers with Claude Code and Codex
-only. `.gemini/` configures Gemini Code Assist pull-request review and ships
+Windsurf reads instructions from an open workspace instead of an installed
+plugin: `.windsurf/rules/craft.md` and `.windsurf/workflows/craft.md` send it to
+`skills/craft/SKILL.md`. They apply only while this checkout is the open
+workspace, register no MCP server and pre-approve nothing; `setup` still
+registers servers with Claude Code and Codex only. Their modernization, like
+Cursor's manifest, is blocked until either product's current documentation can
+be read. VS Code no longer gets a workspace pointer: `chat.agentSkillsLocations`
+is deprecated and served only its Local harness, and VS Code installs the
+portable plugin instead. `.gemini/` configures Gemini Code Assist pull-request review and ships
 nowhere. The structure follows
 [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model);
 the [source ledger](source-ledger.md) records what was and was not verified.

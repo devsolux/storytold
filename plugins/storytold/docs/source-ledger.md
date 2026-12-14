@@ -4816,3 +4816,137 @@ Evidence levels for the new files:
 | `.antigravity-plugin/plugin.json` | Schema-valid and checked offline. `agy` is not installed here, so neither `validate` nor an install ran. |
 | `package.json`, `cordis.patch.yml` | DSH 0.2.2-rc.5's own `dsh --profile web --patch cordis.patch.yml --dump-config`, run read-only with `DSH_HOME`, `DSH_AGENTS_HOME` and the working directory in scratch folders, composed the `storytold-skills` row with exit 0 and no warning. Its `--dump-config-schema` accepted the row; that command exits 1 with the same four warnings and errors without the patch. The `!!js` path, replayed with the loader's own evaluation in Node, resolved the package's `skills/` in a hoisted and a linked layout. No DSH host installed the bundle or listed the Skill. |
 | `dist/storytold-<version>-dsh.tgz` | Deterministic and byte-identical across runs; its members are the plugin tree under `package/`. Not installed. |
+
+## Multi-host contract register — 2026-12-14
+
+Every source below was read on 2026-12-14 as data, with no code from it run. No
+host installed or loaded the plugin. Evidence levels: **schema** (validated
+against an official machine-readable schema), **doc** (official documentation
+page), **source** (release-tagged source), **host** (a host binary ran a
+non-installing check), **none**.
+
+| Host, surface | Target release, platform | Manifest and precedence | Discovery and install route | Validation | Evidence |
+|---|---|---|---|---|---|
+| Agent Plugins (portable) | 1.0.0, published; 1.1.0 is a working draft | Root `plugin.json` only, closed schema; `$schema` and `name` required | `skills/<name>/SKILL.md` and `mcp.json` at fixed paths; unknown extension namespaces ignored | Pinned schema, offline | schema, doc, source |
+| Claude Code, CLI | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; no portable manifest is read | Default `skills/`; `claude plugin marketplace add`, `claude plugin install storytold@devsolux-storytold` | `claude plugin validate --strict` | host, doc |
+| Codex CLI | Current docs; not installed here | Root `plugin.json`; an `extensions.com.openai` object replaces `.codex-plugin/` | `.agents/plugins/marketplace.json`, local `./plugins/storytold`; `codex plugin marketplace add`, `codex plugin add` | No non-installing validator is documented | doc |
+| Antigravity CLI | 1.5.9 or later for Agent Plugins 1.0.0; not installed here | Root `plugin.json` by `$schema`; `.antigravity-plugin/plugin.json` would take precedence | `skills/` only; local directory install from a clone | `agy plugin validate --strict` | doc, schema |
+| DeepSeek Harness Desktop | 0.3.0-rc.1 installed, 0.3.0-rc.2 latest; pre-releases, macOS arm64 | `package.json` `engines.dsh` and `dsh.bundle.patch` | One `cordis.patch.yml` row of `@deepseek-ai/dsh-skill-filesystem`, bundled rank; **Plugins → Add plugin** with an absolute path | `--dump-config` of a scratch CLI profile | source, host (composition only) |
+| GitHub Copilot CLI | Current docs; not installed here | Root `plugin.json` with a recognized `$schema` precedes `.plugin/` and `.claude-plugin/` | `.claude-plugin/marketplace.json` (fourth in its lookup order); `copilot plugin install storytold@devsolux-storytold` | None documented | doc |
+| VS Code | 1.150.0 installed, not run | Root `plugin.json` with `$schema` is Agent Plugins 1.0; `.plugin/` is "Legacy OpenPlugin" | **Chat: Install Plugin from Source** with a folder; marketplace catalog paths not documented | None | doc |
+| Cursor | Unknown | `.cursor-plugin/` kept | Unknown | None | none: docs redirect |
+| Windsurf | Unknown | `.windsurf/` kept | Workspace rule and workflow | None | none: docs redirect |
+| Gemini Code Assist | GitHub app, pull-request review | `.gemini/` | Not a plugin route | None | unchanged |
+
+Sources and findings:
+
+- Agent Plugins: [specification](https://agent-plugins.org/specification)
+  ("Spec Version: 1.0.0", "Status: Published") and
+  [schemas](https://agent-plugins.org/schemas), which list only 1.0.0. The
+  [1.0.0 plugin schema](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json)
+  has SHA-256 `0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883`,
+  unchanged since 2026-12-07 and byte-identical to `schemas/1.0.0/plugin.schema.json`
+  at tag `v1.0.0` (`bd383552095128f6effe895b9257cfd580a6d179`) of
+  [agentplugins/agent-plugins-spec](https://github.com/agentplugins/agent-plugins-spec).
+  That file, with the repository's Apache-2.0 text (SHA-256
+  `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`; the
+  repository licenses schemas under Apache-2.0 and prose under CC BY 4.0), is now
+  `packaging/schemas/agent-plugins/`. The 1.1.0 schema URL answers 404, and the
+  repository's `spec/1.1.0.md` on main says "Status: Working Draft", so 1.1.0 is
+  not adopted. The schema has no `$ref`, so there are no transitive references to
+  pin. [Agent Skills](https://agentskills.io/specification): `name` 1 to 64
+  lowercase characters equal to its folder, `description` 1 to 1024 characters.
+- Claude Code: [manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference)
+  and [marketplaces](https://code.claude.com/docs/en/plugins/create-marketplace).
+  `icon` is a directory-listing field Claude Code does not read; an explicit
+  `skills` path adds to the default `skills/` scan, so none is set; relative
+  marketplace `source` paths resolve from the marketplace root. Only
+  `.claude-plugin/plugin.json` is named as a manifest, so it stays.
+- Codex: [build plugins](https://developers.openai.com/plugins/build/plugins),
+  [developer commands](https://learn.chatgpt.com/docs/developer-commands?surface=cli)
+  and [submission](https://developers.openai.com/plugins/deploy/submission). The
+  root manifest is "the portable entry point", `.codex-plugin/plugin.json` is a
+  "compatibility fallback", and an `extensions.com.openai` object "replaces" it.
+  The catalog shape matches the generated entry, including `policy.installation`
+  `AVAILABLE`, `policy.authentication` `ON_INSTALL` and `category`. No `codex
+  plugin validate` exists, and `marketplace add` changes state, so Codex has no
+  read-only validation here. Public directory submission is a separate route and
+  not claimed.
+- Antigravity: [build plugins](https://antigravity.google/docs/build-plugins/) and
+  [plugins](https://antigravity.google/docs/plugins/?tab=cli). "Agent Plugins
+  1.0.0: Supported in Antigravity App v2.29.0 and later and Antigravity CLI v1.5.9
+  and later"; Antigravity "detects an Agent Plugins package from the $schema URL",
+  and then "skills load only from skills/<skill-name>/SKILL.md".
+  `.antigravity-plugin/plugin.json` "takes precedence over root plugin.json", and
+  `validate` warns about the root `plugin.json` it shadows. Its multi-tool warning
+  table names `.mcp.json`, `mcp.json`, a shadowed `plugin.json`, a root
+  `AGENTS.md` or `GEMINI.md`, `hooks/hooks.json` and `commands/`; it does not name
+  `.claude-plugin/`, `.cursor-plugin/` or `package.json`. The keys an
+  `extensions.com.google.antigravity` object takes are not documented; only a
+  `com.google.antigravity/mcp_config.json` overlay is. The overlay's display name
+  and logo therefore have no portable form, and they are given up with it; the
+  Skill loads either way.
+- DeepSeek Harness: [releases](https://github.com/deepseek-ai/deepseek-harness/releases)
+  list `dsh-v0.3.0-rc.2` (`3c8592f5417a5cb74e52832ac656260f3a3b58ee`, 2026-12-14),
+  `dsh-v0.3.0-rc.1` (`bb6cdc38265d7e445b9ae6e18ff025cc918a9b87`, 2026-12-12) and
+  `dsh-v0.3.0-alpha.1`, all pre-releases. Sparse checkouts of rc.1, rc.2 and
+  `dsh-v0.2.3-alpha.4` were compared. Read in source:
+  `packages/boot/app-boot/src/plugin-compatibility.ts` matches `engines.dsh`
+  with `semver.satisfies(..., { includePrerelease: true })` against app-boot's
+  own version, and a bundle outside the range is refused at install
+  (`plugin-manager` `operations.ts`) and skipped at boot (`profile.ts`).
+  `DshBundleManifest`, the install specs, `vendor/loader/src` and
+  `vendor/include/src` (`!!js`, `baseUrl`) are unchanged from alpha.4; the
+  `@deepseek-ai/dsh-skill-filesystem` config keys and defaults, root ranks
+  (bundled 600) and `resourceBase` are unchanged. New in 0.3.0: a lookup on a
+  non-local execution host with `toolExecHosts.allowHostSwitch` false drops
+  every local root, the bundled one included. Desktop still uses the profile
+  `desktop`, its UI still says **Plugins**, **Add plugin** and **Installed** (the
+  page moved from Settings to the sidebar in rc.1), and `apps/desktop/README.md`
+  still documents `dsh plugin --profile desktop add|list|remove` with Desktop
+  quit. The CLI reference documents `--dump-config` as composing "without
+  booting", leaving `!!js` unevaluated, initializing missing profile files, and
+  refusing the `desktop` profile. The only change Storytold needs is the
+  `engines.dsh` upper bound.
+- GitHub Copilot CLI: [CLI plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference)
+  and [plugin and marketplace reference](https://docs.github.com/en/copilot/reference/plugin-and-marketplace-reference).
+  "A root manifest targeting Agent Plugins takes precedence over
+  `.plugin/plugin.json` and `.claude-plugin/plugin.json`"; `.plugin/plugin.json`
+  appears only in the legacy lookup list. Catalogs are read from
+  `marketplace.json`, `.plugin/marketplace.json`, `.github/plugin/marketplace.json`
+  and `.claude-plugin/marketplace.json`, in that order, with relative
+  subdirectory sources. The CLI also recognizes a 1.1.0 `$schema`, which no
+  published schema backs.
+- VS Code: [agent plugins](https://code.visualstudio.com/docs/agent-customization/agent-plugins),
+  [agent plugin reference](https://code.visualstudio.com/docs/agents/reference/agent-plugin-reference),
+  [skills reference](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
+  and [migrate customizations](https://code.visualstudio.com/docs/agent-customization/migrate-customizations),
+  dated 2026-12-09. `chat.agentSkillsLocations` "adds other skill locations for
+  Local sessions", is deprecated, and the Local harness "will be removed in
+  February 2027"; the Copilot harness's documented project location is
+  `.github/skills/`, and a top-level `skills/` is not listed. Plugins install from a marketplace, from a Git URL or from a local
+  folder (**Chat: Install Plugin from Source**); the pages do not name the
+  catalog files a marketplace is read from. `chat.plugins.marketplaces` and
+  `chat.pluginLocations` are marked experimental.
+- Cursor and Windsurf: `https://cursor.com/docs/plugins` answered 308 to
+  `https://docs.grok.com/build/agents-window/plugins`, and
+  `https://docs.windsurf.com/windsurf/cascade/skills` 308 to
+  `https://docs.devin.ai/desktop/cascade/skills`. Neither redirect was followed,
+  so no current contract was read; the files stay unchanged and their
+  modernization is blocked.
+- Reference: [google/elephant-goldfish-model](https://github.com/google/elephant-goldfish-model)
+  main was `c377cbe2b0ec2bb7a0393ec7d10080920669044f` (2026-12-14). Its root still
+  lists `.plugin/`, `.codex-plugin/`, `.vscode/` and `com.github.copilot/`;
+  Storytold follows the hosts' current contracts instead and copies none of them.
+
+Decisions:
+
+- `.plugin/plugin.json` is removed: its consumers, Copilot CLI and VS Code, read
+  the root manifest first and list `.plugin/` as legacy.
+- `.antigravity-plugin/plugin.json` is removed: it carried only presentation,
+  which is not a capability the portable route lacks, and it made
+  `validate --strict` fail by design.
+- `.vscode/settings.json` is removed: its only setting is deprecated and served
+  only the Local harness. VS Code reaches the Skill through the installed plugin.
+- `engines.dsh` widens to `<0.4.0-0`; the patch is unchanged.
+- Cursor, Windsurf and Gemini Code Assist files are unchanged.

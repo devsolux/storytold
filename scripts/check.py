@@ -10,26 +10,23 @@ import tomllib
 from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from storytold_tools.build import (ANTIGRAVITY_SCHEMA, DSH_COMPATIBILITY, DSH_PATCH, DSH_SKILL_PROVIDER, allowlist,
-                                   dsh_patch, project, render, source_map)
+from storytold_tools.build import (AGENT_PLUGINS_SCHEMA, DSH_COMPATIBILITY, DSH_PATCH, DSH_SKILL_PROVIDER,
+                                   LEGACY_MANIFEST_DIRS, allowlist, dsh_patch, project, render, source_map)
 from storytold_tools.catalog import APP_IDS, load_catalog, templates
 from storytold_tools.probe import SDK_VERSION
 from storytold_tools.releases import load_releases, load_signatures
 from storytold_tools.common import ROOT, StorytoldError, digest, encoded, parse_json, require
 
 APPLE_TEAM = 'DJ6XS33FX8'  # the ArtCraft team that notarizes every Craft macOS CLI (docs/source-ledger.md)
-# Top-level properties of the Agent Plugins 1.0.0 plugin schema, which sets additionalProperties: false
-# (read 2026-12-07; docs/source-ledger.md). Kept here because checks never fetch remote schemas.
-AGENT_PLUGINS_KEYS = {'$schema', 'author', 'description', 'extensions', 'homepage', 'keywords', 'license',
-                      'name', 'repository', 'version'}
+# The official Agent Plugins 1.0.0 manifest schema, kept in the repository so checks never fetch it:
+# agentplugins/agent-plugins-spec tag v1.0.0 (bd38355), byte-identical to its published $id (docs/source-ledger.md).
+PORTABLE_SCHEMA = 'packaging/schemas/agent-plugins/1.0.0/plugin.schema.json'
+PORTABLE_SCHEMA_SHA256 = '0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883'
+# Antigravity: `agy plugin validate --strict` and `agy plugin install` require a kebab-case name.
+KEBAB_NAME = r'[a-z0-9]+(-[a-z0-9]+)*'
+# Agent Skills (agentskills.io/specification): name 1-64, lowercase, single hyphens, equal to its folder.
+SKILL_NAME = r'(?!.*--)[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?'
 CURSOR_KEYS = {'author', 'description', 'homepage', 'license', 'logo', 'name', 'repository', 'skills', 'version'}
-# Top-level properties of Antigravity's plugin schema (https://antigravity.google/schemas/v1/plugin.json,
-# additionalProperties: false, read 2026-12-07; docs/source-ledger.md).
-ANTIGRAVITY_KEYS = {'$schema', 'name', 'displayName', 'display_name', 'description', 'version', 'disabled', 'logo',
-                    'suggestedPrompts', 'suggested_prompts', 'skills', 'author', 'homepage', 'repository', 'license',
-                    'keywords', 'extensions', 'source', 'sourcePath', 'source_path'}
-ANTIGRAVITY_OVERLAY_KEYS = {'$schema', 'author', 'description', 'displayName', 'homepage', 'keywords', 'license', 'logo',
-                            'name', 'repository', 'version'}
 DSH_PACKAGE_KEYS = {'author', 'description', 'dsh', 'engines', 'homepage', 'icon', 'keywords', 'license', 'name',
                     'private', 'repository', 'version'}
 # Listing limits the OpenAI plugin directory enforces (google/elephant-goldfish-model tests/unit/test_harnesses.py).
@@ -61,6 +58,59 @@ def installation_section(name: str, text: str, identity: dict) -> list[str]:
                    'plugins/' + identity['name'], 'github.com/deepseek-ai/deepseek-harness'):
         require(actual in joined, f'{name}: {section} must name {actual}')
     return hosts
+
+
+def schema_errors(value, schema: dict, at: str = '$') -> list[str]:
+    """Evaluate the JSON Schema 2020-12 keywords the pinned manifest schema uses.
+
+    Fails closed: a keyword it does not implement is an error, never a silent pass.
+    """
+    annotations = {'$schema', '$id', 'title', 'description'}
+    implemented = annotations | {'type', 'properties', 'required', 'additionalProperties', 'const',
+                                 'minLength', 'maxLength', 'pattern', 'items'}
+    unknown = set(schema) - implemented
+    if unknown:
+        return [f'{at}: schema keyword not implemented by this check: {sorted(unknown)}']
+    kinds = {'object': dict, 'array': list, 'string': str}
+    if 'type' in schema:
+        require(schema['type'] in kinds, f'schema type not implemented: {schema["type"]}')
+        if not isinstance(value, kinds[schema['type']]):
+            return [f'{at}: expected {schema["type"]}']
+    errors = []
+    if 'const' in schema and value != schema['const']:
+        errors.append(f'{at}: must equal {schema["const"]!r}')
+    if isinstance(value, str):
+        if len(value) < schema.get('minLength', 0) or len(value) > schema.get('maxLength', len(value)):
+            errors.append(f'{at}: length out of range')
+        # ECMA-262 `$` does not match before a final newline as Python's does; \Z keeps that meaning.
+        pattern = schema.get('pattern', '')
+        if pattern.endswith('$') and not pattern.endswith('\\$'):
+            pattern = pattern[:-1] + r'\Z'
+        if pattern and not re.search(pattern, value):
+            errors.append(f'{at}: does not match {schema["pattern"]}')
+    if isinstance(value, list) and 'items' in schema:
+        for n, item in enumerate(value):
+            errors += schema_errors(item, schema['items'], f'{at}[{n}]')
+    if isinstance(value, dict):
+        properties = schema.get('properties', {})
+        errors += [f'{at}: missing required {name!r}' for name in schema.get('required', []) if name not in value]
+        for name, item in value.items():
+            if name in properties:
+                errors += schema_errors(item, properties[name], f'{at}.{name}')
+            elif schema.get('additionalProperties', True) is False:
+                errors.append(f'{at}: unknown property {name!r}')
+            elif isinstance(schema.get('additionalProperties'), dict):
+                errors += schema_errors(item, schema['additionalProperties'], f'{at}.{name}')
+    return errors
+
+
+def json_keys(value) -> set[str]:
+    """Every object key in a parsed JSON document, at any depth."""
+    if isinstance(value, dict):
+        return set(value).union(*(json_keys(v) for v in value.values()))
+    if isinstance(value, list):
+        return set().union(*(json_keys(v) for v in value))
+    return set()
 
 
 def inside(generated: dict[str, bytes], path: str, label: str) -> None:
@@ -228,11 +278,12 @@ def check() -> dict:
     checks.append('makefile-script-references')
     require(not any(PurePosixPath(n).name in ('.mcp.json', 'mcp.json', 'mcp_config.json') for n in names),
             'inactive examples only before native proof')
+    # VS Code installs the portable plugin; chat.agentSkillsLocations is deprecated and served only the
+    # Local harness, so no workspace file (settings, mcp.json) is kept for VS Code.
+    require(not any(n.startswith('.vscode/') for n in names), 'no VS Code workspace file; VS Code installs the plugin')
+    require(not any('chat.agentSkillsLocations' in json_keys(parse_json(files[n])) for n in names if n.endswith('.json')),
+            'chat.agentSkillsLocations is deprecated; do not configure it')
     # Workspace adapters only point a host at the canonical Skill: no server registration, approvals or copied text.
-    require(parse_json(files['.vscode/settings.json']) == {'chat.agentSkillsLocations': {'skills': True}},
-            '.vscode/settings.json may only map the canonical skills/ folder')
-    require(not any(n.startswith('.vscode/') for n in names - {'.vscode/settings.json'}),
-            'no other VS Code workspace file (no .vscode/mcp.json) before native proof')
     windsurf = sorted(n for n in names if n.startswith('.windsurf/'))
     require(windsurf == ['.windsurf/rules/craft.md', '.windsurf/workflows/craft.md'],
             'one Windsurf rule and one workflow for the one craft Skill')
@@ -247,6 +298,10 @@ def check() -> dict:
     require(skills == ['skills/craft/SKILL.md'], 'one canonical craft Skill required')
     skill = files[skills[0]].decode('utf-8')
     require(skill.startswith('---\nname: craft\n') and '\ndescription: ' in skill, 'Skill metadata drift')
+    front = dict(line.partition(': ')[::2] for line in skill.split('\n---\n', 1)[0].splitlines()[1:])
+    require(re.fullmatch(SKILL_NAME, front['name']) and front['name'] == PurePosixPath(skills[0]).parent.name
+            and 0 < len(front['description']) <= 1024,
+            'Skill name must match its folder and the Agent Skills name rule; description 1 to 1024 characters')
     require('allowed-tools:' not in skill and 'hooks:' not in skill, 'Skill must not grant execution privileges')
     require(len(skill) < 10000, 'Skill entry must stay compact; use on-demand references')
     cards = {PurePosixPath(n).stem for n in names if n.startswith('skills/craft/references/apps/') and n.endswith('.md')}
@@ -286,8 +341,7 @@ def check() -> dict:
     url = 'https://github.com/' + p['repository']
     require(root['author'] == {'name': 'devsolux'} and root['homepage'] == url and root['repository'] == url,
             'portable manifest author, homepage and repository drift')
-    manifests = ('plugin.json', '.plugin/plugin.json', '.claude-plugin/plugin.json', '.cursor-plugin/plugin.json',
-                 '.antigravity-plugin/plugin.json', 'package.json')
+    manifests = ('plugin.json', '.claude-plugin/plugin.json', '.cursor-plugin/plugin.json', 'package.json')
     for name in manifests:
         value = parse_json(generated[name])
         require(value['name'] == p['name'] and value['version'] == p['version'] and value['license'] == p['license']
@@ -297,16 +351,26 @@ def check() -> dict:
         require(not {'mcpServers', 'mcp', 'hooks', 'agents', 'commands', 'rules', 'scripts'} & set(value),
                 'no active native registration, hooks, rules, agents, commands or scripts in a default manifest')
         checks.append('generated-manifest:' + name)
-    # Default discovery activates these on some host whether or not a manifest names them.
+    # Default discovery activates these on some host whether or not a manifest names them; a reverse-domain
+    # folder (com.github.copilot/, com.google.antigravity/) loads that client's agents, rules, hooks or MCP fields.
+    namespace = r'[a-z][a-z0-9-]*(\.[a-z0-9-]+)+'
     require(not any(PurePosixPath(n).name in ('.mcp.json', 'mcp.json', 'mcp_config.json', 'hooks.json')
-                    or n.split('/')[0] in ('agents', 'commands', 'hooks', 'rules') for n in generated),
+                    or n.split('/')[0] in ('agents', 'commands', 'hooks', 'rules')
+                    or ('/' in n and re.fullmatch(namespace, n.split('/')[0])) for n in generated),
             'no host may discover an MCP server, hook, rule, agent or command in the plugin')
     checks.append('no-default-discovered-servers-hooks-rules')
-    require(set(parse_json(generated['plugin.json'])) <= AGENT_PLUGINS_KEYS,
-            'plugin.json has a top-level key the Agent Plugins 1.0.0 schema refuses')
-    require(generated['.plugin/plugin.json'] == generated['plugin.json'],
-            '.plugin/plugin.json must be the portable manifest byte for byte')
-    checks.append('portable-manifest-at-both-locations')
+    # One portable manifest, validated offline against the pinned official schema.
+    require(digest(files[PORTABLE_SCHEMA]) == PORTABLE_SCHEMA_SHA256, 'pinned Agent Plugins schema modified: ' + PORTABLE_SCHEMA)
+    schema = parse_json(files[PORTABLE_SCHEMA])
+    require(schema['$id'] == AGENT_PLUGINS_SCHEMA == schema['properties']['$schema']['const'],
+            'the pinned schema must be the one plugin.json declares')
+    errors = schema_errors(root, schema)
+    require(not errors, 'plugin.json fails the Agent Plugins 1.0.0 schema: ' + '; '.join(errors))
+    require(root['$schema'] == AGENT_PLUGINS_SCHEMA, 'plugin.json must declare the Agent Plugins 1.0.0 $schema')
+    checks.append('portable-manifest-pinned-schema')
+    require(not any(n.split('/')[0] in LEGACY_MANIFEST_DIRS for n in generated),
+            'no legacy or overlay manifest (.plugin/, .antigravity-plugin/, .codex-plugin/) may shadow plugin.json')
+    checks.append('no-legacy-or-overlay-manifests')
     cursor = parse_json(generated['.cursor-plugin/plugin.json'])
     require(set(cursor) == CURSOR_KEYS, 'Cursor manifest adds only the logo and the shared Skill path')
     cursor_skills = sorted(n for n in generated if n.startswith('skills/') and n.endswith('/SKILL.md'))
@@ -319,25 +383,19 @@ def check() -> dict:
     require(len(interface.get('capabilities', [])) <= 20 and all(0 < len(c) <= 120 for c in interface.get('capabilities', [])),
             'OpenAI interface capabilities: at most 20 of at most 120 characters')
     checks.append('openai-interface-listing-limits')
-    antigravity = parse_json(generated['.antigravity-plugin/plugin.json'])
     package_json = parse_json(generated['package.json'])
     for icon in (parse_json(generated['.claude-plugin/plugin.json'])['icon'], cursor['logo'],
-                 interface['composerIcon'], interface['logo'], antigravity['logo'], package_json['icon']):
+                 interface['composerIcon'], interface['logo'], package_json['icon']):
         inside(generated, icon, 'manifest icon')
         require(icon.startswith('./assets/') and generated.get(icon[2:], b'').startswith(b'\x89PNG\r\n\x1a\n'),
                 'manifest icon must be a PNG the plugin ships: ' + icon)
     inside(generated, cursor['skills'], 'Cursor skills')
     checks.append('manifest-paths-relative-inside-and-shipped')
-    # Antigravity: its own schema, documented precedence over plugin.json, shared components at the root.
-    require([n for n in generated if n.startswith('.antigravity-plugin/')] == ['.antigravity-plugin/plugin.json'],
-            'the Antigravity overlay is one manifest; skills and other components stay at the plugin root')
-    require(set(antigravity) == ANTIGRAVITY_OVERLAY_KEYS and antigravity['$schema'] == ANTIGRAVITY_SCHEMA,
-            'Antigravity overlay: its own schema URL and only identity, displayName and logo')
-    require(set(root) <= ANTIGRAVITY_KEYS, 'plugin.json, the Antigravity fallback, has a key its schema refuses')
-    require(re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)*', antigravity['name']) and antigravity['displayName'] == interface['displayName'],
-            'Antigravity name must be kebab-case and displayName the shared display name')
-    require(any(n.startswith('skills/') and n.endswith('/SKILL.md') for n in generated), 'Antigravity loads skills/ by default')
-    checks.append('antigravity-overlay-own-schema-shared-skills')
+    # Portable hosts (Antigravity, Copilot CLI, VS Code) load skills only from skills/<name>/SKILL.md, one level deep.
+    portable_skills = sorted(n for n in generated if re.fullmatch(r'skills/[^/]+/SKILL\.md', n))
+    require(portable_skills == ['skills/craft/SKILL.md'] and re.fullmatch(KEBAB_NAME, root['name']),
+            'portable hosts need skills/craft/SKILL.md and a kebab-case plugin name')
+    checks.append('portable-route-skills-and-name')
     # DeepSeek Harness: a declarative bundle; its one row mounts skills/ with DSH's in-box provider.
     require(set(package_json) == DSH_PACKAGE_KEYS and package_json['private'] is True,
             'DSH package.json: identity, icon, engines and the bundle only; no code, scripts or dependencies')
@@ -356,8 +414,7 @@ def check() -> dict:
             'DSH patch must not rescan default roots, add a server or hook, or toggle another row')
     require(f".resolve('{p['name']}/package.json')" in patch.decode('utf-8'), 'DSH patch must resolve its own package')
     checks.append('dsh-bundle-declarative-skill-mount')
-    # Root plugin.json's com.openai extension replaces the .codex-plugin compatibility overlay.
-    require(not any(n.startswith('.codex-plugin/') for n in generated), 'legacy .codex-plugin overlay must not ship')
+    # Root plugin.json's com.openai extension replaces the .codex-plugin compatibility overlay (refused above).
     interface = parse_json(generated['plugin.json'])['extensions']['com.openai']['interface']
     require(interface['displayName'] == 'Storytold' and interface['developerName'] == 'devsolux',
             'OpenAI interface metadata missing from root plugin.json')

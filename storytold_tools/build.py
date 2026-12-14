@@ -22,11 +22,12 @@ BUILD_MARKER='.storytold-build.json'
 DISPOSABLE_MARKER='.storytold-disposable.json'
 FIXED_TIME=(2026,10,12,0,0,0)
 AGENT_PLUGINS_SCHEMA='https://agent-plugins.org/schemas/1.0.0/plugin.schema.json'
-ANTIGRAVITY_SCHEMA='https://antigravity.google/schemas/v1/plugin.json'
+LEGACY_MANIFEST_DIRS=frozenset({'.plugin','.antigravity-plugin','.codex-plugin'})
 # DeepSeek Harness releases whose bundle, patch and filesystem-skill contract was read in
-# source: dsh-v0.2.2-rc.5 (9c2670d) and dsh-v0.2.3-alpha.4 (da0d984), the latest GitHub
-# release on 2026-12-07. DSH matches prereleases in ranges, so -0 keeps 0.3.0 previews out.
-DSH_COMPATIBILITY='>=0.2.2-rc.5 <0.3.0-0'
+# source: dsh-v0.2.2-rc.5 (9c2670d), dsh-v0.2.3-alpha.4 (da0d984), dsh-v0.3.0-rc.1 (bb6cdc3,
+# the installed Desktop) and dsh-v0.3.0-rc.2 (3c8592f), the latest GitHub release on 2026-12-14.
+# DSH matches prereleases in ranges, so -0 keeps 0.4.0 previews out.
+DSH_COMPATIBILITY='>=0.2.2-rc.5 <0.4.0-0'
 DSH_PATCH='cordis.patch.yml'
 DSH_SKILL_PROVIDER='@deepseek-ai/dsh-skill-filesystem'
 # npm tarballs keep every member under package/; npm pack stamps 1985-10-26 the same way.
@@ -102,22 +103,15 @@ def render(root: Path=ROOT) -> dict[str,bytes]:
                                  'native edits, deliberate exports and verified files. Craft apps are not bundled.',
                'developerName':'devsolux','category':'Productivity','websiteURL':url,
                'brandColor':'#12514F','composerIcon':'./assets/icon.png','logo':'./assets/logo.png'}
-    # Portable root manifest; Codex reads extensions.com.openai, so no .codex-plugin overlay is emitted.
-    portable=encoded({'$schema':AGENT_PLUGINS_SCHEMA,**common,'extensions':{'com.openai':{'interface':interface}}})
-    result['plugin.json']=portable
-    # The same bytes where GitHub Copilot CLI looks; one manifest cannot drift from the other.
-    result['.plugin/plugin.json']=portable
+    # The one portable manifest. Codex reads extensions.com.openai (it replaces a .codex-plugin overlay);
+    # Antigravity, GitHub Copilot CLI and VS Code read it by its $schema and load skills/ from it.
+    result['plugin.json']=encoded({'$schema':AGENT_PLUGINS_SCHEMA,**common,'extensions':{'com.openai':{'interface':interface}}})
     # Only Claude's manifest takes a top-level icon; the portable schema refuses unknown top-level keys.
     result['.claude-plugin/plugin.json']=encoded({**common,'icon':'./assets/logo.png'})
     # Cursor: the fields its plugin loader is known to read, and only the shared Skill:
     # no rules, agents, commands, hooks or MCP servers that would act before native proof.
     cursor={k:v for k,v in common.items() if k!='keywords'}
     result['.cursor-plugin/plugin.json']=encoded({**cursor,'logo':'./assets/logo.png','skills':'./skills/'})
-    # Antigravity's documented manifest for multi-provider plugins, in its own schema. It takes
-    # precedence over plugin.json and adds the name and logo Antigravity's plugin list shows,
-    # which the portable schema has no field for. Skills stay in the default skills/ folder.
-    result['.antigravity-plugin/plugin.json']=encoded({'$schema':ANTIGRAVITY_SCHEMA,**common,
-                                                       'displayName':interface['displayName'],'logo':'./assets/logo.png'})
     # DeepSeek Harness bundle: this directory is the npm package a DSH profile installs, and its
     # one patch layer mounts skills/ with DSH's in-box provider. No code, scripts or dependencies.
     result['package.json']=encoded({**common,'private':True,'icon':'./assets/logo.png',
@@ -127,8 +121,11 @@ def render(root: Path=ROOT) -> dict[str,bytes]:
     # receive an active server, hook, rule or agent before native proof.
     require(not {'.mcp.json','mcp.json','mcp_config.json','hooks.json'}&set(result),'unverified native config cannot auto-activate in the distributed plugin')
     require(not any(n.split('/')[0] in {'rules','agents','commands','hooks'} for n in result),'no default-loaded rules, agents, commands or hooks')
-    require([n for n in result if n.startswith('.antigravity-plugin/')]==['.antigravity-plugin/plugin.json'],
-            'the Antigravity overlay is one manifest; components stay at the plugin root')
+    # Copies and overlays that would shadow the portable manifest: Copilot CLI and VS Code list
+    # .plugin/ as a legacy location, .antigravity-plugin/ takes precedence over plugin.json in
+    # Antigravity, and extensions.com.openai replaces .codex-plugin/.
+    require(not any(n.split('/')[0] in LEGACY_MANIFEST_DIRS for n in result),
+            'no legacy or overlay manifest may shadow the portable plugin.json')
     result[BUILD_MARKER]=encoded({'schema_version':1,'generator':'storytold_tools.build','version':p['version'],
                                  'files':{name:digest(body) for name,body in sorted(result.items())}})
     return result

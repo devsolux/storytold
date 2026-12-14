@@ -182,35 +182,39 @@ lokalen Marketplace.
 
 ### Antigravity CLI
 
-Installieren Sie die CLI über
+Benötigt Antigravity CLI 1.5.9 oder neuer, das erste CLI-Release, das Pakete
+nach Agent Plugins 1.0.0 liest; installieren Sie es über
 [Antigravitys Einstiegsseite](https://antigravity.google/docs/getting-started/?tab=cli).
-Antigravity liest `.antigravity-plugin/plugin.json`, sein dokumentiertes Manifest
-für ein Plugin, das auch Manifeste anderer Hosts mitbringt: Es hat Vorrang vor
-dem portablen `plugin.json` und ergänzt Namen und Logo von Storytold. Der Skill
-wird aus dem Standardordner `skills/` geladen. `agy plugin install` nimmt eine
-GitHub-URL nur an, wenn das Plugin im Wurzelverzeichnis des Repositorys liegt;
-das von Storytold liegt in `plugins/storytold/`, daher wird aus einem Clone
-installiert:
+Antigravity liest das portable `plugin.json`: Sein `$schema` wählt die Semantik
+von Agent Plugins, und der Skill wird aus `skills/craft/` geladen. Storytold
+liefert kein Overlay `.antigravity-plugin/`, das Vorrang vor diesem Manifest
+hätte. `agy plugin install` nimmt eine GitHub-URL nur an, wenn das Plugin im
+Wurzelverzeichnis des Repositorys liegt; das von Storytold liegt in
+`plugins/storytold/`, daher wird aus einem Clone installiert:
 
 ```bash
 git clone https://github.com/devsolux/storytold.git
-agy plugin validate "$PWD/storytold/plugins/storytold"
+agy plugin validate --strict "$PWD/storytold/plugins/storytold"
 agy plugin install "$PWD/storytold/plugins/storytold"
 ```
 
-Laut Antigravitys Dokumentation warnt `validate` vor dem Wurzel-`plugin.json`,
-das das Overlay überdeckt; in einem Plugin für mehrere Werkzeuge ist das
-erwartet, daher scheitert `--strict` allein an dieser Warnung. Das Plugin wird
-im Benutzerbereich installiert, in `~/.gemini/config/plugins/storytold/`;
-`agy plugin list` zeigt es, und `agy plugin list --json` nennt seinen einen
-Skill, `craft`, ohne MCP-Server, Agent, Regel oder Hook. Antigravity dokumentiert
-keinen Update-Befehl: Clone aktualisieren, `agy plugin uninstall storytold`
-ausführen und erneut installieren. Aus einem Quell-Checkout führt
-`make install-antigravity-local` dieselbe Installation aus. `setup` registriert
-keine Server bei Antigravity; fügen Sie jeden selbst mit `agy mcp add` hinzu,
-mit Befehl und Argumenten aus `config/portable.mcp.example.json` und den Pfaden,
-die `setup --list` ausgibt. Noch kein Antigravity-Host hat Storytold validiert
-oder geladen.
+`--strict` scheitert an Warnungen wie an Fehlern. Ohne Overlay gibt es kein
+überdecktes Manifest, vor dem gewarnt würde; ob Antigravity auch vor den
+Dateien anderer Hosts im Plugin warnt (`.claude-plugin/`, `.cursor-plugin/`,
+`package.json`, `cordis.patch.yml`), ist nicht dokumentiert, und der Befehl lief
+noch nicht. `agy plugin validate` ohne `--strict` scheitert weiterhin an jedem
+Fehler. Das Plugin wird im Benutzerbereich installiert, in
+`~/.gemini/config/plugins/storytold/`; `agy plugin list` zeigt es, und
+`agy plugin list --json` sollte einen Skill, `craft`, und keinen MCP-Server,
+Agent, keine Regel und keinen Hook melden. Antigravity listet das Plugin als
+`storytold`, ohne Logo: Das waren Felder des Overlays, und das portable Manifest
+hat keine dafür. Antigravity dokumentiert keinen Update-Befehl: Clone
+aktualisieren, `agy plugin uninstall storytold` ausführen und erneut
+installieren. Aus einem Quell-Checkout führt `make install-antigravity-local`
+dieselbe Installation aus. `setup` registriert keine Server bei Antigravity;
+fügen Sie jeden selbst mit `agy mcp add` hinzu, mit Befehl und Argumenten aus
+`config/portable.mcp.example.json` und den Pfaden, die `setup --list` ausgibt.
+Noch kein Antigravity-Host hat Storytold validiert oder geladen.
 
 ### DeepSeek Harness Desktop
 
@@ -222,8 +226,12 @@ generierte `plugins/storytold/` ist ein solches Bundle: Sein `package.json`
 deklariert eine Patch-Ebene, `cordis.patch.yml`, die das mitgelieferte
 `skills/` über den eigenen Dateisystem-Skill-Provider von DSH einbindet. Es
 enthält keinen Code, keine Installationsskripte und keine Abhängigkeiten. Es
-setzt DSH 0.2.2-rc.5 oder ein späteres 0.2.x-Release voraus (`engines.dsh` ist
-`>=0.2.2-rc.5 <0.3.0-0`); jede andere Version lehnt DSH ab.
+setzt DSH 0.2.2-rc.5 oder neuer voraus, bis zu den 0.3.x-Releases
+(`engines.dsh` ist `>=0.2.2-rc.5 <0.4.0-0`); jede andere Version lehnt DSH ab.
+Jedes DSH-Release ist bisher ein GitHub-Pre-Release; 0.3.0-rc.1 und 0.3.0-rc.2
+wurden im Quelltext gelesen. Das Bundle am Release 1.6.11 deklariert noch
+`<0.3.0-0`, daher lehnt DSH 0.3.0 es beim Hinzufügen ab und überspringt es beim
+Start; unter DSH 0.3.0 bauen Sie das Bundle wie unten gezeigt aus einem Clone.
 
 Jedes [Release](https://github.com/devsolux/storytold/releases/latest) seit 1.6.11 enthält das eigenständige Bundle,
 `storytold-<version>-dsh.tgz`, samt Prüfsummendatei. Laden Sie beide in einen
@@ -250,37 +258,77 @@ prüfen Sie, dass der Skill-Katalog `craft` enthält. Ohne Build geben Sie
 stattdessen den absoluten Pfad des Verzeichnisses `plugins/storytold` im Clone
 ein; DSH verlinkt dann den Clone, der daher an seinem Ort bleiben muss.
 
-Der mitgelieferte `dsh`-Befehl von Desktop verwaltet dasselbe Profil: Desktop
-einmal starten, vollständig beenden,
+Der mitgelieferte `dsh`-Befehl von Desktop verwaltet dasselbe Profil, wie das
+README von Desktop dokumentiert: Desktop einmal starten, vollständig beenden,
 `dsh plugin --profile desktop add /absoluter/pfad/zu/storytold-<version>-dsh.tgz`
 ausführen und Desktop wieder öffnen. Zum Aktualisieren das neuere Tarball laden oder
-bauen, das Bundle entfernen und das neue Tarball hinzufügen. Zum Entfernen `storytold` auf der Seite **Plugins** deinstallieren
+bauen, das Bundle entfernen und das neue Tarball hinzufügen; ein bereits
+installiertes Bundle lehnt DSH beim Hinzufügen ab. Zum Entfernen `storytold` auf der Seite **Plugins** deinstallieren
 oder bei geschlossenem Desktop `dsh plugin --profile desktop remove storytold`
 ausführen.
 
 Das Bundle wird pro Profil installiert, und sein Provider liest nur das
 `skills/` des Pakets, auf dem Rang für mitgelieferte Skills: Ein Projekt- oder
 Benutzer-Skill namens `craft` in `.dsh/skills/`, `.agents/skills/`,
-`~/.dsh/skills/` oder `~/.agents/skills/` hat Vorrang. Wird dieses Repository
+`~/.dsh/skills/` oder `~/.agents/skills/` hat Vorrang. In DSH 0.3.0 sieht eine
+Sitzung, die ihre Werkzeuge auf einem entfernten Ausführungshost ausführt, bei
+ausgeschaltetem Hostwechsel keine lokale Skill-Wurzel, auch diese nicht. Wird
+dieses Repository
 als DSH-Arbeitsbereich geöffnet, wird der Skill nicht erkannt, denn er liegt in
 `skills/`. `setup` registriert die Craft-MCP-Server nicht bei DSH, DSH aktiviert
 standardmäßig keinen MCP-Server, und dieses Bundle fügt keinen hinzu. Die
 DSH-CLI installiert dasselbe Bundle in ihre eigenen, getrennten Profile mit
 `dsh plugin --profile <profil> add <absoluter pfad>`; danach zeigt
-`dsh --profile <profil> --dump-config` seine Ebene `storytold`. DSH 0.2.2-rc.5
-hat den Patch schreibgeschützt zusammengesetzt; noch kein DSH-Host hat das
-Bundle installiert oder geladen.
+`dsh --profile <profil> --dump-config` seine Ebene `storytold` (die Dump-Optionen
+lehnen das Profil `desktop` ab). DSH 0.2.2-rc.5 und 0.3.0-rc.1 haben den Patch
+schreibgeschützt zusammengesetzt; noch kein DSH-Host hat das Bundle installiert
+oder geladen.
 
 ### Weitere Hosts
 
-Dasselbe Plugin enthält Manifeste für GitHub Copilot CLI (`.plugin/plugin.json`,
-Byte für Byte das portable Manifest) und Cursor (`.cursor-plugin/plugin.json`,
-gelistet in `.cursor-plugin/marketplace.json`). Ein als Arbeitsbereich
-geöffneter Checkout verweist GitHub Copilot in VS Code (`.vscode/settings.json`)
-und Windsurf (`.windsurf/`) auf denselben `craft`-Skill; diese Verweise gelten
-nur, solange dieser Checkout geöffnet ist. Keiner dieser Hosts hat sie bisher
-geladen, und `setup` registriert die Craft-MCP-Server nur bei Claude Code und
-Codex; anderswo registrieren Sie einen Server selbst mit
+**GitHub Copilot CLI** liest dasselbe portable `plugin.json`, das Vorrang vor
+seinen anderen Manifest-Orten hat, und den Claude-Katalog in
+`.claude-plugin/marketplace.json`; daher nimmt es ebenfalls
+**plugin@marketplace**:
+
+```bash
+copilot plugin marketplace add devsolux/storytold
+copilot plugin install storytold@devsolux-storytold
+```
+
+`copilot plugin list` zeigt es, `copilot plugin update storytold` aktualisiert
+und `copilot plugin uninstall storytold` entfernt es. Diese Befehle folgen
+GitHubs
+[CLI-Plugin-Referenz](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference);
+noch keine Copilot CLI hat sie ausgeführt.
+
+**VS Code** mit GitHub Copilot installiert dasselbe portable Plugin aus einem
+Ordner, im Copilot-Harness und mit aktivierten Agent-Plugins
+(`chat.plugins.enabled`). Klonen Sie das Repository, führen Sie in der
+Befehlspalette **Chat: Install Plugin from Source** aus und geben Sie den
+absoluten Pfad von `plugins/storytold` im Clone ein. Die Plugins-Seite listet
+dann `storytold`; in einer neuen Copilot-Sitzung heißt der Skill
+`/storytold:craft`. Zum Entfernen öffnen Sie das Plugin auf der Plugins-Seite
+und wählen **Uninstall**. VS Codes
+[Dokumentation zu Agent-Plugins](https://code.visualstudio.com/docs/agent-customization/agent-plugins)
+nennt die Katalogdateien seiner Marketplaces nicht, daher steht hier kein
+Marketplace-Weg, und ob eine Ordner-Installation kopiert oder verlinkt wird, ist
+nicht dokumentiert. Das Repository liefert kein `.vscode/settings.json` mehr:
+dessen Zuordnung `chat.agentSkillsLocations` ist veraltet und erreichte nur den
+Local-Harness von VS Code, der im Februar 2027 entfällt. In VS Code nicht
+ausgeführt.
+
+**Cursor** behält `.cursor-plugin/plugin.json` und
+`.cursor-plugin/marketplace.json` unverändert, und **Windsurf** behält
+`.windsurf/rules/craft.md` und `.windsurf/workflows/craft.md`, die einen als
+Arbeitsbereich geöffneten Checkout auf denselben `craft`-Skill verweisen. Ihre
+Modernisierung ist blockiert: Cursors Dokumentationsadressen leiten auf
+`docs.grok.com` um und die von Windsurf auf `docs.devin.ai`, daher ließ sich das
+aktuelle Format keines der beiden Produkte lesen, und kein Cursor- oder
+Windsurf-Host hat diese Dateien geladen.
+
+`setup` registriert die Craft-MCP-Server nur bei Claude Code und Codex;
+anderswo registrieren Sie einen Server selbst mit
 `config/portable.mcp.example.json` als Vorlage.
 
 `.gemini/` ist keine Plugin-Installation: Es konfiguriert das
@@ -560,9 +608,10 @@ ausgeführt wurde, von dokumentarischen Belegen.
 | `scripts/`, `Makefile` | Offline-Checks, Tests, abgesicherte Builds und Paketierung |
 | `tests/` | Kern-Regressionstests, synthetisches SDK-Fixture, native Abnahmeszenarien |
 | `docs/` | Architektur, Betrieb, Abnahme, Quellen und Verifikation |
-| `plugins/storytold/` | Generierte gemeinsame Laufzeit und DeepSeek-Harness-Bundle, mit den Manifesten für Claude, das portable Format, Copilot, Cursor und Antigravity; niemals direkt bearbeiten |
-| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Marketplaces für Claude Code, Codex und Cursor, alle für diese eine Laufzeit |
-| `.vscode/`, `.windsurf/`, `.gemini/` | Arbeitsbereichs-Verweise auf den `craft`-Skill; Einstellungen für Pull-Request-Reviews |
+| `plugins/storytold/` | Generierte gemeinsame Laufzeit und DeepSeek-Harness-Bundle, mit dem portablen Manifest und denen für Claude und Cursor; niemals direkt bearbeiten |
+| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Marketplaces für Claude Code (auch von Copilot CLI gelesen), Codex und Cursor, alle für diese eine Laufzeit |
+| `.windsurf/`, `.gemini/` | Windsurf-Arbeitsbereichs-Verweise auf den `craft`-Skill; Einstellungen für Pull-Request-Reviews |
+| `packaging/` | Version, Datei-Allowlists, die Vorlage für das Plugin-README und das gepinnte Agent-Plugins-Schema |
 | `.github/workflows/` | Offline-CI-Matrix sowie Release-Aktualisierung auf Abruf, Signierung und Verifikation auf drei Betriebssystemen |
 
 [Architektur](docs/architecture.md) hält fest, warum der native Plan Vorrang vor

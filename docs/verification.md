@@ -9,6 +9,27 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
+## Multi-host modernization, unreleased — December 14, 2026
+
+macOS (Darwin 27, arm64) with Python **3.11.18**. Contracts and sources are in
+the [source ledger](source-ledger.md#multi-host-contract-register--2026-12-14).
+
+| Gate | Result |
+|---|---|
+| `make release` | `make check` passed (94 checks), **298 tests**, build, verify-build, and the plugin and source ZIPs and DSH tarball. Unreleased: the version is still 1.6.11, so these local archives are not the v1.6.11 release files. |
+| Schema | `plugin.json` validates against the pinned Agent Plugins 1.0.0 schema in `scripts/check.py`. The same schema with jsonschema 4.26.0 from the hash-locked `.venv` agreed on the generated manifest and on eleven of twelve broken copies (no or a 1.1.0 `$schema`, a top-level `skills`, an extra `author` key, an uppercase, doubled-hyphen or 65-character name, a non-string keyword, a non-object extension, a numeric version). The twelfth, a name ending in a newline, jsonschema accepts because Python's `$` matches before a final newline; the check follows ECMA-262 and refuses it. |
+| Guard tests | `test_check_refuses_broken_host_packaging` now breaks 29 rules in a scratch copy, adding a removed `$schema`, a top-level `skills` key, a non-object extension, an edited pinned schema, `.plugin/`, `.antigravity-plugin/` and `.codex-plugin/` manifests, a `com.github.copilot/` folder, a `chat.agentSkillsLocations` key and a 1,100-character Skill description; `scripts/check.py` fails on each with the expected message. Two new tests refuse a `.vscode/` file and keep the schema evaluator fail-closed. |
+| `claude plugin validate --strict` (Claude Code 2.1.282) | Passed for the repository marketplace and for `plugins/storytold`. |
+| DSH range | `semver` 7.8.5, as shipped in the installed Desktop, with `includePrerelease` as DSH calls it: the 1.6.11 range refuses 0.3.0-alpha.1, rc.1 and rc.2; the new range admits them and 0.2.2-rc.5, and still refuses 0.4.0-alpha.1. |
+| DSH composition | The installed DSH 0.3.0-rc.1 (`dsh --profile web --patch plugins/storytold/cordis.patch.yml --dump-config`) composed the `storytold-skills` row, exit 0, empty stderr. It ran under `sandbox-exec` with network denied, writes to the home directory denied, `~/.dsh` unreadable, and `HOME`, `DSH_HOME`, `DSH_AGENTS_HOME` and the working directory in a scratch folder; `~/.dsh` was unchanged afterwards. |
+
+**Not run:** no host installed or loaded the plugin. `codex`, `agy` and
+`copilot` are not installed here, so neither `agy plugin validate --strict` nor
+any Codex or Copilot CLI command ran; VS Code 1.150.0 is installed but was not
+opened. Installing the bundle into DSH Desktop's `desktop` profile was not
+authorized, so whether Desktop 0.3.0-rc.1 lists the `craft` Skill is unverified;
+0.3.0-rc.2 was read in source only. Cursor and Windsurf stay unverified.
+
 ## Release files attached to v1.6.11 — December 7, 2026
 
 The plugin ZIP, source ZIP and DSH tarball were rebuilt from a clean tree at

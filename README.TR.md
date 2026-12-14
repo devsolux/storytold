@@ -184,34 +184,39 @@ yerini kurar.
 
 ### Antigravity CLI
 
-CLI'yi
+Antigravity CLI 1.5.9 ya da daha yenisi gerekir; Agent Plugins 1.0.0 paketlerini
+okuyan ilk CLI sürümü budur. CLI'yi
 [Antigravity'nin başlangıç sayfasından](https://antigravity.google/docs/getting-started/?tab=cli)
-kurun. Antigravity, başka araçların manifestlerini de taşıyan bir eklenti için
-belgelediği manifest olan `.antigravity-plugin/plugin.json` dosyasını okur: Bu
-dosya taşınabilir `plugin.json`'dan önceliklidir ve Storytold adını ve logosunu
-ekler. Skill varsayılan `skills/` klasöründen yüklenir. `agy plugin install`
-bir GitHub URL'sini yalnızca eklenti deponun kökündeyse kabul eder;
-Storytold'unki `plugins/storytold/` içindedir, bu yüzden bir klondan kurun:
+kurun. Antigravity taşınabilir `plugin.json` dosyasını okur: Dosyadaki
+`$schema`, Agent Plugins anlamını seçer ve Skill `skills/craft/` klasöründen
+yüklenir. Storytold, bu manifestten öncelikli olacak bir `.antigravity-plugin/`
+katmanı taşımaz. `agy plugin install` bir GitHub URL'sini yalnızca eklenti
+deponun kökündeyse kabul eder; Storytold'unki `plugins/storytold/` içindedir, bu
+yüzden bir klondan kurun:
 
 ```bash
 git clone https://github.com/devsolux/storytold.git
-agy plugin validate "$PWD/storytold/plugins/storytold"
+agy plugin validate --strict "$PWD/storytold/plugins/storytold"
 agy plugin install "$PWD/storytold/plugins/storytold"
 ```
 
-Antigravity'nin belgelerine göre `validate`, katmanın gölgelediği kök
-`plugin.json` için uyarı verir; çok araçlı bir eklentide bu beklenen bir
-durumdur, bu yüzden `--strict` yalnızca bu uyarı nedeniyle başarısız olur.
-Eklenti kullanıcı kapsamında, `~/.gemini/config/plugins/storytold/` altına
-kurulur; `agy plugin list` onu gösterir, `agy plugin list --json` ise tek
-Skill'ini, `craft`'ı, MCP sunucusu, ajan, kural ya da kanca olmadan listeler.
-Antigravity bir güncelleme komutu belgelemez: klonu güncelleyin,
-`agy plugin uninstall storytold` çalıştırın ve yeniden kurun. Bir kaynak
-kopyasında `make install-antigravity-local` aynı kurulumu yapar. `setup`
-sunucuları Antigravity'ye kaydetmez; her birini `agy mcp add` ile kendiniz
-ekleyin, komutu ve argümanları `config/portable.mcp.example.json` dosyasından,
-yolları da `setup --list` çıktısından alın. Henüz hiçbir Antigravity host'u
-Storytold'u doğrulamadı ya da yüklemedi.
+`--strict`, hataların yanı sıra uyarılarda da başarısız olur. Katman olmadığı
+için uyarı verilecek gölgelenmiş bir manifest yoktur; Antigravity'nin eklentideki
+başka host'lara ait dosyalar (`.claude-plugin/`, `.cursor-plugin/`,
+`package.json`, `cordis.patch.yml`) için de uyarı verip vermediği belgelenmemiştir
+ve komut henüz çalıştırılmadı. `--strict` olmadan `agy plugin validate` yine her
+hatada başarısız olur. Eklenti kullanıcı kapsamında,
+`~/.gemini/config/plugins/storytold/` altına kurulur; `agy plugin list` onu
+gösterir, `agy plugin list --json` ise tek bir Skill, `craft`, ve hiçbir MCP
+sunucusu, ajan, kural ya da kanca bildirmemelidir. Antigravity eklentiyi logosuz
+olarak `storytold` adıyla listeler: Bunlar katmanın alanlarıydı ve taşınabilir
+manifestte karşılıkları yoktur. Antigravity bir güncelleme komutu belgelemez:
+klonu güncelleyin, `agy plugin uninstall storytold` çalıştırın ve yeniden kurun.
+Bir kaynak kopyasında `make install-antigravity-local` aynı kurulumu yapar.
+`setup` sunucuları Antigravity'ye kaydetmez; her birini `agy mcp add` ile
+kendiniz ekleyin, komutu ve argümanları `config/portable.mcp.example.json`
+dosyasından, yolları da `setup --list` çıktısından alın. Henüz hiçbir
+Antigravity host'u Storytold'u doğrulamadı ya da yüklemedi.
 
 ### DeepSeek Harness Desktop
 
@@ -221,9 +226,13 @@ edinilir ve eklentileri npm *paketleri* (bundle) olarak kendi `desktop`
 profiline kurar. Üretilen `plugins/storytold/` böyle bir pakettir: `package.json`
 dosyası tek bir yama katmanı, `cordis.patch.yml`, bildirir; bu katman paketteki
 `skills/` klasörünü DSH'nin kendi dosya sistemi Skill sağlayıcısıyla bağlar.
-Kod, kurulum betiği ya da bağımlılık içermez. DSH 0.2.2-rc.5 ya da daha yeni bir
-0.2.x sürümü gerektirir (`engines.dsh` değeri `>=0.2.2-rc.5 <0.3.0-0`); DSH başka
-her sürümde onu reddeder.
+Kod, kurulum betiği ya da bağımlılık içermez. DSH 0.2.2-rc.5 ya da daha yenisi,
+0.3.x sürümlerine kadar, gerekir (`engines.dsh` değeri `>=0.2.2-rc.5 <0.4.0-0`);
+DSH başka her sürümde onu reddeder. Şimdiye kadarki her DSH sürümü bir GitHub
+ön sürümüdür; 0.3.0-rc.1 ve 0.3.0-rc.2 kaynak kodda okundu. 1.6.11 sürümüne
+eklenen paket hâlâ `<0.3.0-0` bildirir; bu yüzden DSH 0.3.0 onu eklerken
+reddeder ve başlangıçta atlar. DSH 0.3.0'da paketi aşağıda gösterildiği gibi bir
+klondan derleyin.
 
 1.6.11'den bu yana her [sürüm](https://github.com/devsolux/storytold/releases/latest) kendi kendine yeten paketi,
 `storytold-<version>-dsh.tgz` dosyasını, sağlama toplamı dosyasıyla birlikte
@@ -249,37 +258,75 @@ kataloğunun `craft`'ı listelediğini denetleyin. Derlemeden kurmak için bunun
 yerine klondaki `plugins/storytold` dizininin mutlak yolunu girin; DSH bu durumda
 klonu bağlar, bu yüzden klonu yerinde tutun.
 
-Desktop ile gelen `dsh` komutu aynı profili yönetir: Desktop'ı bir kez
-başlatın, tamamen kapatın,
+Desktop ile gelen `dsh` komutu, Desktop'ın kendi README dosyasında
+belgelendiği gibi aynı profili yönetir: Desktop'ı bir kez başlatın, tamamen
+kapatın,
 `dsh plugin --profile desktop add /mutlak/yol/storytold-<version>-dsh.tgz`
 komutunu çalıştırın ve Desktop'ı yeniden açın. Güncellemek için daha yeni arşivi
-indirin ya da derleyin, paketi kaldırın ve yeni arşivi ekleyin.
+indirin ya da derleyin, paketi kaldırın ve yeni arşivi ekleyin; DSH zaten
+kurulu bir paketin eklenmesini reddeder.
 Kaldırmak için **Plugins** sayfasında `storytold`'u kaldırın ya da Desktop
 kapalıyken `dsh plugin --profile desktop remove storytold` çalıştırın.
 
 Paket profil başına kurulur ve sağlayıcısı yalnızca paketin `skills/`
 klasörünü, paketle gelen Skill'lerin sırasında okur: `.dsh/skills/`,
 `.agents/skills/`, `~/.dsh/skills/` ya da `~/.agents/skills/` içindeki `craft`
-adlı bir proje ya da kullanıcı Skill'i önceliklidir. Bu depoyu bir DSH çalışma
+adlı bir proje ya da kullanıcı Skill'i önceliklidir. DSH 0.3.0'da araçlarını
+uzak bir yürütme host'unda çalıştıran ve host değiştirmesi kapalı olan bir oturum
+hiçbir yerel Skill kökünü, bunu da, görmez. Bu depoyu bir DSH çalışma
 alanı olarak açmak Skill'i keşfetmez, çünkü Skill `skills/` içindedir. `setup`
 Craft MCP sunucularını DSH'ye kaydetmez, DSH varsayılan olarak hiçbir MCP
 sunucusunu etkinleştirmez ve bu paket de hiçbirini eklemez. DSH CLI aynı paketi
 kendi ayrı profillerine `dsh plugin --profile <profil> add <mutlak yol>` ile
 kurar; ardından `dsh --profile <profil> --dump-config` paketin `storytold`
-katmanını gösterir. DSH 0.2.2-rc.5 yamayı salt okunur biçimde birleştirdi; henüz
-hiçbir DSH host'u paketi kurmadı ya da yüklemedi.
+katmanını gösterir (döküm seçenekleri `desktop` profilini reddeder). DSH
+0.2.2-rc.5 ve 0.3.0-rc.1 yamayı salt okunur biçimde birleştirdi; henüz hiçbir DSH
+host'u paketi kurmadı ya da yüklemedi.
 
 ### Diğer host'lar
 
-Aynı eklenti GitHub Copilot CLI (`.plugin/plugin.json`, taşınabilir manifestin
-bayt bayt aynısı) ve Cursor (`.cursor-plugin/plugin.json`,
-`.cursor-plugin/marketplace.json` içinde listelenir) için de manifest taşır.
-Çalışma alanı olarak açılan bir kaynak kopyası VS Code'daki GitHub Copilot'u
-(`.vscode/settings.json`) ve Windsurf'ü (`.windsurf/`) aynı `craft` Skill'ine
-yönlendirir; bu yönlendirmeler yalnızca o kopya açıkken geçerlidir. Bu
-host'ların hiçbiri bunları henüz yüklemedi ve `setup` Craft MCP sunucularını
-yalnızca Claude Code ve Codex'e kaydeder; başka yerlerde bir sunucuyu
-`config/portable.mcp.example.json` dosyasını şablon alarak kendiniz kaydedin.
+**GitHub Copilot CLI** aynı taşınabilir `plugin.json` dosyasını okur; bu dosya
+diğer manifest konumlarından önceliklidir. `.claude-plugin/marketplace.json`
+içindeki Claude kataloğunu da okuduğu için o da **plugin@marketplace** biçimini
+kullanır:
+
+```bash
+copilot plugin marketplace add devsolux/storytold
+copilot plugin install storytold@devsolux-storytold
+```
+
+`copilot plugin list` eklentiyi gösterir, `copilot plugin update storytold`
+günceller, `copilot plugin uninstall storytold` kaldırır. Bu komutlar GitHub'ın
+[CLI eklenti başvurusuna](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference)
+dayanır; henüz hiçbir Copilot CLI bunları çalıştırmadı.
+
+**VS Code**, GitHub Copilot ile aynı taşınabilir eklentiyi bir klasörden kurar;
+bunun için Copilot harness'ı ve etkin ajan eklentileri
+(`chat.plugins.enabled`) gerekir. Depoyu klonlayın, Komut Paleti'nden
+**Chat: Install Plugin from Source** komutunu çalıştırın ve klondaki
+`plugins/storytold` klasörünün mutlak yolunu girin. Plugins sayfası ardından
+`storytold`'u listeler; yeni bir Copilot oturumunda Skill `/storytold:craft`
+olur. Kaldırmak için eklentiyi Plugins sayfasında açıp **Uninstall**'ı seçin.
+VS Code'un
+[ajan eklentileri belgeleri](https://code.visualstudio.com/docs/agent-customization/agent-plugins)
+pazar yerlerinin okuduğu katalog dosyalarını adlandırmaz; bu yüzden burada bir
+pazar yeri yolu verilmez ve klasörden kurulumun kopyalanıp kopyalanmadığı ya da
+bağlantı olarak mı eklendiği belgelenmemiştir. Depo artık
+`.vscode/settings.json` taşımaz: Bu dosyadaki `chat.agentSkillsLocations`
+eşlemesi kullanımdan kaldırılmıştır ve yalnızca VS Code'un Şubat 2027'de
+kaldırılacak Local harness'ına ulaşıyordu. VS Code'da çalıştırılmadı.
+
+**Cursor** `.cursor-plugin/plugin.json` ve `.cursor-plugin/marketplace.json`
+dosyalarını, **Windsurf** ise çalışma alanı olarak açılan bir kaynak kopyasını
+aynı `craft` Skill'ine yönlendiren `.windsurf/rules/craft.md` ve
+`.windsurf/workflows/craft.md` dosyalarını değişmeden korur. Bunların
+güncellenmesi engellenmiştir: Cursor'ın belge adresleri `docs.grok.com`'a,
+Windsurf'ünkiler `docs.devin.ai`'ye yönlendiriyor; bu yüzden iki ürünün de güncel
+biçimi okunamadı ve hiçbir Cursor ya da Windsurf host'u bu dosyaları yüklemedi.
+
+`setup` Craft MCP sunucularını yalnızca Claude Code ve Codex'e kaydeder; başka
+yerlerde bir sunucuyu `config/portable.mcp.example.json` dosyasını şablon
+alarak kendiniz kaydedin.
 
 `.gemini/` bir eklenti kurulumu değildir: Bu depo için Gemini Code Assist pull
 request incelemesini yapılandırır ve yalnızca o GitHub uygulamasının kurulu
@@ -555,9 +602,10 @@ ya da Windsurf host'u eklentiyi yüklemedi.
 | `scripts/`, `Makefile` | Çevrimdışı denetimler, testler, korumalı derlemeler ve paketleme |
 | `tests/` | Çekirdek regresyon testleri, sentetik SDK fikstürü, yerel kabul senaryoları |
 | `docs/` | Mimari, işletim, kabul, kaynaklar ve doğrulama |
-| `plugins/storytold/` | Üretilen ortak çalışma zamanı ve DeepSeek Harness paketi; Claude, taşınabilir, Copilot, Cursor ve Antigravity manifestleriyle; asla doğrudan düzenlemeyin |
-| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Bu tek çalışma zamanı için Claude Code, Codex ve Cursor pazar yerleri |
-| `.vscode/`, `.windsurf/`, `.gemini/` | `craft` Skill'ine çalışma alanı yönlendirmeleri; pull request inceleme ayarları |
+| `plugins/storytold/` | Üretilen ortak çalışma zamanı ve DeepSeek Harness paketi; taşınabilir, Claude ve Cursor manifestleriyle; asla doğrudan düzenlemeyin |
+| `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Bu tek çalışma zamanı için Claude Code (Copilot CLI de okur), Codex ve Cursor pazar yerleri |
+| `.windsurf/`, `.gemini/` | `craft` Skill'ine Windsurf çalışma alanı yönlendirmeleri; pull request inceleme ayarları |
+| `packaging/` | Sürüm, dosya izin listeleri, eklenti README şablonu ve sabitlenmiş Agent Plugins şeması |
 | `.github/workflows/` | Çevrimdışı CI matrisi ile isteğe bağlı sürüm yenileme, imzalama ve üç işletim sisteminde doğrulama |
 
 [Mimari](docs/architecture.md), yerel planın neden eski ağ geçidi

@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+- One portable manifest: the generated plugin no longer carries
+  `.plugin/plugin.json` or `.antigravity-plugin/plugin.json`. GitHub Copilot CLI
+  and VS Code list `.plugin/` as a legacy location and read the root
+  `plugin.json` first; Antigravity CLI 1.5.9 and later reads Agent Plugins 1.0.0
+  packages, so it now takes the portable route, lists the plugin as `storytold`
+  without the overlay's display name and logo, and `agy plugin validate --strict`
+  no longer meets a shadowed manifest. The build refuses `.plugin/`,
+  `.antigravity-plugin/` and `.codex-plugin/`, and `scripts/check.py` refuses a
+  reverse-domain client folder such as `com.github.copilot/` in the plugin.
+  Antigravity users reinstall from an updated clone; the plugin name stays
+  `storytold`.
+- Schema: `scripts/check.py` validates `plugin.json` offline against the official
+  Agent Plugins 1.0.0 schema, now kept in `packaging/schemas/` (Apache-2.0, tag
+  `v1.0.0`, SHA-256 pinned) instead of a hand-kept key list. The small evaluator
+  refuses any schema keyword it does not implement and reads `pattern` with
+  ECMA-262 anchors. The Skill's frontmatter is held to the Agent Skills name and
+  description limits.
+- VS Code: `.vscode/settings.json` is removed. Its `chat.agentSkillsLocations`
+  mapping is deprecated and reached only VS Code's Local harness; VS Code now
+  installs the portable plugin with **Chat: Install Plugin from Source**, and the
+  check refuses a `.vscode/` file or that setting anywhere.
+- DeepSeek Harness: `engines.dsh` widens to `>=0.2.2-rc.5 <0.4.0-0`. DSH
+  Desktop 0.3.0-rc.1, installed on the development Mac, and 0.3.0-rc.2, the
+  latest pre-release, refused the 1.6.11 bundle at **Add plugin** and skipped it
+  at startup; their bundle, patch, `!!js` and filesystem-skill contract was read
+  in source and is unchanged for this bundle, so the patch stays as it is. The
+  installed 0.3.0-rc.1 composed the patch read-only. The READMEs note that DSH
+  refuses to add a bundle that is already installed, and that a 0.3.0 session
+  on a remote execution host without host switching sees no local skill root.
+- READMEs (English, German, Turkish): Antigravity installs on the portable route
+  with `agy plugin validate --strict`; Other hosts gives Copilot CLI's
+  `plugin@marketplace` commands through the Claude catalog and VS Code's folder
+  install, and labels Cursor and Windsurf modernization as blocked because their
+  documentation addresses redirect to other products' sites.
 - Release refresh: the workflow has no schedule anymore and runs only when the
   operator starts it with `make github-run-workflow`, so new Craft releases wait
   for that run. The READMEs, guides and operations notes say so, and a test
