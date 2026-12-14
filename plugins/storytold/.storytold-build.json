@@ -1,7 +1,7 @@
 {
   "files": {
-    ".claude-plugin/plugin.json": "8679374c28c4ecb715382e990823c42a64c557fe7fbe4641795e6111dfd68898",
-    ".cursor-plugin/plugin.json": "7f0cf606733379e57d94cf4cd1011f3efd4befb9c5d8f7060a9c47aba41d9f87",
+    ".claude-plugin/plugin.json": "4f54a38b2c8e6756692cf9ee0a3127a6d52ecf8fc78e5c75bef9766a26bf12a7",
+    ".cursor-plugin/plugin.json": "3abbb8afc12b0ea6bfbabf778fc19071e0ce379e3294d4aac916a1e35db62206",
     "LICENSE": "1b27293f1fa43edad3840ee0ac38ea8de030f04ac58760002efa8f8475d4ac15",
     "LICENSE-NOTICE.md": "358c53c26f340ebcdaff012b6f3dbde57940a0b096bca41224d2e0e0828fca88",
     "README.md": "053093d4d1c21e4bfc2171441ee4861292e7a84b63ce1cf6fb57f4790d4c66c4",
@@ -13,8 +13,8 @@
     "config/env.example": "0dffc0cbd4428ce0098cc5a4e6351dc5ed18ce7710a9a422460544d6707f4d8b",
     "config/installations.lock.example.json": "eea5416e299ca2c36cd654909cbb1aa4c3e35489468722033d9c315b986de227",
     "config/portable.mcp.example.json": "06b7a8d934d87a1663241b8f69a09228db0b3aa7a90fbb40b26adbd8eecc76c2",
-    "config/releases.json": "63f4d3f231553a8e44e1b9ced848da4b566d1162adb52411e9bd35d1e7b08b05",
-    "config/signatures.json": "3a828e78dd5fd10ff30e17b59321bf273be41f804cd178a345693ac36c6fe454",
+    "config/releases.json": "c8cf9ad07315aac3dbc4c94ca84ca3f536d91e0b08a8f620f4328b8959687596",
+    "config/signatures.json": "a664517cbc6a66d564b94e64e2be908aa6259dad6a8d6c64a241aa80055a0c46",
     "cordis.patch.yml": "50ad4ba7ff945f0f0ed6ad1ad3ebda0dbf7bee2ab2bdf751235b549a89e1a4dc",
     "docs/acceptance.md": "f8e4288277ec3c1c0d5e5ab8e3a426c191464b4c87694b8dc4124f126282525e",
     "docs/architecture.md": "46fc6a64b596cef12134ef69bcf60fa907ffdc4c76a7bd8b04a858bc1cf5bc98",
@@ -24,8 +24,8 @@
     "docs/sources/Crafting_Apps_CLI_MCP_Integration_Reference.md": "3f0ec5724b801db503d10947c2e06c5a0c79e68f0996cb7684f10a77ef92f45c",
     "docs/sources/README.md": "b7bf7f4350bdb122dc05ec667293dc59618fdd063d59aa2ecb4a0b0d7fd843ce",
     "docs/verification.md": "32c55e0d53f72df4eebe98d92a01bd462f664308bcab8f3367d6e80a2fee7e5c",
-    "package.json": "992579d5220832aa44a981c34337ea5505c88b01768e39e218881f5e31fd5974",
-    "plugin.json": "8c823b6b968a7c3aa20704f735a4b7ea261772eafb56fe5a4b677d0bf10d714b",
+    "package.json": "ba19612f90da487b04f1b43ffdbd0c8cfd6d915d54bef6cbd766d168430c14e1",
+    "plugin.json": "f70140af4c3c93011941e29727ce78943fffbe9c1deb496375f554656bc15003",
     "requirements-probe.lock": "6b0b890b0e64580d2881e32ed05e7dc076f2130cd14adeb579a23906e23af7c3",
     "requirements-probe.txt": "25b65e8f66b8b54d52b66871309ee49cd774e77c85e891098a752211e32af22b",
     "skills/craft/SKILL.md": "bb69745484962b5035dd6bcd85fc312bb26a23ba8e57872447e83a780e2cad2d",
@@ -61,5 +61,5 @@
   },
   "generator": "storytold_tools.build",
   "schema_version": 1,
-  "version": "1.6.11"
+  "version": "1.6.12"
 }

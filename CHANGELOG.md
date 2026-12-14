@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 1.6.12 — 2026-12-14
 
+Automated release by the Craft release refresh (run 49377616525): 6 pins moved
+on 2026-12-14. Each moved app needs its card and smoke tool rechecked at the
+new tag.
+
+- Pins moved: LightCraft 0.22.0 → 0.23.0, MaterialCraft 0.4.1 → 0.5.0,
+  PhotoCraft 0.24.2 → 0.24.6, TextureCraft 0.7.1 → 0.7.3, VectorCraft 0.25.2 →
+  0.25.3, WordCraft 0.20.2 → 0.21.0.
 - One portable manifest: the generated plugin no longer carries
   `.plugin/plugin.json` or `.antigravity-plugin/plugin.json`. GitHub Copilot CLI
   and VS Code list `.plugin/` as a legacy location and read the root
