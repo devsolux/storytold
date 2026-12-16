@@ -3,9 +3,9 @@
 These are operator steps, not actions performed by installing the plugin. Use
 non-sensitive fixtures until [acceptance](acceptance.md) passes. `setup` has
 installed, probed and Sigstore-verified the first fifteen CLIs on macOS, Linux and
-Windows runners, and on a developer Mac as well; AniCraft, the sixteenth, has not
-run yet (its first execution is the next release-workflow run or an operator's
-`setup --app anicraft`). That is M0-level evidence, not the M1–M3 gates. See [verification](verification.md).
+Windows runners, and on a developer Mac as well; AniCraft, the sixteenth, has so far
+passed `setup` and its probe once, on macOS in a scratch home (its Linux and Windows
+runs are the next release-workflow run). That is M0-level evidence, not the M1–M3 gates. See [verification](verification.md).
 
 ## One-command setup (macOS, Linux x86_64, Windows x64)
 

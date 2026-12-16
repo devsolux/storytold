@@ -573,7 +573,8 @@ The offline core suite, the official MCP SDK contract test, strict Claude
 manifest validation, and Claude Code and Codex installation with Skill
 discovery have been run. `setup` has installed, probed and Sigstore-verified
 the first fifteen Craft CLIs on macOS, Linux and Windows runners, and on a
-developer Mac as well; AniCraft, added last, has not run yet. That is
+developer Mac as well; AniCraft, added last, has passed `setup` and its probe once,
+on macOS. That is
 protocol-level evidence, not native acceptance:
 the gates in [acceptance](docs/acceptance.md) remain the operator's to run. No
 Antigravity, DeepSeek Harness, Cursor, Copilot, VS Code or Windsurf host has

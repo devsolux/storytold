@@ -5,7 +5,8 @@ repository neither ships nor executes Craft binaries. The first fifteen CLIs hav
 passed the native probe through runner-run `setup` on GitHub runners, and all fifteen
 through operator-run `setup` on a developer Mac (FigCraft there since October 18,
 MaterialCraft and TextureCraft since November 13, 2026; tables below). AniCraft, added to the
-catalog on December 16, 2026, has not run anywhere yet. That is M0-level evidence, not acceptance.
+catalog on December 16, 2026, has passed `setup` and its probe once, on macOS in a scratch home (below).
+That is M0-level evidence, not acceptance.
 PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are the acceptance
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
@@ -42,11 +43,29 @@ macOS (Darwin 27, arm64) with Python **3.11.18**:
 | `make build`, `make verify-build` | Passed; the plugin carries the AniCraft card, and the regenerated `config/claude.mcp.example.json` and `config/portable.mcp.example.json` list `anicraft` with its two roots. |
 | `setup --app anicraft --dry-run` | `would_pass`, `installed_no_host_cli`, `sigstore_bundle: false`: it would download `anicraft-cli-0.3.0-macos-universal.zip` (24,326,370 bytes) from the v0.3.0 GitHub release. Scratch `HOME`, environment cleared except `PATH=/usr/bin:/bin`; nothing written. |
 
-**Not run:** `setup --app anicraft` (download, checksum, notarization, staging and probe),
-so no AniCraft binary has executed here: its tools, protocol version and smoke call rest on
-the source review. AniCraft's three archives have no Sigstore bundle until the release
-workflow's next run from `main` signs them, and its `verify` jobs are the first Linux and
-Windows runs. Its acceptance scenario has not run. The other fifteen launches are unchanged.
+AniCraft's three archives have no Sigstore bundle until the release workflow's next run from
+`main` signs them, and its `verify` jobs are the first Linux and Windows runs. The other
+fifteen launches are unchanged. The first AniCraft run follows below.
+
+### AniCraft 0.3.0 on macOS in a scratch home — December 16, 2026
+
+With the operator's request, `setup --app anicraft` ran once from the committed tree
+(`70cf3f4`) under `env -i` with a scratch `HOME`, `TMPDIR` and `PATH=/usr/bin:/bin:/usr/sbin:/sbin`,
+inside a `sandbox-exec` profile that denied writes under the real home and reads of the host
+configurations (`~/.claude.json`, `~/.claude`, `~/.codex`). macOS (Darwin 27, arm64), Python 3.11.18, MCP SDK 2.3.0:
+
+| Step | Result |
+|---|---|
+| Download and checksum | `anicraft-cli-0.3.0-macos-universal.zip`, 24,326,370 bytes, equal to the pinned SHA-256. |
+| Provenance | Notarized, team `DJ6XS33FX8` (`spctl`, `codesign`); no Sigstore bundle yet, so notarization alone. |
+| Candidate and active probe | Both `discovery_and_call_passed`: protocol `2025-06-18`, server `anicraft` / `AniCraft` 0.3.0, five tools (`anicraft_commands`, `anicraft_document`, `anicraft_render` read-only; `anicraft_run`, `anicraft_run_script` destructive with required arguments). The read-only `anicraft_document` call returned the empty one-frame document. |
+| Launch | `anicraft-cli mcp --automation-read-root <work> --automation-write-root <work>/outputs`; the preflight fingerprint equals the evidence's (`e58509be…`), binary SHA-256 `cb989d9d…4273a8`, 58,802,336 bytes. |
+| Isolation | Status `installed_no_host_cli`: no host CLI on `PATH`, nothing registered; the real `~/.claude.json` and `~/.codex/config.toml` do not mention the scratch path, and AniCraft created no settings folder in the scratch home. |
+
+**Not run:** a root denial (a read outside `{work}` or a write outside `{outputs}`), the
+refusal of `--headless`, Linux and Windows, any host registration or host session, and the
+AniCraft acceptance scenario. This is M0 protocol evidence for one macOS binary, not native
+acceptance.
 
 ## `--headless` for six launches, unreleased — December 14, 2026
 

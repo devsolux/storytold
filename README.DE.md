@@ -613,7 +613,7 @@ strikte Validierung der Claude-Manifeste und die Installation in Claude Code und
 Codex mit Skill-Erkennung wurden ausgeführt. `setup` hat die ersten fünfzehn
 Craft-CLIs auf macOS-, Linux- und Windows-Runnern installiert, geprüft und per
 Sigstore verifiziert, ebenso auf einem Entwickler-Mac; AniCraft, zuletzt
-hinzugekommen, lief noch nicht. Das ist ein
+hinzugekommen, hat `setup` und seine Prüfung einmal bestanden, auf macOS. Das ist ein
 Nachweis auf Protokollebene, keine native Abnahme: Die Stufen in
 [Abnahme](docs/acceptance.md) führt der Betreiber selbst aus. Noch kein
 Antigravity-, DeepSeek-Harness-, Cursor-, Copilot-, VS-Code- oder Windsurf-Host

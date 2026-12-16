@@ -96,9 +96,10 @@ compare the rendered frames with the source before relying on it.
 ## Evidence and maintenance
 
 Basis: upstream source at release v0.3.0 (CLI argument parser, `mcp` tool definitions, the
-automation-roots module and packaging scripts), reviewed on 2026-12-16. The binary has not run
-under Storytold yet: the first execution is the release workflow's verify job or an operator's
-`setup --app anicraft`. Upstream calls AniCraft early alpha. This card is source-grounded guidance,
+automation-roots module and packaging scripts), reviewed on 2026-12-16. On 2026-12-16 the
+notarized macOS binary passed `setup --app anicraft` in a scratch home: discovery listed the five
+tools above and the read-only `anicraft_document` call answered (docs/verification.md). Root
+denials, Linux, Windows and the acceptance scenario have not run. Upstream calls AniCraft early alpha. This card is source-grounded guidance,
 not a runtime-tested capability contract. Upstream:
 [MCP documentation](https://github.com/storytold/anicraft/blob/main/docs/mcp.md).
 Pin the source revision and executable hash, verify help/flags and current

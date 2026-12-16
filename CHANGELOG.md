@@ -2,11 +2,15 @@
 
 ## Unreleased
 
+- AniCraft v0.3.0 passed `setup` once on macOS in a scratch home: notarized
+  (team DJ6XS33FX8), discovery found five tools and the read-only
+  `anicraft_document` call answered. Linux, Windows, root denials and its
+  acceptance scenario have not run.
 - AniCraft joins the catalog as the sixteenth app: `anicraft-cli mcp` with
   `--automation-read-root` (the workspace) and `--automation-write-root`
   (outputs/), which its `mcp` requires, pinned to v0.3.0 from upstream release
   metadata (no Sigstore bundle until the next release-workflow run signs its
-  three archives; not yet executed). New card, acceptance scenario and a
+  three archives). New card, acceptance scenario and a
   vector-to-animation-to-movie handoff guide. The release refresh holds AniCraft
   at v0.3.0 and `preflight` and `make check` refuse a newer pin
   (`WINDOWLESS_THROUGH`): its main branch already sends plain `mcp` to the

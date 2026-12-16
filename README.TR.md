@@ -607,7 +607,8 @@ açıklar.
 manifest doğrulaması ve Skill keşfiyle Claude Code ve Codex kurulumu
 çalıştırıldı. `setup`, ilk on beş Craft CLI'sinin tümünü macOS, Linux ve Windows
 runner'larında kurdu, yokladı ve Sigstore ile doğruladı; tümünü ayrıca bir
-geliştirici Mac'inde de. En son eklenen AniCraft henüz çalıştırılmadı. Bu, protokol düzeyinde bir kanıttır, yerel kabul değildir:
+geliştirici Mac'inde de. En son eklenen AniCraft, `setup` adımını ve yoklamasını
+macOS'ta bir kez geçti. Bu, protokol düzeyinde bir kanıttır, yerel kabul değildir:
 [kabul](docs/acceptance.md) belgesindeki aşamaları çalıştırmak işletmeciye
 kalır. Henüz hiçbir Antigravity, DeepSeek Harness, Cursor, Copilot, VS Code
 ya da Windsurf host'u eklentiyi yüklemedi.
