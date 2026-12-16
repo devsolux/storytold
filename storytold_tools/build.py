@@ -107,7 +107,7 @@ def render(root: Path=ROOT) -> dict[str,bytes]:
             'author':{'name':'devsolux'},'homepage':url,'license':p['license'],
             'repository':url,'keywords':['craft','native-mcp','local','headless','workflows']}
     interface={'displayName':'Storytold','shortDescription':'Local native Craft workflows',
-               'longDescription':'One craft Skill for fifteen local, headless Craft MCP servers: staged copies, '
+               'longDescription':'One craft Skill for sixteen local, headless Craft MCP servers: staged copies, '
                                  'native edits, deliberate exports and verified files. Craft apps are not bundled.',
                'developerName':'devsolux','category':'Productivity','websiteURL':url,
                'brandColor':'#12514F','composerIcon':'./assets/icon.png','logo':'./assets/logo.png'}

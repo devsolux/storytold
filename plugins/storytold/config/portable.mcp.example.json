@@ -1,6 +1,17 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
+    "anicraft": {
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        "${CRAFT_WORK_ROOT}",
+        "--automation-write-root",
+        "${CRAFT_OUTPUT_ROOT}"
+      ],
+      "command": "${CRAFT_BIN_DIR}/anicraft-cli",
+      "type": "stdio"
+    },
     "cadcraft": {
       "args": [
         "mcp"

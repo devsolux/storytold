@@ -13,7 +13,7 @@ import unittest.mock
 import zipfile
 from storytold_tools.build import (DSH_COMPATIBILITY,DSH_TAR_TIME,source_map,render,build,package,clean,disposable,
                                    allowlist,ensure_owned,unpublishable,verify_plugin)
-from storytold_tools.common import ROOT,StorytoldError
+from storytold_tools.common import ROOT,StorytoldError,encoded
 from tests.support import WorkspaceCase
 
 class BuildTests(WorkspaceCase):
@@ -97,6 +97,13 @@ class BuildTests(WorkspaceCase):
             def edit(text):
                 self.assertEqual(text.count(old),1,old);return text.replace(old,new)
             return edit
+        def repin(app,version):
+            def edit(text):
+                data=json.loads(text);row=data['apps'][app];old=row['version']
+                row.update(tag='v'+version,version=version)
+                for a in row['assets'].values(): self.assertIn(old,a['name']);a['name']=a['name'].replace(old,version)
+                return encoded(data).decode('utf-8')
+            return edit
         def swap_hosts(text):
             return text.replace('### Claude Code\n','### @\n').replace('### Codex CLI\n','### Claude Code\n').replace('### @\n','### Codex CLI\n')
         def both(*edits):
@@ -153,6 +160,9 @@ class BuildTests(WorkspaceCase):
             ('skills/craft/references/apps/gridcraft.md',once('Since 0.13.0 list_windows','Since 0.21.0 `mcp --when-closed` exists. Since 0.13.0 list_windows'),
              'gridcraft: the card documents the open-window route'),
             ('config/apps.json',once('"mcp",\n        "--headless",\n        "--compact"','"mcp",\n        "--compact"'),'launch flags need a reviewed'),
+            # AniCraft is held at 0.3.0: a newer pin may reach the open window, an older one has no roots.
+            ('config/releases.json',repin('anicraft','0.4.0'),'anicraft: pinned past the last release reviewed without an open-window route'),
+            ('config/releases.json',repin('anicraft','0.2.1'),'anicraft: pinned before the release that takes the catalog launch flags'),
             (build_py,once("'private':True,","'private':True,'scripts':{'postinstall':'node x.js'},"),'scripts'),
             (build_py,once("'private':True,","'private':True,'main':'index.js',"),'DSH package.json'),
             (build_py,once("'engines':{'dsh':DSH_COMPATIBILITY}","'engines':{'dsh':'*'}"),'engines.dsh'),

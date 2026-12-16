@@ -8,7 +8,8 @@ import urllib.error
 from storytold_tools.catalog import APP_IDS,load_catalog
 from storytold_tools.common import ROOT,StorytoldError,encoded
 from storytold_tools.releases import PLATFORMS,asset_names,asset_url,load_releases,load_signatures,published_hash,sums_url
-from scripts.refresh_releases import MAX_METADATA,get,guard
+from unittest import mock
+from scripts.refresh_releases import MAX_METADATA,get,guard,refresh
 
 class RefreshGuardTests(unittest.TestCase):
     """The release refresh must stop, not pin, on a downgrade or a re-published tag."""
@@ -30,6 +31,51 @@ class RefreshGuardTests(unittest.TestCase):
     def test_prerelease_versions_are_refused(self):
         with self.assertRaisesRegex(StorytoldError,'unexpected release version'):
             guard('soundcraft',self.pinned,self.latest(tag='v99.0.0-rc1',version='99.0.0-rc1'))
+
+class RefreshHoldTests(unittest.TestCase):
+    """A newer release of an app in WINDOWLESS_THROUGH stays out of the manifest, --accept or not; other apps still move."""
+    def setUp(self):
+        self.path=ROOT/'config/releases.json';self.previous=self.path.read_bytes();self.logged=[]
+        self.addCleanup(self.path.write_bytes,self.previous)
+        self.current=json.loads(json.dumps(load_releases()['apps']))
+    def newer(self,app,version):
+        return {'tag':'v'+version,'commit':'a'*40,'version':version,'smoke_tool':self.current[app]['smoke_tool'],
+                'assets':{p:{'name':asset_names(app,version,p)[0],'sha256':'b'*64,'bytes':1} for p in PLATFORMS}}
+    def refresh(self,upstream,accept=frozenset()):
+        self.urls=[]
+        def get_(url,token,**kw):
+            self.urls.append(url);app=url.split('/storytold/',1)[1].split('/',1)[0];row=upstream.get(app,self.current[app])
+            if url.endswith('/releases/latest'):
+                return json.dumps({'tag_name':row['tag'],'assets':[{'name':a['name'],'size':a['bytes']} for a in row['assets'].values()]}).encode()
+            if url.endswith('/SHA256SUMS.txt'):
+                return ''.join(f"{a['sha256']}  {a['name']}\n" for a in row['assets'].values()).encode()
+            self.assertIn('/commits/'+row['tag'],url);return json.dumps({'sha':row['commit']}).encode()
+        with mock.patch('scripts.refresh_releases.get',get_): return refresh(None,accept,log=self.logged.append)
+    def test_unchanged_upstream_rewrites_nothing(self):
+        result=self.refresh({})
+        self.assertEqual((result['changed'],result['held']),([],{}));self.assertEqual(self.path.read_bytes(),self.previous)
+    def test_a_newer_anicraft_is_held_at_the_reviewed_pin(self):
+        for accept in (frozenset(),frozenset({'anicraft'})):
+            with self.subTest(accept=sorted(accept)):
+                result=self.refresh({'anicraft':self.newer('anicraft','0.4.0')},accept)
+                self.assertEqual(result['changed'],[]);self.assertEqual(self.path.read_bytes(),self.previous)
+                self.assertEqual(set(result['held']),{'anicraft'})
+                self.assertEqual({k:result['held']['anicraft'][k] for k in ('pinned','latest')},{'pinned':'0.3.0','latest':'0.4.0'})
+                self.assertIn('--headless',result['held']['anicraft']['reason'])
+                self.assertTrue(any(line.startswith('anicraft: holding v0.3.0; v0.4.0') for line in self.logged))
+                # Nothing past the tag is read, so a held release with odd assets cannot stop the other apps' refresh.
+                self.assertEqual([u for u in self.urls if '/anicraft/' in u],['https://api.github.com/repos/storytold/anicraft/releases/latest'])
+    def test_a_held_release_without_assets_or_with_a_prerelease_tag_does_not_stop_the_refresh(self):
+        for row in (dict(self.newer('anicraft','0.4.0'),assets={}),dict(self.newer('anicraft','0.4.0'),tag='v0.4.0-nightly.20261212')):
+            with self.subTest(tag=row['tag']):
+                result=self.refresh({'anicraft':row})
+                self.assertEqual((result['changed'],set(result['held'])),([],{'anicraft'}));self.assertEqual(self.path.read_bytes(),self.previous)
+    def test_other_apps_move_while_anicraft_is_held(self):
+        version='.'.join(map(str,(int(self.current['soundcraft']['version'].split('.')[0])+1,0,0)))
+        result=self.refresh({'anicraft':self.newer('anicraft','0.3.1'),'soundcraft':self.newer('soundcraft',version)})
+        self.assertEqual(result['changed'],['soundcraft']);self.assertEqual(set(result['held']),{'anicraft'})
+        written=load_releases()['apps']
+        self.assertEqual(written['anicraft'],self.current['anicraft']);self.assertEqual(written['soundcraft']['version'],version)
 
 class RefreshRetryTests(unittest.TestCase):
     """One GitHub hiccup among the small metadata requests is retried; a client error is a finding about the release."""

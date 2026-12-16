@@ -5403,3 +5403,103 @@ catalog, so every probe ran `mcp --headless`. The run used a scratch home, state
 folder, lock and workspace, with no `claude` or `codex` on `PATH` and writes to the real home
 denied by a macOS sandbox: nothing was registered. Details in
 [verification](verification.md#--headless-for-six-launches-unreleased--december-14-2026).
+
+## AniCraft added; five Craft-named apps reviewed — 2026-12-16
+
+Five desktop apps were reviewed for the catalog: AniCraft and Craft Anything (both ArtCraft,
+`github.com/storytold`), SolidCraft (Tangency Labs), MailCraft (UCS Labs) and NoteCraft
+(AlienTech). Method as in the sections above: blob-less clones checked out at each release
+tag and read with `git show` and `git grep`, and release metadata (asset lists, GitHub's
+asset digests, each release's `SHA256SUMS.txt` and signature files) read with `gh release
+view` and the GitHub API. No binary was downloaded, built or run, so every statement below
+is source- or metadata-derived and no capability is runtime-verified. Only AniCraft is
+added; the other four stay out for the reasons given, each with the upstream change that
+would reopen it.
+
+- AniCraft v0.3.0 (`e2e8a68`, published 2026-11-28, marked Latest; stable releases
+  v0.1.0, v0.2.0, v0.2.1, v0.3.0, the rest nightlies; MIT OR Apache-2.0; upstream calls it
+  early alpha): added as the sixteenth server, `anicraft-cli mcp --automation-read-root
+  {work} --automation-write-root {outputs}`, confinement `read_write`, smoke tool
+  `anicraft_document`. `crates/cli/src/args.rs` `McpArgs` declares both roots
+  `required = true` (the read root repeatable), `--bridge PORT` optional and the plug-in
+  folder `--plugins` with the `ANICRAFT_PLUGINS` environment fallback; there is no
+  `--headless` and no `--when-closed`, so clap refuses either as unknown. v0.1.0 to v0.2.1
+  have no roots: their hand-written `Args::parse` (`crates/cli/src/lib.rs`) takes any
+  `--key value` pair and `mcp` never reads them, so they would serve the catalog's launch
+  unconfined; `ROOTS_SINCE` now holds `anicraft: 0.3.0` and `preflight` refuses an older or
+  unreadable pin, as for SoundCraft before 0.7.0. `crates/cli/src/
+  lib.rs` `mcp_command` validates the roots before opening anything, serves
+  `control::Bridge` only with `--bridge`, and otherwise an in-process `mcp::Headless`
+  session; nothing in the release reads a Launcher setting, an AI-MCP flag or an open
+  window's port. The roots cover given and derived paths (saved command steps, linked
+  video, Publish outputs, ffmpeg's paths, the plug-in registry); `ffmpeg` itself runs
+  from `ANICRAFT_FFMPEG` or `PATH` as an unconfined child, and the server refuses a
+  caller-supplied ffmpeg path. Five tools, protocol versions 2025-06-18, 2025-03-26 and
+  2024-11-05; `anicraft_document` takes no parameters and is annotated read-only.
+  Packaging: `anicraft-cli-0.3.0-macos-universal.zip` (CLI under its one top-level folder),
+  `anicraft-0.3.0-linux-x86_64.tar.gz` (CLI in the top-level folder's `bin/`) and
+  `anicraft-0.3.0-windows-x64-portable.zip` (CLI at the root), all three names the existing
+  asset patterns and layouts `extract_cli` accepts; their hashes in `config/releases.json`
+  are the release's `SHA256SUMS.txt` lines and match GitHub's asset digests. The row was
+  seeded with `scripts/refresh_releases.py`'s own helpers, as for VectorCraft; AniCraft has
+  no Sigstore bundle in `config/signatures.json` until the release workflow signs it, so
+  until then `setup` refuses the Linux and Windows assets unless the operator passes
+  `--trust-upstream-sums`; macOS needs the CLI's notarization by the suite's Apple team,
+  which only `setup` or the verify job can show.
+  Main (`1f25f54`, 2026-12-12) adds `--headless`, `--when-closed launch|headless|error` and
+  an agents-on route to the person's open window for plain `mcp`; v0.3.0 has none of it.
+  So a newer pin would silently change what the catalog's launch does. `WINDOWLESS_THROUGH`
+  in `storytold_tools/catalog.py` holds AniCraft at 0.3.0: `preflight` refuses a newer or
+  unreadable pin, `launchable` does not call one current, `scripts/refresh_releases.py`
+  keeps the reviewed row and reports the newer tag as held, and `scripts/check.py` refuses
+  a manifest pin past the hold. The reviewed change that adds `--headless` to the launch
+  (with its `HEADLESS_SINCE` entry) drops the hold.
+- Craft Anything v0.7.0 (`147ae6f`): stays excluded, as ADR-001 recorded for earlier
+  releases. Its server has more than 300 tools with no file roots, including running and
+  instrumenting target programs (Frida, adb, debuggers), GUI automation of other apps and
+  `rebuild_start`, which drives a coding agent; `setup` writes host registrations and
+  pre-approves Codex tools. `crates/engine/src/plugins.rs` makes external MCP servers from
+  `config.toml` into Craft Anything tools, which is a gateway. `--restricted`
+  (`crates/mcp/src/lib.rs`) turns web and capture tools off but still reads any path and
+  allows `settings_set`. Reopening needs launch roots for every file argument, a reviewed
+  read-only tool allowlist and a way to turn the plug-in proxy off from the command line.
+- SolidCraft v0.66.0 (`tangency-labs/solidcraft`, `6cadd4b`): deferred. Plain `mcp`
+  bridges to the running app when `discover_app` (`apps/solidcraft-cli/src/lib.rs:2517`)
+  finds its control port, so the catalog would need `--headless`, which the release has.
+  The blockers are elsewhere: the desktop app writes a `solidcraft` entry that runs plain
+  `mcp` into each installed client (`~/.claude.json`, Codex's `config.toml` and others;
+  `docs/mcp.md`, on by default), which would sit beside a Storytold registration and
+  bridge to the window; its one `--allow-path` scope grants read, write and delete, and
+  `SECURITY.md` says the allowed folders are not a security boundary; installed plug-ins
+  load by default; `file.send_to_slicer` launches a program. Releases ship per-arch macOS
+  CLIs (no universal archive), an unsigned `SHA256SUMS.txt`, and no evidence of notarization
+  by any Apple team. Reopening needs separate read and write roots enforced over MCP,
+  plug-ins off unless asked, and a provenance route Storytold can verify per publisher.
+- MailCraft v0.18.0 (`UCSLabs/mailcraft`, `b7136c8`, public beta): deferred on provenance,
+  not on its server. `apps/mailcraft-cli/src/main.rs` serves an in-process session unless
+  `--connect` is given, makes no network connection, and accepts only `--connect`,
+  `--file`, `--sample`, `--files DIR` and `--allow CLASSES` (send, delete, accounts,
+  mailbox, settings, input; none by default), checking after each command that a refused
+  class changed nothing; `--sample` is an offline mailbox, `--files` one folder it never
+  overwrites, and message content reaches the agent framed as untrusted. But
+  `docs/releasing.md:310` says its macOS CLI is ad hoc signed and not notarized ("the
+  project has no Apple Team ID yet"), and Storytold's macOS chain requires notarization by
+  team `DJ6XS33FX8`; the release's SLSA provenance and ed25519 signature over
+  `SHA256SUMS.txt` (not verified here) are a different trust root, which the manifest's
+  single `signers` block cannot express without weakening it. Also: one `--files` root
+  instead of read and write roots, and tool annotations that cannot separate sending from
+  reading. Reopening needs a notarized macOS CLI or an operator decision on per-publisher
+  provenance in the release manifest, made as its own reviewed change; even then the
+  catalog would launch `--sample` or no mailbox, never a real account.
+- NoteCraft v0.0.36 (`AlienTechSoftware/notecraft`, `16d7088`, alpha nightly): deferred.
+  `apps/notecraft-cli/src/main.rs:378` serves `mcp` with `serve_mcp(&root, connect)` and
+  ignores every other argument, so `--headless` and any root flag would be accepted and
+  silently do nothing; there are no file roots, the session reads the person's real
+  settings and `open_notebooks`, and `execute` reaches arbitrary paths. Releases ship
+  per-arch macOS CLIs and a GPG-signed `SHA256SUMS.txt`, with no evidence of notarization.
+  Reopening needs `mcp` to refuse unknown flags, read and write roots, a settings folder
+  of its own, and a provenance route as for MailCraft.
+
+ArtCraft-X and CraftHub, named in ADR-001's earlier recheck, still have no stable release.
+The catalog now holds sixteen apps; none of the other four reviewed here can be added
+without weakening one of the boundaries above.

@@ -8,12 +8,13 @@ from .common import ROOT, absolute, acl_writers, directory, within, encoded, dig
 
 APP_IDS = ('photocraft','vectorcraft','filmcraft','lightcraft','pdfcraft','effectcraft',
            'designcraft','gridcraft','wordcraft','deckcraft','cadcraft','soundcraft','figcraft',
-           'materialcraft','texturecraft')
+           'materialcraft','texturecraft','anicraft')
 ROOTED = {'photocraft','vectorcraft','effectcraft','wordcraft','soundcraft','deckcraft','designcraft','figcraft','pdfcraft',
-          'materialcraft','texturecraft'}
-# Releases before these lack the root flags: SoundCraft's ignore unknown `mcp` flags and would run
-# unconfined, the others refuse them and would not start. Either way the pin must move first.
-ROOTS_SINCE = {'soundcraft': (0,7,0), 'deckcraft': (0,8,0), 'designcraft': (0,9,0), 'figcraft': (0,7,0), 'pdfcraft': (0,9,0)}
+          'materialcraft','texturecraft','anicraft'}
+# Releases before these lack the root flags: SoundCraft's and AniCraft's ignore unknown `mcp` flags and
+# would run unconfined, the others refuse them and would not start. Either way the pin must move first.
+ROOTS_SINCE = {'soundcraft': (0,7,0), 'deckcraft': (0,8,0), 'designcraft': (0,9,0), 'figcraft': (0,7,0), 'pdfcraft': (0,9,0),
+               'anicraft': (0,3,0)}
 # Without `--headless` these apps send each tool call to the person's open window, where the app's
 # agent folders or the person's own library apply instead of the launch roots, whenever the suite's
 # AI-MCP flag and the Launcher (or the app's own setting) let agents in. VectorCraft was launched
@@ -21,6 +22,11 @@ ROOTS_SINCE = {'soundcraft': (0,7,0), 'deckcraft': (0,8,0), 'designcraft': (0,9,
 HEADLESS = frozenset({'vectorcraft','figcraft','photocraft','texturecraft','wordcraft','materialcraft','lightcraft'})
 # The first release whose `mcp` accepts `--headless`; an older one refuses the unknown flag and would not start.
 HEADLESS_SINCE = {'figcraft': (0,19,0), 'photocraft': (0,24,0), 'texturecraft': (0,7,0), 'wordcraft': (0,20,2), 'materialcraft': (0,5,0)}
+# The newest reviewed release of an app launched without `--headless` whose `mcp` has no open-window route. AniCraft
+# 0.3.0 serves its own session unless given --bridge and refuses --headless as unknown; its main branch already sends
+# plain `mcp` to the person's open window while agents are on there. A newer pin waits for the reviewed change that adds
+# `--headless` (HEADLESS, HEADLESS_SINCE) and drops its entry here: until then it is held back, never launched.
+WINDOWLESS_THROUGH = {'anicraft': (0,3,0)}
 
 def released_since(label: str, minimum: tuple[int,int,int] | None) -> bool:
     """Whether a lock label names a release at or after `minimum` (always true without one); unreadable labels fail closed."""
@@ -36,9 +42,16 @@ def takes_headless(app: str, label: str) -> bool:
     """Whether a lock label names a release whose `mcp` accepts the catalog's `--headless` (always true outside HEADLESS_SINCE)."""
     return released_since(label, HEADLESS_SINCE.get(app))
 
+def windowless(app: str, label: str) -> bool:
+    """Whether a lock label names a release reviewed as having no open-window route (always true outside WINDOWLESS_THROUGH)."""
+    newest = WINDOWLESS_THROUGH.get(app)
+    if newest is None: return True
+    # Fail closed: an unreadable label might name a release with the route; `released_since` reads it the same way.
+    return released_since(label, (0,0,0)) and not released_since(label, (*newest[:2], newest[2]+1))
+
 def launchable(app: str, label: str) -> bool:
     """Whether the catalog's launch flags all work with the release a lock label names; preflight refuses the rest."""
-    return honours_roots(app, label) and takes_headless(app, label)
+    return honours_roots(app, label) and takes_headless(app, label) and windowless(app, label)
 
 def load_catalog(root: Path = ROOT) -> dict[str, dict]:
     raw = keys(load_json(root/'config/apps.json'), {'schema_version','basis','apps'}, label='catalog')
@@ -138,6 +151,10 @@ def preflight(bin_dir: Path, work: Path, outputs: Path, lock_path: Path,
         require(takes_headless(app, pin['version']),
                 f'{app}: the pinned binary ({pin["version"].split(" ")[0][:40]}) predates `mcp --headless` '
                 f'({".".join(map(str,HEADLESS_SINCE.get(app,())))}+), so it would refuse the launch; run setup --app {app} --upgrade --replace')
+        require(windowless(app, pin['version']),
+                f'{app}: the pinned binary ({pin["version"].split(" ")[0][:40]}) is newer than '
+                f'{".".join(map(str,WINDOWLESS_THROUGH.get(app,())))}, the last release reviewed without an open-window route, '
+                'and the catalog does not launch it with --headless; keep the reviewed release until that catalog change lands')
         if row['confinement']=='os_only':
             require(acknowledge_unconfined, f'{app}: no verified native root flags; use tested OS isolation or explicitly acknowledge non-sensitive local testing')
         args=[{'{work}':str(work),'{outputs}':str(outputs)}.get(x,x) for x in row['args']]

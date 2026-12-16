@@ -12,17 +12,35 @@ not its gateway/session/HTTP design. Both originals are preserved unchanged in
 The plan enumerates the twelve apps that existed when it was written;
 FigCraft, released upstream afterwards, is integrated the same way as a
 thirteenth catalog entry with its own stdio server, not as an exception to
-the architecture. MaterialCraft and TextureCraft are the fourteenth and fifteenth
-on the same terms.
+the architecture. MaterialCraft and TextureCraft are the fourteenth and fifteenth,
+and AniCraft the sixteenth, on the same terms.
 
 Not every Craft repository is a catalog candidate. An entry needs a released
 `<app>-cli` with a headless stdio `mcp` server and all three platform archives
 behind `SHA256SUMS.txt`, and it must fit this ADR. Craft Anything has the CLI and
-the server but is left out by decision: it is a reverse-engineering and rebuild
-engine of 314 tools rather than a document app, has no file roots, can run target
-code and drive a coding agent (the secondary agent AGENTS.md rules out), and
-registers itself with `craft-anything-cli setup`. The ArtCraft desktop app and the
-ArtCraft Launcher ship no MCP CLI; AniCraft, ArtCraft-X and CraftHub have no release.
+the server but is left out by decision, rechecked at v0.7.0: it is a
+reverse-engineering and rebuild engine of more than 300 tools rather than a document
+app, has no file roots, can run target code and drive a coding agent (the secondary
+agent AGENTS.md rules out), re-exposes configured plug-in MCP servers as its own
+tools (a gateway), and registers itself with `craft-anything-cli setup`; its
+`--restricted` mode still reads any path, starts analysis processes and changes its
+settings. The ArtCraft desktop app and the ArtCraft Launcher ship no MCP CLI;
+ArtCraft-X and CraftHub have no release.
+
+The catalog's provenance chain trusts the `storytold` organization's releases and
+its Apple notarization team. Craft-named apps from other publishers were reviewed
+against the same entry requirements and none meets them, so the manifest does not
+grow per-publisher repositories or signers for them: SolidCraft (Tangency Labs)
+has `mcp --headless`, but its desktop app writes a `solidcraft` registration that
+bridges to the open window into Claude Code's and Codex's user files on every start,
+its one `--allow-path` scope grants read, write and delete and is not a security
+boundary by the publisher's own statement, its macOS CLI is per architecture and its
+signing team is unpublished; MailCraft (UCS Labs) has a windowless `mcp` with a native
+send/delete gate, but its macOS CLI is not notarized, so it cannot pass the macOS
+chain without weakening it; NoteCraft (AlienTech) has no file roots, ignores unknown
+`mcp` flags, and always loads and rewrites the person's own NoteCraft settings. The
+[source ledger](source-ledger.md) records each review and what upstream would need to
+change.
 
 ## ADR-002 — marketplace distribution, not a new runtime layer
 

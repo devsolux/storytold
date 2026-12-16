@@ -61,5 +61,18 @@ from outputs_export, imported with resource_import and used as a height layer, r
 saved `.tcraft` byte-identical. Verify the layer, session_inspect and every exported
 texture; neither app reopens the other's file.
 
+## Vector artwork → animation → movie
+
+VectorCraft owns the static artwork and exports SVG to outputs/; verify it renders and
+lists the expected artboard. Stage that SVG into the workspace for AniCraft, which imports it
+with file.import (one layer, or match_stage to take the SVG's size) and owns the timeline,
+keyframes and tweens. Save the `.anicraft` and export a numbered PNG sequence
+(file.export_png_sequence into a new folder under outputs/) or, with ffmpeg installed, an MP4 or
+WebM (file.export_video). Verify frame count, dimensions, frame rate and a few rendered frames.
+EffectCraft imports the sequence as one clip only with `sequence: true`; FilmCraft imports the
+movie and owns final assembly and audio, unless SoundCraft is the chosen mix owner. Neither app
+reopens the `.anicraft`. This route follows each app's documented formats and has not yet been
+exercised end to end.
+
 If a stage fails, stop dependent work. Report the last verified file and the
 unverified/failed stage. No app can roll back another app's files automatically.

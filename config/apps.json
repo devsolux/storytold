@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "basis": "User-supplied native MCP plan, 2026-10-12, plus FigCraft from upstream source, 2026-10-14, and the WordCraft (2026-10-14) and SoundCraft (2026-10-16) root flags from upstream source with local binary acceptance, and MaterialCraft and TextureCraft from upstream source, 2026-11-05; source-level launch candidates otherwise, not binary verification.",
+  "basis": "User-supplied native MCP plan, 2026-10-12, plus FigCraft from upstream source, 2026-10-14, and the WordCraft (2026-10-14) and SoundCraft (2026-10-16) root flags from upstream source with local binary acceptance, and MaterialCraft and TextureCraft from upstream source, 2026-11-05, and AniCraft from upstream source, 2026-12-16; source-level launch candidates otherwise, not binary verification.",
   "apps": [
     {
       "id": "photocraft",
@@ -236,6 +236,22 @@
       ],
       "repository": "https://github.com/storytold/texturecraft",
       "documentation": "https://github.com/storytold/texturecraft/blob/main/docs/control-protocol.md"
+    },
+    {
+      "id": "anicraft",
+      "name": "AniCraft",
+      "purpose": "2D vector animation, timelines and keyframes",
+      "executable": "anicraft-cli",
+      "confinement": "read_write",
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        "{work}",
+        "--automation-write-root",
+        "{outputs}"
+      ],
+      "repository": "https://github.com/storytold/anicraft",
+      "documentation": "https://github.com/storytold/anicraft/blob/main/docs/mcp.md"
     }
   ]
 }

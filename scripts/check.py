@@ -12,7 +12,8 @@ from urllib.parse import unquote, urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from storytold_tools.build import (AGENT_PLUGINS_SCHEMA, DSH_COMPATIBILITY, DSH_PATCH, DSH_SKILL_PROVIDER,
                                    LEGACY_MANIFEST_DIRS, allowlist, dsh_patch, project, render, source_map)
-from storytold_tools.catalog import APP_IDS, HEADLESS, HEADLESS_SINCE, load_catalog, templates
+from storytold_tools.catalog import (APP_IDS, HEADLESS, HEADLESS_SINCE, WINDOWLESS_THROUGH, honours_roots, load_catalog, takes_headless,
+                                     templates, windowless)
 from storytold_tools.probe import SDK_VERSION
 from storytold_tools.releases import load_releases, load_signatures
 from storytold_tools.common import ROOT, StorytoldError, digest, encoded, parse_json, require
@@ -237,6 +238,8 @@ def check() -> dict:
     require(not windowed, f'{", ".join(windowed)}: the card documents the open-window route (--when-closed) '
                           'but the catalog launches it without --headless')
     require(set(HEADLESS_SINCE) <= HEADLESS, 'HEADLESS_SINCE names an app the catalog does not launch with --headless')
+    # The ceiling stands in for --headless only while the pinned `mcp` refuses that flag; once the launch has it, it goes.
+    require(not set(WINDOWLESS_THROUGH) & HEADLESS, 'WINDOWLESS_THROUGH names an app the catalog already launches with --headless')
     checks.append('open-window-apps-launch-headless')
     for name, data in templates(catalog).items():
         require(files['config/' + name] == data, f'launch template drift: {name}')
@@ -248,6 +251,17 @@ def check() -> dict:
         for asset in row['assets'].values():
             require(asset['name'].startswith(app + '-'), f'{app}: manifest asset belongs to another app')
     checks.append('release-manifest-reviewed-pins-three-platforms')
+    # A pin before the release that takes the launch flags would refuse them or, like SoundCraft before 0.7.0 and AniCraft
+    # before 0.3.0, run without its roots; preflight refuses it at setup, and the manifest must not offer it.
+    early = sorted(app for app, row in releases['apps'].items()
+                   if not (honours_roots(app, row['version']) and takes_headless(app, row['version'])))
+    require(not early, f'{", ".join(early)}: pinned before the release that takes the catalog launch flags (ROOTS_SINCE, HEADLESS_SINCE)')
+    checks.append('release-manifest-pins-take-the-launch-flags')
+    # A pin past an app's reviewed windowless release would launch an `mcp` that can reach the person's open window.
+    past = sorted(app for app, row in releases['apps'].items() if not windowless(app, row['version']))
+    require(not past, f'{", ".join(past)}: pinned past the last release reviewed without an open-window route (WINDOWLESS_THROUGH); '
+                      'the launch needs --headless in a reviewed catalog change first')
+    checks.append('release-manifest-pins-no-open-window-route')
     # The trust root is reviewed code here, not data a refresh pull request could rewrite along with matching signatures.
     identity = r'^https://github\.com/' + re.escape(p['repository']) + r'/\.github/workflows/releases\.yml@refs/heads/main$'
     require(releases['signers']['sigstore_identity_regexp'] == identity and releases['signers']['apple_team_id'] == APPLE_TEAM,

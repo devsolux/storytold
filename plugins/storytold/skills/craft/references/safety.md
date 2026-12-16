@@ -7,9 +7,11 @@ modes deter mistakes but are not immutable against the owning user. Windows
 requires a reviewed ACL. No script in this plugin claims to create an OS sandbox.
 
 PhotoCraft, VectorCraft, EffectCraft, WordCraft, SoundCraft, DeckCraft, DesignCraft,
-FigCraft, PdfCraft, MaterialCraft and TextureCraft are launched with source-documented
+FigCraft, PdfCraft, MaterialCraft, TextureCraft and AniCraft are launched with source-documented
 distinct read/write roots (PdfCraft also keeps its single --root on the workspace; both
-apply). TextureCraft runs materialcraft-cli as an unconfined child process to load a
+apply). AniCraft's video export and import start ffmpeg as a separate, unconfined process, and
+its `mcp` loads every plug-in in a folder named by `ANICRAFT_PLUGINS` at start, outside the roots;
+keep that variable unset. TextureCraft runs materialcraft-cli as an unconfined child process to load a
 `.mcraft` package or, since 0.7.0, any `.mcmat`, and to re-cook a linked material, so those
 steps are outside its roots.
 MaterialCraft's package_open read every `.sbs` file a package instances wherever its path
@@ -36,7 +38,9 @@ still lacks it until `setup --app <app> --upgrade --replace` rewrites it, so cal
 agent_folders first in those apps: if its folders are not the workspace and outputs/, stop
 and ask before reading or writing. LightCraft's agent_folders reports `confined: false` on
 either route, so use its card's check instead. Never turn on the flag or the switch, and
-never remove `--headless` from a launch.
+never remove `--headless` from a launch. AniCraft's pinned release has no such route and refuses
+`--headless`; its main branch adds the route, so `setup`, preflight and the release refresh keep it
+at the reviewed release until a reviewed catalog change launches it with `--headless`.
 
 Do not enable control ports, --connect, --bridge, --attach, scripts (CADCraft's AutoLISP
 included), macros, move-import or

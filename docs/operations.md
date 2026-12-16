@@ -2,9 +2,10 @@
 
 These are operator steps, not actions performed by installing the plugin. Use
 non-sensitive fixtures until [acceptance](acceptance.md) passes. `setup` has
-installed, probed and Sigstore-verified all fifteen CLIs on macOS, Linux and
-Windows runners, and on a developer Mac as well. That is M0-level
-evidence, not the M1–M3 gates. See [verification](verification.md).
+installed, probed and Sigstore-verified the first fifteen CLIs on macOS, Linux and
+Windows runners, and on a developer Mac as well; AniCraft, the sixteenth, has not
+run yet (its first execution is the next release-workflow run or an operator's
+`setup --app anicraft`). That is M0-level evidence, not the M1–M3 gates. See [verification](verification.md).
 
 ## One-command setup (macOS, Linux x86_64, Windows x64)
 
@@ -195,8 +196,12 @@ Claude Code session does. The workspace is never touched.
 Maintainers refresh the manifest with `make refresh-releases` and review the
 diff; `python scripts/refresh_releases.py --accept <app>` lets one app through
 the downgrade/re-publish guard after its upstream change was reviewed by hand
-(the workflow never passes it). `make sign-releases` (cosign required)
-downloads and signs CLIs that have no current bundle. Each of the refresh's 39
+(the workflow never passes it). An app in `WINDOWLESS_THROUGH`
+(`storytold_tools/catalog.py`, AniCraft at 0.3.0) is held at its reviewed pin when
+upstream releases a newer version, `--accept` or not, and the report lists it under
+`held`: that release may route plain `mcp` to the person's open window, so the pin
+moves only with the reviewed catalog change that launches it with `--headless`. `make sign-releases` (cosign required)
+downloads and signs CLIs that have no current bundle. Each of the refresh's up to 48
 small metadata requests, each download and each signing is tried up to three
 times (15 s, then 45 s apart) on a dropped connection, a 5xx or a 429, every
 signing in a fresh cosign process with a new ephemeral key, so a transient
@@ -217,7 +222,7 @@ runners, and opens one pull request on
 `bot/releases` (an open one is updated, title and body). The run's summary page
 shows the refresh and signing reports and the changed files, so a run's result
 is readable without the logs; a run takes about four minutes, most of it the
-three-OS verify downloading and probing all fifteen CLIs. Review the pull
+three-OS verify downloading and probing all sixteen CLIs. Review the pull
 request (a changed app needs its card and smoke tool rechecked
 at the new tag) or set the repository variable `STORYTOLD_AUTO_MERGE=true` to
 merge green runs. The verify jobs check out the exact commit the refresh job
@@ -347,7 +352,7 @@ python3 "$STORYTOLD/storytold.py" preflight \
 ```
 
 Preflight validates all supplied lock entries, selected binaries and exact output
-root. Select only available apps; omission of `--app` means all fifteen. Multiple
+root. Select only available apps; omission of `--app` means all sixteen. Multiple
 `--app` flags are allowed for preflight/configure, but a probe targets one app.
 
 FilmCraft, LightCraft, GridCraft and CADCraft
@@ -570,7 +575,10 @@ PdfCraft before 0.9.0 the same way, since those releases refuse the flags
 and would not start, and FigCraft before 0.19.0, PhotoCraft before 0.24.0,
 TextureCraft before 0.7.0, WordCraft before 0.20.2 and MaterialCraft before
 0.5.0, whose `mcp` refuses the `--headless` the catalog passes them so that no
-call reaches the person's open window. What a
+call reaches the person's open window. AniCraft before 0.3.0 ignores unknown
+`mcp` flags as SoundCraft did, and one after 0.3.0 may route plain `mcp` to the
+open window (`WINDOWLESS_THROUGH`), so `preflight` accepts only an AniCraft pin
+that reads as 0.3.0. What a
 failure leaves behind: download, checksum, provenance, preflight or probe
 failure → nothing changed, `evidence/<app>-candidate.json` kept; failure during
 the file replace → the old file (the replace is atomic) and a `reverted`

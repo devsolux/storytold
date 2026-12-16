@@ -1,5 +1,15 @@
 {
   "mcpServers": {
+    "anicraft": {
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        "${CRAFT_WORK_ROOT}",
+        "--automation-write-root",
+        "${CRAFT_OUTPUT_ROOT}"
+      ],
+      "command": "${CRAFT_BIN_DIR}/anicraft-cli"
+    },
     "cadcraft": {
       "args": [
         "mcp"

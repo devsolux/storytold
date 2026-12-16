@@ -2,7 +2,7 @@
 
 This repository implements the integration kit. **M0–M4 are not recorded as
 passed.** Shipping code/templates is different from a validated native deployment.
-The seventeen scenario definitions in the source `tests/native/acceptance.json`
+The eighteen scenario definitions in the source `tests/native/acceptance.json`
 start as `not_run`; they are a checklist, not fabricated run results. Retain real
 execution evidence privately, outside the native writable workspace.
 
@@ -24,7 +24,7 @@ purity under every operation, actual process exit code/EOF behavior, safe native
 root enforcement, no GUI attachment, output correctness, runtime version
 truthfulness or publisher authenticity. Test these separately on the installed
 build. For VectorCraft, an available GUI must not be contacted by the headless
-configuration. All fifteen pass before claiming the full-suite M0 gate.
+configuration. All sixteen pass before claiming the full-suite M0 gate.
 
 ## M1 — each local host and independent failures
 
@@ -42,7 +42,7 @@ without hidden native registration, duplicate servers or permission grants.
 
 ## M2 — editing, durable saves and cross-app handoffs
 
-For all fifteen app scenarios: inspect a non-sensitive staged input or new native
+For all sixteen app scenarios: inspect a non-sensitive staged input or new native
 document, make one bounded edit, preview, explicitly save/export, reopen, and
 check the actual result. Verify original and staged input hashes when the copy
 must remain unchanged. A useful unsupported-format result must state its limit;
@@ -70,14 +70,15 @@ inspect state and artifacts before any new command. No automatic replay.
 App-specific fidelity requirements remain with the native engines and reviewer:
 pixels/layers, vector artboards/fonts, video time/media, RAW settings, real PDF
 redaction, composition timebases, layout overset/UTF-8 offsets, typed formula
-values, DOCX tracked changes, PPTX slide renders, CAD units and audio duration/mix.
+values, DOCX tracked changes, PPTX slide renders, CAD units, audio duration/mix and
+animation keyframes, frame counts and timing.
 PNG/JPEG/PDF signature checks and OOXML structure checks in this kit are explicitly
 weaker checks, not native reopening or visual approval. Record unresolved warnings.
 
 ## M4 — distribution validation
 
 The reusable plugin is packaged and published through the marketplaces; its
-activation and full fifteen-app acceptance remain gated. Validate the generated
+activation and full sixteen-app acceptance remain gated. Validate the generated
 bundle with installed Claude and the actual supported local Codex workflow
 (release-time install results are in [verification](verification.md)). Check per-user
 trust, namespacing, install/reload/uninstall, and new clean machines without hidden

@@ -273,6 +273,24 @@
       "task": "Reopen the saved .tcraft and compare texture sets, resolution, layers, masks and baked maps with session_inspect, then check each texture textures_export wrote for size, format and channel packing against the chosen preset, and look at viewport_render. A mesh_export is verified by reimporting it, not by the returned path."
     },
     {
+      "id": "anicraft",
+      "app": "anicraft",
+      "status": "not_run",
+      "required_evidence": [
+        "immutable_revision",
+        "binary_sha256",
+        "help_and_flags",
+        "initialize_and_tools_list",
+        "read_only_fixture_call",
+        "headless_no_gui",
+        "native_save_export_reopen",
+        "original_hashes_unchanged",
+        "warnings_reviewed",
+        "failure_and_boundary_test"
+      ],
+      "task": "Import a staged SVG, add a layer with two keyframes and a tween, save the .anicraft under outputs/ and reopen it: compare stage size, fps, scene, layer and keyframe counts with anicraft_document and look at anicraft_render frames. Export a PNG sequence and check its frame count and dimensions. Confirm a path outside the read root is refused and that no AniCraft window opened. A result with left_out or a warning is a partial frame, not a deliverable."
+    },
+    {
       "id": "cross-photo-layout-pdf",
       "apps": [
         "photocraft",

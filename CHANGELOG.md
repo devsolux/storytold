@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- AniCraft joins the catalog as the sixteenth app: `anicraft-cli mcp` with
+  `--automation-read-root` (the workspace) and `--automation-write-root`
+  (outputs/), which its `mcp` requires, pinned to v0.3.0 from upstream release
+  metadata (no Sigstore bundle until the next release-workflow run signs its
+  three archives; not yet executed). New card, acceptance scenario and a
+  vector-to-animation-to-movie handoff guide. The release refresh holds AniCraft
+  at v0.3.0 and `preflight` and `make check` refuse a newer pin
+  (`WINDOWLESS_THROUGH`): its main branch already sends plain `mcp` to the
+  person's open window while agents are on there, and v0.3.0 refuses the
+  `--headless` that would keep a launch out of it, so a newer pin waits for the
+  reviewed catalog change that adds the flag. Releases before 0.3.0 take any
+  `--key value` and have no roots, so `preflight` refuses them too
+  (`ROOTS_SINCE`).
+- Reviewed and not added (ADR-001, source ledger): Craft Anything v0.7.0 keeps
+  every reason it was left out for and now also proxies other MCP servers;
+  SolidCraft v0.66.0, MailCraft v0.18.0 and NoteCraft v0.0.36, from other
+  publishers, each miss a catalog requirement (window-bridging self-registration
+  and no read/write roots; no notarized macOS CLI; no file roots and unknown
+  flags ignored).
 - Launches: FigCraft, PhotoCraft, TextureCraft, WordCraft, MaterialCraft and
   LightCraft now start `mcp --headless`, as VectorCraft already did. Without it
   their pinned releases send each tool call to the person's open app window

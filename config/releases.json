@@ -1,5 +1,28 @@
 {
   "apps": {
+    "anicraft": {
+      "assets": {
+        "linux-x86_64": {
+          "bytes": 35773176,
+          "name": "anicraft-0.3.0-linux-x86_64.tar.gz",
+          "sha256": "c83b78c1293bf37920aefe8bdca4443cf1d53fec450499872fc7fe5243eb114d"
+        },
+        "macos": {
+          "bytes": 24326370,
+          "name": "anicraft-cli-0.3.0-macos-universal.zip",
+          "sha256": "98cad0029ea455448c737bcefa0abac257dd8728fb25147d349a2af52e688607"
+        },
+        "windows-x64": {
+          "bytes": 35927992,
+          "name": "anicraft-0.3.0-windows-x64-portable.zip",
+          "sha256": "0517bb09cd3ba8a053b7f8d44d3c34b5cda834f27501fcb8279b1ae2b6828514"
+        }
+      },
+      "commit": "e2e8a68d6791d088553fb295d6820f2eb72015b7",
+      "smoke_tool": "anicraft_document",
+      "tag": "v0.3.0",
+      "version": "0.3.0"
+    },
     "cadcraft": {
       "assets": {
         "linux-x86_64": {

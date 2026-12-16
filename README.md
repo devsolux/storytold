@@ -5,10 +5,10 @@
 **Local creative work. Native app engines. Verified file handoffs.**
 
 A Claude Code and Codex plugin for the open-source ArtCraft **Craft App Suite**:
-one `craft` Skill drives fifteen local, headless Craft MCP apps (photo, vector,
+one `craft` Skill drives sixteen local, headless Craft MCP apps (photo, vector,
 video, RAW, PDF, layout, spreadsheets, documents, slides, CAD, audio, motion,
-interface design, procedural materials and 3D texture painting) through staged
-copies and verified exports.
+interface design, procedural materials, 3D texture painting and 2D animation)
+through staged copies and verified exports.
 
 [![CI](https://github.com/devsolux/storytold/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devsolux/storytold/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/devsolux/storytold)](https://github.com/devsolux/storytold/releases/latest)
@@ -19,7 +19,7 @@ copies and verified exports.
 
 > **Thank you, ArtCraft team!** Storytold is built on the Craft App Suite, which
 > the [ArtCraft](https://getartcraft.com/) team released as free, open-source
-> software: fifteen creative apps, each written from scratch. We're grateful for
+> software: sixteen creative apps, each written from scratch. We're grateful for
 > their generosity. None of this integration would exist without their work.
 >
 > ❤️ **ArtCraft team** 💚
@@ -41,7 +41,7 @@ copies and verified exports.
 
 ## Overview
 
-Storytold is Devsolux's local integration kit for the fifteen existing Craft
+Storytold is Devsolux's local integration kit for the sixteen existing Craft
 CLI MCP servers. One compact `craft` Skill guides the host; each app keeps its
 own schemas, editing state, rendering and save semantics. Deterministic helpers
 install and pin the CLIs on explicit command, stage files, generate
@@ -53,15 +53,15 @@ User + Claude Code / local Codex
            ├── stdio ── PhotoCraft, VectorCraft, FilmCraft, LightCraft
            ├── stdio ── PdfCraft, EffectCraft, DesignCraft, GridCraft
            ├── stdio ── WordCraft, DeckCraft, CADCraft, SoundCraft
-           └── stdio ── FigCraft, MaterialCraft, TextureCraft
+           └── stdio ── FigCraft, MaterialCraft, TextureCraft, AniCraft
                                 │
                       native engines → durable files
 ```
 
 **What it is**
 
-- One instructional Skill, fifteen on-demand app cards and two workflow guides.
-- Fifteen direct, native stdio MCP registrations, one per app and host.
+- One instructional Skill, sixteen on-demand app cards and two workflow guides.
+- Sixteen direct, native stdio MCP registrations, one per app and host.
 - A standard-library Python CLI (`storytold.py`) that installs, verifies, pins,
   probes and registers the Craft CLIs, but only when you run it.
 
@@ -86,7 +86,7 @@ steps.
 
 **2. Install the native apps.** From a clone, or from the installed plugin
 directory (`<home>/plugins/cache/devsolux-storytold/storytold/<version>/` under
-`~/.claude` or `~/.codex`), set up one app or all fifteen:
+`~/.claude` or `~/.codex`), set up one app or all sixteen:
 
 ```bash
 python3 storytold.py setup --app photocraft
@@ -348,13 +348,15 @@ shows how Storytold launches each app's MCP server.
 | <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | Interface design and prototyping | Read/write roots | [GitHub](https://github.com/storytold/figcraft) | [Website](https://getartcraft.com/apps/figcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/materialcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.materialcraft.png" alt="" width="32" height="32"> | **MaterialCraft** | Procedural PBR materials as node graphs | Read/write roots | [GitHub](https://github.com/storytold/materialcraft) | [Website](https://getartcraft.com/apps/materialcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | 3D texture painting, baking and PBR export | Read/write roots | [GitHub](https://github.com/storytold/texturecraft) | [Website](https://getartcraft.com/apps/texturecraft) |
+| <img src="https://raw.githubusercontent.com/storytold/anicraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.anicraft.png" alt="" width="32" height="32"> | **AniCraft** | 2D vector animation: timelines, keyframes and tweens | Read/write roots | [GitHub](https://github.com/storytold/anicraft) | [Website](https://getartcraft.com/apps/anicraft) |
 
-- **Read/write roots** (eleven apps): launched with native root flags that let
+- **Read/write roots** (twelve apps): launched with native root flags that let
   them read the workspace and write only its `outputs/` directory. PdfCraft
   also keeps its single `--root` on the workspace; both apply. TextureCraft
   loading a `.mcraft` package starts `materialcraft-cli` outside those roots,
   and MaterialCraft opening a package reads the `.sbs` files it instances
-  wherever they are.
+  wherever they are. AniCraft's video export and import start `ffmpeg`
+  outside the roots.
 - **User-wide** (four apps): launched without file-root flags, so they can
   read and write anything your OS user can. `setup` installs and registers
   them only with `--acknowledge-unconfined`; keep them for non-sensitive work
@@ -397,7 +399,7 @@ host session afterwards.
 
 | Option | Effect |
 |---|---|
-| `--app <app>` / `--all` | Select one app (repeatable) or all fifteen. |
+| `--app <app>` / `--all` | Select one app (repeatable) or all sixteen. |
 | `--acknowledge-unconfined` | Also install and register the four user-wide apps. Not evidence of isolation. |
 | `--host {codex,claude}` | Register with the named host only (default: every host CLI on PATH); a named host that is not on PATH fails the run. |
 | `--dry-run` | Preview what a real run would do per app (`keep`, `install`, `upgrade`, `skip` or `refuse`, a download only where one is needed, each registration) and whether it would pass (exit status 1 if not), or, with `--remove`, exactly what would be removed. Changes nothing. |
@@ -471,7 +473,10 @@ so an older installed SoundCraft is refused until `setup --app soundcraft
 DesignCraft before 0.9.0, FigCraft before 0.7.0 and PdfCraft before 0.9.0,
 which refuse the flags, and for FigCraft before 0.19.0, PhotoCraft before
 0.24.0, TextureCraft before 0.7.0, WordCraft before 0.20.2 and MaterialCraft
-before 0.5.0, which refuse `--headless`.
+before 0.5.0, which refuse `--headless`. AniCraft before 0.3.0 ignores the root
+flags as SoundCraft did, and an AniCraft newer than 0.3.0 may route plain `mcp`
+to the open window, so only 0.3.0 is accepted until a reviewed catalog change
+launches it with `--headless`.
 
 ### Remove
 
@@ -481,7 +486,7 @@ python3 ~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/storytold.
 
 Then uninstall the plugin with your host's command under
 [Installation](#installation). `setup --remove --all` first unregisters and
-deletes the fifteen Storytold-managed CLIs and their pins. The workspace and its outputs stay, and so
+deletes the sixteen Storytold-managed CLIs and their pins. The workspace and its outputs stay, and so
 does anything the lock cannot prove Storytold installed. Uninstalling the plugin
 alone would leave the servers registered and running.
 
@@ -495,7 +500,7 @@ never delete, downgrade or swap a CLI, and one installed copy serves both hosts.
 | Where (macOS/Linux) | Windows | What | Written by |
 |---|---|---|---|
 | `~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/`, same under `~/.claude` | same under `%USERPROFILE%` | The plugin: `craft` Skill, docs, `storytold.py`, `config/releases.json`, `config/signatures.json`. No binaries. | `codex plugin add` / `claude plugin install` |
-| `~/.local/opt/craft/bin/` | `%LOCALAPPDATA%\Storytold\craft\bin\` | The fifteen Craft CLIs (`photocraft-cli` … `texturecraft-cli`, 9–263 MB each, depending on the app and platform). Both hosts launch these, e.g. `…/cadcraft-cli mcp`. | `setup` |
+| `~/.local/opt/craft/bin/` | `%LOCALAPPDATA%\Storytold\craft\bin\` | The sixteen Craft CLIs (`photocraft-cli` … `anicraft-cli`, 9–263 MB each, depending on the app and platform). Both hosts launch these, e.g. `…/cadcraft-cli mcp`. | `setup` |
 | `~/.local/state/storytold/` (`$XDG_STATE_HOME/storytold` on Linux) | `%LOCALAPPDATA%\Storytold\state\` | Private state: `installations.lock.json` (pinned hashes), `evidence/` (probe receipts per app), `venv/` (official MCP SDK for the probe), `setup.json` (recorded paths). | `setup` |
 | `~/craft-work-storytold/` | `%USERPROFILE%\craft-work-storytold\` | The workspace: `inputs/`, `outputs/` (exports land here), `receipts/`. | `setup` creates it; the apps fill `outputs/` |
 | `~/.codex/config.toml` and `~/.claude.json` | same | One user-scope MCP registration per app and host, pointing at the absolute CLI path above. | `codex mcp add`, `claude mcp add --scope user`, run by `setup` |
@@ -512,7 +517,7 @@ Every task follows the same loop:
 
 **Inspect → staged copy → native edit → preview → save/export → reopen/verify.**
 
-- **App cards.** The [fifteen app cards](skills/craft/SKILL.md) describe
+- **App cards.** The [sixteen app cards](skills/craft/SKILL.md) describe
   app-specific pitfalls: VectorCraft headless selection, LightCraft library
   locks, PdfCraft explicit saves, DesignCraft UTF-8 byte offsets, GridCraft typed
   formulas, FigCraft page-unit coordinates, media timing and offline warnings.
@@ -553,7 +558,7 @@ make verify-build
 | `make setup` / `make setup-probe` | Create a local `.venv`; then, as an explicit network opt-in, install the hash-locked official MCP SDK (`mcp==2.3.0`). |
 | `make test-sdk` | Exercise the real SDK against a synthetic stdio fixture, not the Craft apps. |
 | `make refresh-releases` / `make sign-releases` | The network steps the release workflow runs (signing needs cosign). |
-| `make setup-confined` | Install, pin, probe and register the eleven root-confined apps on this machine. |
+| `make setup-confined` | Install, pin, probe and register the twelve root-confined apps on this machine. |
 | `make clean` | Remove only marked `.build/` and `dist/`; workspaces and `.venv` stay. |
 
 Builds and tests never commit, push or install; only the explicitly named
@@ -565,8 +570,9 @@ target, and [CONTRIBUTING.md](CONTRIBUTING.md) describes the contribution rules.
 The offline core suite, the official MCP SDK contract test, strict Claude
 manifest validation, and Claude Code and Codex installation with Skill
 discovery have been run. `setup` has installed, probed and Sigstore-verified
-all fifteen Craft CLIs on macOS, Linux and Windows runners, and on a developer
-Mac as well. That is protocol-level evidence, not native acceptance:
+the first fifteen Craft CLIs on macOS, Linux and Windows runners, and on a
+developer Mac as well; AniCraft, added last, has not run yet. That is
+protocol-level evidence, not native acceptance:
 the gates in [acceptance](docs/acceptance.md) remain the operator's to run. No
 Antigravity, DeepSeek Harness, Cursor, Copilot, VS Code or Windsurf host has
 loaded the plugin yet. The
@@ -577,7 +583,7 @@ each release from documentary evidence.
 
 | Path | Responsibility |
 |---|---|
-| `skills/craft/` | One instructional Skill, fifteen app cards and two workflows |
+| `skills/craft/` | One instructional Skill, sixteen app cards and two workflows |
 | `config/` | Reviewed launch catalog, release manifest and Sigstore bundle store, inactive templates, example lock and env |
 | `storytold_tools/`, `storytold.py` | Deterministic CLI and optional short-lived SDK probe |
 | `scripts/`, `Makefile` | Offline checks, tests, guarded builds and packaging |

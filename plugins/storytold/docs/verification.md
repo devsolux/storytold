@@ -1,13 +1,35 @@
 # Verification status — 1.6.11
 
 Native application and host *acceptance* (M0–M4) remain **not run**: this
-repository neither ships nor executes Craft binaries. All fifteen CLIs have
+repository neither ships nor executes Craft binaries. The first fifteen CLIs have
 passed the native probe through runner-run `setup` on GitHub runners, and all fifteen
 through operator-run `setup` on a developer Mac (FigCraft there since October 18,
-MaterialCraft and TextureCraft since November 13, 2026; tables below). That is M0-level evidence, not acceptance.
+MaterialCraft and TextureCraft since November 13, 2026; tables below). AniCraft, added to the
+catalog on December 16, 2026, has not run anywhere yet. That is M0-level evidence, not acceptance.
 PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are the acceptance
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
+
+## AniCraft in the catalog, unreleased — December 16, 2026
+
+AniCraft v0.3.0 joins the catalog with both roots; the source review, the version window
+(`ROOTS_SINCE` 0.3.0, `WINDOWLESS_THROUGH` 0.3.0) and why Craft Anything, SolidCraft,
+MailCraft and NoteCraft stay out are in the
+[source ledger](source-ledger.md#anicraft-added-five-craft-named-apps-reviewed--2026-12-16).
+macOS (Darwin 27, arm64) with Python **3.11.18**:
+
+| Gate | Result |
+|---|---|
+| `make check` | Passed, **98 checks**, 18 native scenario definitions, none executed: the new `release-manifest-pins-take-the-launch-flags` and `release-manifest-pins-no-open-window-route` hold every pin between its root/`--headless` floor and its windowless ceiling. |
+| `make test` | **321 tests**, no failures or skips: preflight accepts only an AniCraft label that reads as 0.3.0 (newer, older, unreadable, nightly and suffixed labels refused); the release refresh keeps the reviewed AniCraft row when upstream publishes a newer one, with `--accept` too, reads nothing past a held release's tag (so one without assets or with a nightly tag stops nothing) and still moves the other apps; `make check` refuses a manifest that pins AniCraft at 0.4.0 or 0.2.1. |
+| `make build`, `make verify-build` | Passed; the plugin carries the AniCraft card, and the regenerated `config/claude.mcp.example.json` and `config/portable.mcp.example.json` list `anicraft` with its two roots. |
+| `setup --app anicraft --dry-run` | `would_pass`, `installed_no_host_cli`, `sigstore_bundle: false`: it would download `anicraft-cli-0.3.0-macos-universal.zip` (24,326,370 bytes) from the v0.3.0 GitHub release. Scratch `HOME`, environment cleared except `PATH=/usr/bin:/bin`; nothing written. |
+
+**Not run:** `setup --app anicraft` (download, checksum, notarization, staging and probe),
+so no AniCraft binary has executed here: its tools, protocol version and smoke call rest on
+the source review. AniCraft's three archives have no Sigstore bundle until the release
+workflow's next run from `main` signs them, and its `verify` jobs are the first Linux and
+Windows runs. Its acceptance scenario has not run. The other fifteen launches are unchanged.
 
 ## `--headless` for six launches, unreleased — December 14, 2026
 

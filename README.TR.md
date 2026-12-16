@@ -6,10 +6,11 @@
 aktarımları.**
 
 Açık kaynaklı ArtCraft **Craft App Suite** için bir Claude Code ve Codex
-eklentisi: tek bir `craft` Skill'i, on beş yerel, başsız (headless) Craft MCP
+eklentisi: tek bir `craft` Skill'i, on altı yerel, başsız (headless) Craft MCP
 uygulamasını (fotoğraf, vektör, video, RAW, PDF, mizanpaj, hesap tablosu, belge,
-sunum, CAD, ses, hareketli grafik, arayüz tasarımı, prosedürel malzeme ve 3D doku
-boyama) hazırlanmış kopyalar ve doğrulanmış dışa aktarımlar üzerinden yönetir.
+sunum, CAD, ses, hareketli grafik, arayüz tasarımı, prosedürel malzeme, 3D doku
+boyama ve 2D animasyon) hazırlanmış kopyalar ve doğrulanmış dışa aktarımlar
+üzerinden yönetir.
 
 [![CI](https://github.com/devsolux/storytold/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devsolux/storytold/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/devsolux/storytold)](https://github.com/devsolux/storytold/releases/latest)
@@ -20,7 +21,7 @@ boyama) hazırlanmış kopyalar ve doğrulanmış dışa aktarımlar üzerinden 
 
 > **Teşekkürler, ArtCraft ekibi!** Storytold, [ArtCraft](https://getartcraft.com/)
 > ekibinin ücretsiz ve açık kaynaklı yazılım olarak yayımladığı Craft App Suite
-> üzerine kuruludur: her biri sıfırdan yazılmış on beş yaratıcı uygulama. Bu
+> üzerine kuruludur: her biri sıfırdan yazılmış on altı yaratıcı uygulama. Bu
 > cömertlik için minnettarız. Onların emeği olmasaydı bu entegrasyon var
 > olmazdı.
 >
@@ -43,7 +44,7 @@ boyama) hazırlanmış kopyalar ve doğrulanmış dışa aktarımlar üzerinden 
 
 ## Genel bakış
 
-Storytold, Devsolux'un on beş mevcut Craft CLI MCP sunucusu için yerel
+Storytold, Devsolux'un on altı mevcut Craft CLI MCP sunucusu için yerel
 entegrasyon kitidir. Küçük bir `craft` Skill'i host'u yönlendirir; her uygulama
 kendi şemalarını, düzenleme durumunu, render ve kaydetme davranışını korur.
 Deterministik yardımcılar CLI'leri yalnızca açık komutla kurar ve sabitler,
@@ -56,16 +57,16 @@ Kullanıcı + Claude Code / yerel Codex
            ├── stdio ── PhotoCraft, VectorCraft, FilmCraft, LightCraft
            ├── stdio ── PdfCraft, EffectCraft, DesignCraft, GridCraft
            ├── stdio ── WordCraft, DeckCraft, CADCraft, SoundCraft
-           └── stdio ── FigCraft, MaterialCraft, TextureCraft
+           └── stdio ── FigCraft, MaterialCraft, TextureCraft, AniCraft
                                 │
                       yerel motorlar → kalıcı dosyalar
 ```
 
 **Ne olduğu**
 
-- Tek bir yönlendirici Skill, gerektiğinde yüklenen on beş uygulama kartı ve iki
+- Tek bir yönlendirici Skill, gerektiğinde yüklenen on altı uygulama kartı ve iki
   iş akışı rehberi.
-- Uygulama ve host başına bir tane olmak üzere on beş doğrudan, yerel stdio MCP
+- Uygulama ve host başına bir tane olmak üzere on altı doğrudan, yerel stdio MCP
   kaydı.
 - Craft CLI'lerini kuran, doğrulayan, sabitleyen, yoklayan ve kaydeden, yalnızca
   standart kütüphaneyle yazılmış bir Python CLI'si (`storytold.py`); ama yalnızca
@@ -94,7 +95,7 @@ verir.
 **2. Yerel uygulamaları kurun.** Bir klondan ya da kurulu eklenti dizininden
 (`~/.claude` veya `~/.codex` altında
 `<home>/plugins/cache/devsolux-storytold/storytold/<version>/`) tek bir
-uygulamayı ya da on beşini birden kurun:
+uygulamayı ya da on altısını birden kurun:
 
 ```bash
 python3 storytold.py setup --app photocraft
@@ -364,14 +365,16 @@ sütunu, Storytold'un her uygulamanın MCP sunucusunu nasıl başlattığını g
 | <img src="https://raw.githubusercontent.com/storytold/figcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.figcraft.png" alt="" width="32" height="32"> | **FigCraft** | Arayüz tasarımı ve prototipleme | Okuma/yazma kökleri | [GitHub](https://github.com/storytold/figcraft) | [Web sitesi](https://getartcraft.com/apps/figcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/materialcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.materialcraft.png" alt="" width="32" height="32"> | **MaterialCraft** | Düğüm grafikleriyle prosedürel PBR malzemeleri | Okuma/yazma kökleri | [GitHub](https://github.com/storytold/materialcraft) | [Web sitesi](https://getartcraft.com/apps/materialcraft) |
 | <img src="https://raw.githubusercontent.com/storytold/texturecraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.texturecraft.png" alt="" width="32" height="32"> | **TextureCraft** | 3D doku boyama, pişirme ve PBR dışa aktarımı | Okuma/yazma kökleri | [GitHub](https://github.com/storytold/texturecraft) | [Web sitesi](https://getartcraft.com/apps/texturecraft) |
+| <img src="https://raw.githubusercontent.com/storytold/anicraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.anicraft.png" alt="" width="32" height="32"> | **AniCraft** | 2D vektör animasyonu: zaman çizelgeleri, anahtar kareler ve ara geçişler | Okuma/yazma kökleri | [GitHub](https://github.com/storytold/anicraft) | [Web sitesi](https://getartcraft.com/apps/anicraft) |
 
-- **Okuma/yazma kökleri** (on bir uygulama): çalışma alanını okumalarına ve
+- **Okuma/yazma kökleri** (on iki uygulama): çalışma alanını okumalarına ve
   yalnızca onun `outputs/` dizinine yazmalarına izin veren yerel kök
   bayraklarıyla başlatılır. PdfCraft ayrıca çalışma alanındaki tek `--root`
   kökünü korur; ikisi birlikte geçerlidir. TextureCraft bir `.mcraft` paketi
   yüklerken bu köklerin dışında `materialcraft-cli` başlatır; MaterialCraft
   bir paketi açarken örneklediği `.sbs` dosyalarını nerede olurlarsa olsunlar
-  okur.
+  okur. AniCraft video dışa ve içe aktarımı için köklerin dışında `ffmpeg`
+  başlatır.
 - **Kullanıcı geneli** (dört uygulama): dosya kökü bayrağı olmadan başlatılır,
   bu yüzden işletim sistemi kullanıcınızın erişebildiği her şeyi okuyup
   yazabilir. `setup` bunları yalnızca `--acknowledge-unconfined` ile kurar ve
@@ -417,7 +420,7 @@ bir host oturumu başlatın.
 
 | Seçenek | Etkisi |
 |---|---|
-| `--app <app>` / `--all` | Tek bir uygulamayı (tekrarlanabilir) ya da on beşinin tamamını seçer. |
+| `--app <app>` / `--all` | Tek bir uygulamayı (tekrarlanabilir) ya da on altısının tamamını seçer. |
 | `--acknowledge-unconfined` | Kullanıcı genelindeki dört uygulamayı da kurar ve kaydeder. Yalıtım kanıtı değildir. |
 | `--host {codex,claude}` | Yalnızca belirtilen host'a kaydeder (varsayılan: PATH'teki her host CLI'si); PATH'te olmayan belirtilmiş bir host çalıştırmayı başarısız kılar. |
 | `--dry-run` | Gerçek bir çalıştırmanın her uygulama için ne yapacağını (`keep`, `install`, `upgrade`, `skip` veya `refuse`, yalnızca gerektiğinde indirme, her kayıt) ve başarılı olup olmayacağını (olmayacaksa çıkış kodu 1) ya da `--remove` ile birlikte tam olarak neyin kaldırılacağını önizler. Hiçbir şeyi değiştirmez. |
@@ -496,7 +499,10 @@ Bayrakları reddeden 0.8.0 öncesi DeckCraft, 0.9.0 öncesi DesignCraft, 0.7.0
 öncesi FigCraft ve 0.9.0 öncesi PdfCraft için de, `--headless` bayrağını
 reddeden 0.19.0 öncesi FigCraft, 0.24.0 öncesi PhotoCraft, 0.7.0 öncesi
 TextureCraft, 0.20.2 öncesi WordCraft ve 0.5.0 öncesi MaterialCraft için de
-aynısı geçerlidir.
+aynısı geçerlidir. 0.3.0 öncesi AniCraft, eski SoundCraft gibi kök bayraklarını
+yok sayar; 0.3.0 sonrası bir AniCraft ise düz `mcp` çağrısını açık pencereye
+yönlendirebilir. Bu yüzden, incelenmiş bir katalog değişikliği onu `--headless`
+ile başlatana kadar yalnızca 0.3.0 kabul edilir.
 
 ### Kaldırma
 
@@ -505,7 +511,7 @@ python3 ~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/storytold.
 ```
 
 Ardından eklentiyi host'unuzun [Kurulum](#kurulum) altındaki komutuyla kaldırın.
-`setup --remove --all` önce Storytold'un yönettiği on beş CLI'nin kaydını
+`setup --remove --all` önce Storytold'un yönettiği on altı CLI'nin kaydını
 kaldırır, ikili dosyaları ve sabitlemeleri siler. Çalışma alanı ve çıktılar
 kalır; kilidin Storytold tarafından kurulduğunu kanıtlayamadığı hiçbir şey de
 silinmez. Yalnızca eklentiyi kaldırmak sunucuları kayıtlı ve çalışır durumda
@@ -522,7 +528,7 @@ setup --list` kullanılan yolları yazdırır.
 | Nerede (macOS/Linux) | Windows | Ne | Kim yazar |
 |---|---|---|---|
 | `~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/`, `~/.claude` altında da aynı | `%USERPROFILE%` altında aynı | Eklenti: `craft` Skill'i, belgeler, `storytold.py`, `config/releases.json`, `config/signatures.json`. İkili dosya yok. | `codex plugin add` / `claude plugin install` |
-| `~/.local/opt/craft/bin/` | `%LOCALAPPDATA%\Storytold\craft\bin\` | On beş Craft CLI'si (`photocraft-cli` … `texturecraft-cli`, uygulamaya ve platforma göre her biri 9–263 MB). Her iki host da bunları başlatır, örn. `…/cadcraft-cli mcp`. | `setup` |
+| `~/.local/opt/craft/bin/` | `%LOCALAPPDATA%\Storytold\craft\bin\` | On altı Craft CLI'si (`photocraft-cli` … `anicraft-cli`, uygulamaya ve platforma göre her biri 9–263 MB). Her iki host da bunları başlatır, örn. `…/cadcraft-cli mcp`. | `setup` |
 | `~/.local/state/storytold/` (Linux'ta `$XDG_STATE_HOME/storytold`) | `%LOCALAPPDATA%\Storytold\state\` | Özel durum: `installations.lock.json` (sabitlenmiş özetler), `evidence/` (uygulama başına yoklama makbuzları), `venv/` (yoklama için resmi MCP SDK), `setup.json` (kaydedilen yollar). | `setup` |
 | `~/craft-work-storytold/` | `%USERPROFILE%\craft-work-storytold\` | Çalışma alanı: `inputs/`, `outputs/` (dışa aktarımlar buraya düşer), `receipts/`. | `setup` oluşturur; uygulamalar `outputs/` dizinini doldurur |
 | `~/.codex/config.toml` ve `~/.claude.json` | aynı | Uygulama ve host başına, yukarıdaki mutlak CLI yoluna işaret eden tek bir kullanıcı kapsamlı MCP kaydı. | `codex mcp add`, `claude mcp add --scope user`; `setup` çalıştırır |
@@ -540,7 +546,7 @@ Her görev aynı döngüyü izler:
 **İncele → hazırlanmış kopya → yerel düzenleme → önizleme → kaydet/dışa aktar
 → yeniden aç/doğrula.**
 
-- **Uygulama kartları.** [On beş uygulama kartı](skills/craft/SKILL.md)
+- **Uygulama kartları.** [On altı uygulama kartı](skills/craft/SKILL.md)
   uygulamaya özgü tuzakları anlatır: VectorCraft'ta başsız seçim, LightCraft
   kütüphane kilitleri, PdfCraft'ta açık kaydetme, DesignCraft UTF-8 bayt
   konumları, GridCraft'ta tipli formüller, FigCraft'ta sayfa birimleri, medya
@@ -584,7 +590,7 @@ make verify-build
 | `make setup` / `make setup-probe` | Yerel bir `.venv` oluşturur; ardından açık bir ağ tercihi olarak özet kilitli resmi MCP SDK'yı (`mcp==2.3.0`) kurar. |
 | `make test-sdk` | Gerçek SDK'yı Craft uygulamalarına değil, sentetik bir stdio fikstürüne karşı sınar. |
 | `make refresh-releases` / `make sign-releases` | Sürüm iş akışının çalıştırdığı ağ adımları (imzalama cosign gerektirir). |
-| `make setup-confined` | Kök sınırlı on bir uygulamayı bu makinede kurar, sabitler, yoklar ve kaydeder. |
+| `make setup-confined` | Kök sınırlı on iki uygulamayı bu makinede kurar, sabitler, yoklar ve kaydeder. |
 | `make clean` | Yalnızca işaretli `.build/` ve `dist/` dizinlerini kaldırır; çalışma alanları ve `.venv` kalır. |
 
 Derlemeler ve testler asla commit, push ya da kurulum yapmaz; yalnızca adıyla
@@ -596,9 +602,9 @@ açıklar.
 
 Çevrimdışı çekirdek testleri, resmi MCP SDK sözleşme testi, sıkı Claude
 manifest doğrulaması ve Skill keşfiyle Claude Code ve Codex kurulumu
-çalıştırıldı. `setup`, on beş Craft CLI'sinin tümünü macOS, Linux ve Windows
+çalıştırıldı. `setup`, ilk on beş Craft CLI'sinin tümünü macOS, Linux ve Windows
 runner'larında kurdu, yokladı ve Sigstore ile doğruladı; tümünü ayrıca bir
-geliştirici Mac'inde de. Bu, protokol düzeyinde bir kanıttır, yerel kabul değildir:
+geliştirici Mac'inde de. En son eklenen AniCraft henüz çalıştırılmadı. Bu, protokol düzeyinde bir kanıttır, yerel kabul değildir:
 [kabul](docs/acceptance.md) belgesindeki aşamaları çalıştırmak işletmeciye
 kalır. Henüz hiçbir Antigravity, DeepSeek Harness, Cursor, Copilot, VS Code
 ya da Windsurf host'u eklentiyi yüklemedi.
@@ -609,7 +615,7 @@ ya da Windsurf host'u eklentiyi yüklemedi.
 
 | Yol | Sorumluluk |
 |---|---|
-| `skills/craft/` | Tek yönlendirici Skill, on beş uygulama kartı ve iki iş akışı |
+| `skills/craft/` | Tek yönlendirici Skill, on altı uygulama kartı ve iki iş akışı |
 | `config/` | Gözden geçirilmiş başlatma kataloğu, sürüm manifesti ve Sigstore paket deposu, pasif şablonlar, örnek kilit ve ortam |
 | `storytold_tools/`, `storytold.py` | Deterministik CLI ve isteğe bağlı kısa ömürlü SDK yoklaması |
 | `scripts/`, `Makefile` | Çevrimdışı denetimler, testler, korumalı derlemeler ve paketleme |

@@ -4,7 +4,8 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from storytold_tools.catalog import APP_IDS,HEADLESS,HEADLESS_SINCE,load_catalog,selected,load_lock,inventory,templates,preflight
+from storytold_tools.catalog import (APP_IDS,HEADLESS,HEADLESS_SINCE,ROOTS_SINCE,WINDOWLESS_THROUGH,launchable,load_catalog,selected,load_lock,
+                                      inventory,templates,preflight,windowless)
 from storytold_tools.common import ROOT,encoded,StorytoldError
 from tests.support import WorkspaceCase
 
@@ -24,6 +25,8 @@ class CatalogTests(WorkspaceCase):
         # MaterialCraft keeps its short root spelling (the --automation-* aliases arrived in 0.2.0, after its review).
         self.assertEqual(self.catalog['materialcraft']['args'],['mcp','--headless','--read-root','{work}','--write-root','{outputs}'])
         self.assertEqual(self.catalog['texturecraft']['args'],['mcp','--headless','--automation-read-root','{work}','--automation-write-root','{outputs}'])
+        # AniCraft 0.3.0 has no open-window route and refuses `--headless` as unknown (WINDOWLESS_THROUGH).
+        self.assertEqual(self.catalog['anicraft']['args'],['mcp','--automation-read-root','{work}','--automation-write-root','{outputs}'])
     def test_newly_rooted_apps_need_the_release_that_added_the_flags(self):
         # These releases refuse unknown mcp flags, so an older pin would not start; preflight refuses it before any launch.
         # FigCraft took the roots in 0.7.0 and `--headless` in 0.19.0; the launch needs both.
@@ -51,6 +54,27 @@ class CatalogTests(WorkspaceCase):
         # LightCraft's `mcp` has taken the flag since 0.1.0: no release gate.
         self.pins['apps']['lightcraft']['version']='synthetic-test-only';self.save_pins()
         self.assertEqual(self.pf(['lightcraft'])['launches'][0]['args'],['mcp','--headless','--compact'])
+    def test_windowless_apps_launch_only_the_reviewed_release(self):
+        # AniCraft's main branch sends plain `mcp` to the person's open window, and the catalog launches it without
+        # `--headless`: a newer or unreadable pin must not start. Releases before 0.3.0 take any `--key value` and have no
+        # roots, so the window is exactly the reviewed release.
+        self.assertFalse(set(WINDOWLESS_THROUGH)&HEADLESS)
+        self.assertEqual(WINDOWLESS_THROUGH,{'anicraft':(0,3,0)});self.assertEqual(ROOTS_SINCE['anicraft'],(0,3,0))
+        for label,message in (('0.3.1 (v0.3.1, synthetic)','is newer than 0.3.0'),('v0.4.0','is newer than 0.3.0'),
+                              ('1.0.0 (v1.0.0, synthetic)','is newer than 0.3.0'),('0.2.1 (v0.2.1, synthetic)','predates its root flags'),
+                              ('synthetic-test-only','predates its root flags'),('0.3.0-nightly.20261212','predates its root flags'),
+                              ('0.3.0abc','predates its root flags')):
+            with self.subTest(label=label):
+                self.assertFalse(launchable('anicraft',label))
+                self.pins['apps']['anicraft']['version']=label;self.save_pins()
+                with self.assertRaisesRegex(StorytoldError,message):self.pf(['anicraft'])
+        self.assertFalse(windowless('anicraft','0.3.1'));self.assertFalse(windowless('anicraft','unreadable'))
+        self.assertTrue(windowless('photocraft','synthetic-test-only'))
+        for label in ('0.3.0 (v0.3.0, synthetic)','v0.3.0'):
+            self.assertTrue(launchable('anicraft',label))
+            self.pins['apps']['anicraft']['version']=label;self.save_pins()
+            x=self.pf(['anicraft'],ack=False)['launches'][0]
+            self.assertEqual(x['args'],['mcp','--automation-read-root',str(self.work),'--automation-write-root',str(self.work/'outputs')])
     def test_roots_need_a_release_that_honours_them(self):
         # SoundCraft before 0.7.0 ignores unknown mcp flags, so an older or unreadable pin must not launch with roots.
         for label in ('0.6.1 (v0.6.1, synthetic)','synthetic-test-only','v0.6.9','0.7.0-rc1','٠.٧.٠','0.7.0abc'):
