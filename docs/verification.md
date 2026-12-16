@@ -25,13 +25,15 @@ release. macOS (Darwin 27, arm64) with Python **3.11.18**:
 | `make release-metadata` | Wrote an unsigned `dist/storytold-release-metadata.json`: 16 apps, 45 Sigstore bundles, serial = issue time, 45-day expiry. |
 | CLI in a scratch home | Under `env -i` with a scratch `HOME`, `setup --app soundcraft --release-metadata <that file> --dry-run` predicted `install` of the pinned v0.21.0 with `signature_verified: false`, wrote no file and ran nothing; the same run without `--dry-run` stopped at "no Sigstore bundle beside the release metadata" before creating any folder. |
 | `doctor` on this Mac | Read-only: `schema_version` 2, `release_metadata.source` `bundled`; PhotoCraft's last probe `cached` (evidence of November 13 for the pinned binary), its connection and acceptance `not_checked`. |
+| CI, push of `8fd0ef7` | [Run 49793685515](https://github.com/devsolux/storytold/actions/runs/49793685515) passed: `core` on Ubuntu, macOS and Windows with Python 3.11 and 3.13 ran **342 tests** (the 20 release-metadata tests included, none skipped) and **101 checks** with no failures; `sdk-contract` passed. |
 
 **Not run:** a document signed by the release workflow (signing needs its GitHub OIDC
 identity, so no client has verified a real signature), any publication of a document,
 and the real-upstream demonstration: every pin is its app's newest release today and the
 seven holds exclude what their `main` branches would bring, so no real newer compatible
 release exists to adopt. That criterion stays **pending**; the fixtures prove the
-lifecycle logic only. Linux and Windows ran no part of this change.
+lifecycle logic only. On Linux and Windows only those offline fixture tests ran (in CI); no
+native binary, real cosign verification or `setup` against a real release ran there for this change.
 
 ## Six non-headless apps held at their reviewed pins, unreleased — December 16, 2026
 
