@@ -197,10 +197,13 @@ Maintainers refresh the manifest with `make refresh-releases` and review the
 diff; `python scripts/refresh_releases.py --accept <app>` lets one app through
 the downgrade/re-publish guard after its upstream change was reviewed by hand
 (the workflow never passes it). An app in `WINDOWLESS_THROUGH`
-(`storytold_tools/catalog.py`, AniCraft at 0.3.0) is held at its reviewed pin when
-upstream releases a newer version, `--accept` or not, and the report lists it under
-`held`: that release may route plain `mcp` to the person's open window, so the pin
-moves only with the reviewed catalog change that launches it with `--headless`. `make sign-releases` (cosign required)
+(`storytold_tools/catalog.py`: AniCraft at 0.3.0, FilmCraft at 0.21.1, PdfCraft at
+0.23.2, EffectCraft at 0.26.0, GridCraft at 0.20.0, DesignCraft at 0.22.0 and
+CADCraft at 0.21.0) is held at its reviewed pin when upstream releases a newer
+version, `--accept` or not, and the report lists it under `held`: that release may
+route the catalog's launch to the person's open window, so the pin moves only with
+the reviewed catalog change that launches it with `--headless`. Until then the
+release workflow moves only the other nine apps' pins. `make sign-releases` (cosign required)
 downloads and signs CLIs that have no current bundle. Each of the refresh's up to 48
 small metadata requests, each download and each signing is tried up to three
 times (15 s, then 45 s apart) on a dropped connection, a 5xx or a 429, every
@@ -578,7 +581,8 @@ TextureCraft before 0.7.0, WordCraft before 0.20.2 and MaterialCraft before
 call reaches the person's open window. AniCraft before 0.3.0 ignores unknown
 `mcp` flags as SoundCraft did, and one after 0.3.0 may route plain `mcp` to the
 open window (`WINDOWLESS_THROUGH`), so `preflight` accepts only an AniCraft pin
-that reads as 0.3.0. What a
+that reads as 0.3.0. It refuses a FilmCraft, PdfCraft, EffectCraft, GridCraft,
+DesignCraft or CADCraft pin newer than its reviewed release the same way. What a
 failure leaves behind: download, checksum, provenance, preflight or probe
 failure → nothing changed, `evidence/<app>-candidate.json` kept; failure during
 the file replace → the old file (the replace is atomic) and a `reverted`

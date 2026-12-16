@@ -505,7 +505,10 @@ DeckCraft vor 0.8.0, DesignCraft vor 0.9.0, FigCraft vor 0.7.0 und PdfCraft vor
 0.5.0, die `--headless` ablehnen. AniCraft vor 0.3.0 ignoriert die Wurzel-Flags
 wie früher SoundCraft, und ein AniCraft nach 0.3.0 kann ein einfaches `mcp` an
 das offene Fenster weiterleiten; daher wird nur 0.3.0 angenommen, bis eine
-geprüfte Katalogänderung es mit `--headless` startet.
+geprüfte Katalogänderung es mit `--headless` startet. Aus demselben Grund bleiben
+FilmCraft, PdfCraft, EffectCraft, GridCraft, DesignCraft und CADCraft auf ihren
+aktuellen Pins: ein neueres Release wird abgelehnt, bis diese Änderung auch für
+sie kommt.
 
 ### Entfernen
 

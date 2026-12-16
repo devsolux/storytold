@@ -10,6 +10,23 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
+## Six non-headless apps held at their reviewed pins, unreleased — December 16, 2026
+
+FilmCraft, PdfCraft, EffectCraft, GridCraft, DesignCraft and CADCraft join AniCraft in
+`WINDOWLESS_THROUGH`, each at its current pin; SoundCraft and DeckCraft stay free. The
+source review of each pinned tag and main branch is in the
+[source ledger](source-ledger.md#six-non-headless-apps-held-at-their-reviewed-pins--2026-12-16).
+No pin, launch or binary changed. macOS (Darwin 27, arm64) with Python **3.11.18**:
+
+| Gate | Result |
+|---|---|
+| `make check` | Passed, **98 checks**; every manifest pin is at or below its hold. |
+| `make test` | **322 tests**, no failures or skips: each held app refuses a newer pin in `preflight` and accepts its reviewed one; every app is launched headless, held, or SoundCraft or DeckCraft; the release refresh keeps all seven held rows while DeckCraft moves; `make check` refuses a manifest that pins GridCraft at 0.21.0. Dropping GridCraft from the hold fails the catalog test. |
+| `make build`, `make verify-build` | Passed; the six cards, `safety.md` and the operations guide name the hold. |
+
+**Not run:** no binary was downloaded or executed for this change; the open-window routes on
+the main branches rest on the source review.
+
 ## AniCraft in the catalog, unreleased — December 16, 2026
 
 AniCraft v0.3.0 joins the catalog with both roots; the source review, the version window

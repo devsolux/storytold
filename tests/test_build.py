@@ -163,6 +163,7 @@ class BuildTests(WorkspaceCase):
             # AniCraft is held at 0.3.0: a newer pin may reach the open window, an older one has no roots.
             ('config/releases.json',repin('anicraft','0.4.0'),'anicraft: pinned past the last release reviewed without an open-window route'),
             ('config/releases.json',repin('anicraft','0.2.1'),'anicraft: pinned before the release that takes the catalog launch flags'),
+            ('config/releases.json',repin('gridcraft','0.21.0'),'gridcraft: pinned past the last release reviewed without an open-window route'),
             (build_py,once("'private':True,","'private':True,'scripts':{'postinstall':'node x.js'},"),'scripts'),
             (build_py,once("'private':True,","'private':True,'main':'index.js',"),'DSH package.json'),
             (build_py,once("'engines':{'dsh':DSH_COMPATIBILITY}","'engines':{'dsh':'*'}"),'engines.dsh'),

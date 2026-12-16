@@ -9,7 +9,7 @@ Each of the up to 48 requests is tried up to three times (15 s, then 45 s apart)
 dropped connection, a 5xx or a 429, so one GitHub hiccup does not cost the refresh
 run; any other HTTP error, such as a release without SHA256SUMS.txt, is final.
 An app in WINDOWLESS_THROUGH keeps its reviewed pin when its latest release is newer:
-that release may send plain `mcp` to the person's open window, and only a reviewed
+that release may send the catalog's launch to the person's open window, and only a reviewed
 catalog change that adds `--headless` lets the pin move (the report lists it as held;
 its assets and commit are not read, and an unreadable or pre-release tag is held too).
 """

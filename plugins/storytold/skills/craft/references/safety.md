@@ -38,9 +38,11 @@ still lacks it until `setup --app <app> --upgrade --replace` rewrites it, so cal
 agent_folders first in those apps: if its folders are not the workspace and outputs/, stop
 and ask before reading or writing. LightCraft's agent_folders reports `confined: false` on
 either route, so use its card's check instead. Never turn on the flag or the switch, and
-never remove `--headless` from a launch. AniCraft's pinned release has no such route and refuses
-`--headless`; its main branch adds the route, so `setup`, preflight and the release refresh keep it
-at the reviewed release until a reviewed catalog change launches it with `--headless`.
+never remove `--headless` from a launch. The pinned releases of AniCraft, FilmCraft, PdfCraft,
+EffectCraft, GridCraft, DesignCraft and CADCraft have no such route (AniCraft's refuses `--headless`);
+their main branches add it for the launch Storytold uses, so `setup`, preflight and the release
+refresh keep each at its reviewed release until a reviewed catalog change launches it with
+`--headless`. SoundCraft's and DeckCraft's main branches keep a launch with roots headless.
 
 Do not enable control ports, --connect, --bridge, --attach, scripts (CADCraft's AutoLISP
 included), macros, move-import or

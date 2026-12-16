@@ -502,7 +502,10 @@ TextureCraft, 0.20.2 öncesi WordCraft ve 0.5.0 öncesi MaterialCraft için de
 aynısı geçerlidir. 0.3.0 öncesi AniCraft, eski SoundCraft gibi kök bayraklarını
 yok sayar; 0.3.0 sonrası bir AniCraft ise düz `mcp` çağrısını açık pencereye
 yönlendirebilir. Bu yüzden, incelenmiş bir katalog değişikliği onu `--headless`
-ile başlatana kadar yalnızca 0.3.0 kabul edilir.
+ile başlatana kadar yalnızca 0.3.0 kabul edilir. FilmCraft, PdfCraft,
+EffectCraft, GridCraft, DesignCraft ve CADCraft da aynı nedenle mevcut
+sürümlerinde tutulur: bu değişiklik onlar için de yapılana kadar daha yeni bir
+sürüm reddedilir.
 
 ### Kaldırma
 

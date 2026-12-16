@@ -5503,3 +5503,56 @@ would reopen it.
 ArtCraft-X and CraftHub, named in ADR-001's earlier recheck, still have no stable release.
 The catalog now holds sixteen apps; none of the other four reviewed here can be added
 without weakening one of the boundaries above.
+
+## Six non-headless apps held at their reviewed pins — 2026-12-16
+
+The December 14 review found `when-closed` on every app's main branch, yet eight apps are
+still launched without `--headless`, and the release workflow moves pins on its own. A
+release that brings the route would then have reached the person's open window under the
+catalog's unchanged launch, unreviewed. Each of the eight was read at its pinned tag and at
+`main` (shallow sparse checkouts of the Rust sources, read with `grep` and `sed`; nothing
+built or run), with the catalog's exact launch in mind. Every pin is its app's latest stable
+release, and every tag commit matches `config/releases.json`.
+
+At the pinned tags (FilmCraft v0.21.1 `b2853f1`, PdfCraft v0.23.2 `1955e56`, EffectCraft
+v0.26.0 `c933914`, GridCraft v0.20.0 `fc9fd45`, DesignCraft v0.22.0 `d1cedf0`, CADCraft
+v0.21.0 `8c0f765`, SoundCraft v0.21.0 `8e70093`, DeckCraft v0.20.0 `99f845c`) no CLI source
+names `when-closed`, an AI-MCP check, `agent-connection`, a control-port discovery or an app
+launcher, and none parses an `mcp --headless` (PdfCraft's two `--headless` strings start
+LibreOffice). The window is reachable only through `--bridge` or `--connect`, which the
+catalog never passes; CADCraft's `McpTarget` (`apps/cadcraft-cli/src/args.rs`), for one, is
+`Headless` whenever `--connect` is absent.
+
+On `main` (2026-12-15 and 16), the catalog's launch:
+
+- FilmCraft (`49d7d51`), `mcp`: `apps/filmcraft-cli/src/main.rs:630-640` serves
+  `FilmcraftMcp::live` unless `--headless`, `--project` or `--demo`. Held at 0.21.1.
+- GridCraft (`8817870`), `mcp`: `apps/gridcraft-cli/src/main.rs:610-623` builds a
+  `LiveBackend` with the app launcher unless `--headless`, `--in` or `--sample`. Held at
+  0.20.0.
+- CADCraft (`8a193ea`), `mcp`: `apps/cadcraft-cli/src/args.rs:556-559` returns
+  `McpTarget::Live` unless `--headless`. Held at 0.21.0.
+- PdfCraft (`f011075`), `mcp` with both roots, `--root` and `--compact`:
+  `apps/pdfcraft-cli/src/run.rs:185-194` serves `mcp_live` unless `--headless` whenever the
+  suite's AI-MCP flag or PdfCraft's own consent is on; the roots do not decide. Held at 0.23.2.
+- EffectCraft (`40a9e70`), `mcp` with both roots: `apps/effectcraft-cli/src/main.rs:913`
+  counts only `--headless`, `--autosave`, a project, `--demo` and `--empty` as headless, so
+  lines 937-975 build a `LiveConfig` with the roots and the app launcher. Held at 0.26.0.
+- DesignCraft (`058d927`), `mcp` with both roots: `apps/designcraft-cli/src/main.rs:445-458`
+  builds a live configuration with the launcher unless `--headless` or `--sample`; with roots
+  the window is used while its agent folders lie inside them. Held at 0.22.0.
+- SoundCraft (`55d1f69`), `mcp` with both roots: `apps/soundcraft-cli/src/mcp.rs:27-32` makes
+  explicit roots imply headless. Not held.
+- DeckCraft (`9e31bf1`), `mcp` with both roots: `apps/deckcraft-cli/src/main.rs:826` looks for
+  the window only when no roots are given. Not held.
+
+Each live route follows the closed-app choice when the app is closed, which can start it.
+`WINDOWLESS_THROUGH` in `storytold_tools/catalog.py` now holds the six apps at the pins above
+beside AniCraft at 0.3.0: `preflight` refuses a newer or unreadable pin, `setup` and `doctor`
+do not call one current, `scripts/refresh_releases.py` keeps the reviewed row and lists the
+newer release under `held` (reading nothing past its tag), and `scripts/check.py` refuses a
+manifest pin past the hold. No pin moves now. The reviewed change that launches one of these
+apps with `--headless` (with its `HEADLESS_SINCE` entry) drops its hold; until then its
+updates wait. SoundCraft and DeckCraft keep moving with the refresh. Their next card recheck
+must confirm that a launch with roots stays headless, and `tests/test_catalog.py` requires
+every app to be launched headless, held, or one of these two.

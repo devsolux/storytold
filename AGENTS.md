@@ -31,8 +31,12 @@ existing installs re-register with `setup --app <app> --upgrade --replace`.
 Every launch stays out of the person's open app window: when a new pin's `mcp`
 gains that route (`--when-closed`, the suite's AI-MCP flag), the same reviewed
 change adds `--headless` to its launch and the release that takes the flag to
-`HEADLESS_SINCE` in storytold_tools/catalog.py; `make check` refuses a card that
-documents `--when-closed` for an app launched without `--headless`.
+`HEADLESS_SINCE` in storytold_tools/catalog.py, and drops the app from
+`WINDOWLESS_THROUGH`, which holds an app whose main branch already has the route
+at its last reviewed release (`preflight`, the release refresh and `make check`
+refuse a newer pin); `make check` refuses a card that documents `--when-closed`
+for an app launched without `--headless`. A new app launched without
+`--headless` is either held there or reviewed as keeping its launch headless.
 
 Read relevant source, configuration, and tests before editing. Canonical sources
 are skills/, config/, storytold_tools/, scripts/, and docs/. plugins/storytold/

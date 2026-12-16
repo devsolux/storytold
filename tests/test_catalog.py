@@ -59,7 +59,24 @@ class CatalogTests(WorkspaceCase):
         # `--headless`: a newer or unreadable pin must not start. Releases before 0.3.0 take any `--key value` and have no
         # roots, so the window is exactly the reviewed release.
         self.assertFalse(set(WINDOWLESS_THROUGH)&HEADLESS)
-        self.assertEqual(WINDOWLESS_THROUGH,{'anicraft':(0,3,0)});self.assertEqual(ROOTS_SINCE['anicraft'],(0,3,0))
+        # Every app is launched headless, held at its reviewed release, or reviewed as keeping its launch (with roots) headless
+        # on main: SoundCraft and DeckCraft. A new app or a changed main branch must be placed here by a review.
+        self.assertEqual(set(WINDOWLESS_THROUGH),{'anicraft','filmcraft','pdfcraft','effectcraft','gridcraft','designcraft','cadcraft'})
+        self.assertEqual(HEADLESS|set(WINDOWLESS_THROUGH)|{'soundcraft','deckcraft'},set(APP_IDS))
+        self.assertTrue(all(self.catalog[a]['confinement']=='read_write' for a in ('soundcraft','deckcraft')))
+        self.assertEqual(ROOTS_SINCE['anicraft'],(0,3,0))
+        for app,(major,minor,patch) in WINDOWLESS_THROUGH.items():
+            ceiling=f'{major}.{minor}.{patch}'
+            for label in (f'{major}.{minor}.{patch+1} (v{major}.{minor}.{patch+1}, synthetic)',f'v{major}.{minor+1}.0',f'{major+1}.0.0'):
+                with self.subTest(app=app,label=label):
+                    self.assertFalse(launchable(app,label))
+                    self.pins['apps'][app]['version']=label;self.save_pins()
+                    with self.assertRaisesRegex(StorytoldError,f'{app}: .* is newer than {ceiling}, the last release reviewed'):self.pf([app])
+            with self.subTest(app=app,label=ceiling):
+                self.assertTrue(launchable(app,ceiling));self.assertFalse(windowless(app,'unreadable'))
+                self.pins['apps'][app]['version']=f'{ceiling} (v{ceiling}, synthetic)';self.save_pins()
+                self.assertEqual(self.pf([app])['launches'][0]['args'][:1],['mcp'])
+        self.assertTrue(windowless('soundcraft','99.0.0'));self.assertTrue(windowless('deckcraft','99.0.0'))
         for label,message in (('0.3.1 (v0.3.1, synthetic)','is newer than 0.3.0'),('v0.4.0','is newer than 0.3.0'),
                               ('1.0.0 (v1.0.0, synthetic)','is newer than 0.3.0'),('0.2.1 (v0.2.1, synthetic)','predates its root flags'),
                               ('synthetic-test-only','predates its root flags'),('0.3.0-nightly.20261212','predates its root flags'),

@@ -22,11 +22,14 @@ ROOTS_SINCE = {'soundcraft': (0,7,0), 'deckcraft': (0,8,0), 'designcraft': (0,9,
 HEADLESS = frozenset({'vectorcraft','figcraft','photocraft','texturecraft','wordcraft','materialcraft','lightcraft'})
 # The first release whose `mcp` accepts `--headless`; an older one refuses the unknown flag and would not start.
 HEADLESS_SINCE = {'figcraft': (0,19,0), 'photocraft': (0,24,0), 'texturecraft': (0,7,0), 'wordcraft': (0,20,2), 'materialcraft': (0,5,0)}
-# The newest reviewed release of an app launched without `--headless` whose `mcp` has no open-window route. AniCraft
-# 0.3.0 serves its own session unless given --bridge and refuses --headless as unknown; its main branch already sends
-# plain `mcp` to the person's open window while agents are on there. A newer pin waits for the reviewed change that adds
+# The newest reviewed release of an app launched without `--headless` whose `mcp`, given the catalog's launch, has no
+# open-window route while the app's main branch already sends that launch to the person's open window once agents are
+# let in: AniCraft (0.3.0 refuses --headless as unknown), FilmCraft, GridCraft and CadCraft (plain `mcp`), and PdfCraft,
+# EffectCraft and DesignCraft (their roots do not keep them out of the window). SoundCraft's and DeckCraft's main keep a
+# launch with roots headless, so their pins move as before. A newer pin waits for the reviewed change that adds
 # `--headless` (HEADLESS, HEADLESS_SINCE) and drops its entry here: until then it is held back, never launched.
-WINDOWLESS_THROUGH = {'anicraft': (0,3,0)}
+WINDOWLESS_THROUGH = {'anicraft': (0,3,0), 'filmcraft': (0,21,1), 'pdfcraft': (0,23,2), 'effectcraft': (0,26,0),
+                      'gridcraft': (0,20,0), 'designcraft': (0,22,0), 'cadcraft': (0,21,0)}
 
 def released_since(label: str, minimum: tuple[int,int,int] | None) -> bool:
     """Whether a lock label names a release at or after `minimum` (always true without one); unreadable labels fail closed."""

@@ -476,7 +476,9 @@ which refuse the flags, and for FigCraft before 0.19.0, PhotoCraft before
 before 0.5.0, which refuse `--headless`. AniCraft before 0.3.0 ignores the root
 flags as SoundCraft did, and an AniCraft newer than 0.3.0 may route plain `mcp`
 to the open window, so only 0.3.0 is accepted until a reviewed catalog change
-launches it with `--headless`.
+launches it with `--headless`. FilmCraft, PdfCraft, EffectCraft, GridCraft,
+DesignCraft and CADCraft are held at their current pins for the same reason: a
+newer release is refused until that change lands for them.
 
 ### Remove
 

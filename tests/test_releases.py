@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 import urllib.error
-from storytold_tools.catalog import APP_IDS,load_catalog
+from storytold_tools.catalog import APP_IDS,WINDOWLESS_THROUGH,load_catalog
 from storytold_tools.common import ROOT,StorytoldError,encoded
 from storytold_tools.releases import PLATFORMS,asset_names,asset_url,load_releases,load_signatures,published_hash,sums_url
 from unittest import mock
@@ -65,6 +65,15 @@ class RefreshHoldTests(unittest.TestCase):
                 self.assertTrue(any(line.startswith('anicraft: holding v0.3.0; v0.4.0') for line in self.logged))
                 # Nothing past the tag is read, so a held release with odd assets cannot stop the other apps' refresh.
                 self.assertEqual([u for u in self.urls if '/anicraft/' in u],['https://api.github.com/repos/storytold/anicraft/releases/latest'])
+    def test_every_held_app_keeps_its_pin_and_the_others_move(self):
+        upstream={app:self.newer(app,f'{major}.{minor+1}.0') for app,(major,minor,_) in WINDOWLESS_THROUGH.items()}
+        version=str(int(self.current['deckcraft']['version'].split('.')[0])+1)+'.0.0'
+        upstream['deckcraft']=self.newer('deckcraft',version)
+        result=self.refresh(upstream)
+        self.assertEqual(set(result['held']),set(WINDOWLESS_THROUGH));self.assertEqual(result['changed'],['deckcraft'])
+        written=load_releases()['apps']
+        self.assertEqual({a:written[a] for a in WINDOWLESS_THROUGH},{a:self.current[a] for a in WINDOWLESS_THROUGH})
+        self.assertEqual(written['deckcraft']['version'],version)
     def test_a_held_release_without_assets_or_with_a_prerelease_tag_does_not_stop_the_refresh(self):
         for row in (dict(self.newer('anicraft','0.4.0'),assets={}),dict(self.newer('anicraft','0.4.0'),tag='v0.4.0-nightly.20261212')):
             with self.subTest(tag=row['tag']):

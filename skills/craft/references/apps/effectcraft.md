@@ -15,6 +15,12 @@ The source-derived launch arguments live in the single reviewed
 [app catalog](../../../../config/apps.json), not in a copied engine registry.
 Native source documents distinct read/write roots; still test the pinned binary and OS boundary.
 
+EffectCraft's main branch, after the pinned release, sends `mcp` with the catalog's roots to the
+person's open window while agents are let in there, and starts the app when it is closed if the
+person's closed-app choice says so. The pinned release has no such route, and a newer pin is held
+back (`WINDOWLESS_THROUGH` in `storytold_tools/catalog.py`) until a reviewed catalog change launches
+it with `--headless`.
+
 ## Discover before execution
 
 Discover compositions, layer/property schemas, keyframe operations, native batches and frame/export jobs. Use the native progress/status APIs where present (progress notifications, renderQueue.list/renderQueue.stop) rather than adding a queue. Tools include get_project, get_comp, get_layer, get_property, set_property, add_keyframe, render_frame, save_project, batch and command_batch. Since 0.25.x render_frame and render_preview take `times` (1 to 64 comp times in seconds, not with `time`) and return one contact-sheet PNG tiling those frames row by row in the order given: `columns` (default near-square), `labels` (default true, each cell's time), `max_side` per cell (default 320; a sheet is at most 7680 px a side); the metadata gives comp, times, columns, rows, cellWidth, cellHeight, width and height. `columns` or `labels` without `times` is an error; render_frame writes a sheet to `path` only headless, checked like a frame's output (bridged, inline only). Since 0.26.0 camera.orbit, camera.pan and camera.dolly take an optional `mode` for After Effects' tool variants (orbit cursor/scene/target, pan cursor/target, dolly cursor/toCursor/target; an unknown one is refused), `cursor` (comp px) and `point`, and return the `pivot` used; without `mode` they act as before (PR #3259).

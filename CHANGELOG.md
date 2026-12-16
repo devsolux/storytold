@@ -21,6 +21,16 @@
   publishers, each miss a catalog requirement (window-bridging self-registration
   and no read/write roots; no notarized macOS CLI; no file roots and unknown
   flags ignored).
+- Pins: FilmCraft 0.21.1, PdfCraft 0.23.2, EffectCraft 0.26.0, GridCraft
+  0.20.0, DesignCraft 0.22.0 and CADCraft 0.21.0 join AniCraft in
+  `WINDOWLESS_THROUGH`. Their main branches already send the catalog's launch
+  (plain `mcp`, or `mcp` with roots) to the person's open window once agents
+  are let in, and can start the app when it is closed; the pinned releases
+  cannot. The release refresh now holds them at those pins and `preflight` and
+  `make check` refuse a newer one until a reviewed catalog change launches it
+  with `--headless`. SoundCraft and DeckCraft keep moving: their main branches
+  keep a launch with roots headless. No pin changes today; each held pin is its
+  app's latest release.
 - Launches: FigCraft, PhotoCraft, TextureCraft, WordCraft, MaterialCraft and
   LightCraft now start `mcp --headless`, as VectorCraft already did. Without it
   their pinned releases send each tool call to the person's open app window
