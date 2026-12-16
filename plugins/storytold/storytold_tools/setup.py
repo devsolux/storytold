@@ -42,8 +42,10 @@ import urllib.request
 import zipfile
 import zlib
 from .catalog import APP_IDS, launchable, load_catalog, platform_id, preflight
-from .common import MAX_JSON, ROOT, StorytoldError, absolute, create_new, directory, encoded, keys, load_json, parse_json, require, sha, snapshot, within, acl_writers
+from .common import (MAX_JSON, ROOT, StorytoldError, absolute, create_new, directory, encoded, keys, load_json, parse_json, replace_file, require, sha,
+                     snapshot, within, acl_writers)
 from .probe import SDK_VERSION
+from .release_metadata import check as check_metadata, resolve as resolve_metadata, revoked_hit, store as store_metadata, text_summary
 from .releases import asset_url, load_releases, load_signatures, published_hash, sums_url
 from .workspace import MARKER, init_workspace, open_workspace
 
@@ -117,17 +119,6 @@ def codex_user_config(env: dict, home: Path) -> Path:
     """Where Codex keeps user-scope MCP registrations (`codex mcp add`)."""
     base = Path(env['CODEX_HOME']) if env.get('CODEX_HOME') else home/'.codex'
     return base/'config.toml'
-
-def replace_file(path: Path, data: bytes, mode: int = 0o600) -> None:
-    """Atomic rewrite of operator-owned state (lock, markers, setup state); never partial."""
-    absolute(path); directory(path.parent)
-    fd, name = tempfile.mkstemp(prefix='.storytold-replace-', dir=path.parent)
-    try:
-        with os.fdopen(fd, 'wb') as f:
-            f.write(data); f.flush(); os.fsync(f.fileno())
-        os.chmod(name, mode); os.replace(name, path)
-    except BaseException:
-        Path(name).unlink(missing_ok=True); raise
 
 def private_dir(p: Path, log: Logger) -> None:
     if not p.exists():
@@ -945,7 +936,8 @@ def default_log(message: str) -> None:
 # An allow-list: a status this code does not know can never read as success.
 SUCCESS = {'registered', 'installed_no_host_cli', 'installed_not_registered'}
 
-def binary_decision(app: str, current: dict, row: dict, catalog: dict, *, upgrade: bool, acknowledge_unconfined: bool) -> dict:
+def binary_decision(app: str, current: dict, row: dict, catalog: dict, *, upgrade: bool, acknowledge_unconfined: bool,
+                    revoked: frozenset[str] = frozenset()) -> dict:
     """What setup does with an app's binary. The real run and --dry-run share it, so the preview cannot drift.
 
     `keep`: installed and pinned at this release. `install` / `upgrade`: stage
@@ -954,9 +946,14 @@ def binary_decision(app: str, current: dict, row: dict, catalog: dict, *, upgrad
     `refuse`: the batch stops here with `reason`.
     """
     # A pin whose label cannot show the launch flags apply is stale even at the manifest commit; --upgrade rewrites it.
-    up_to_date = bool(current['owned'] and current['pin'].get('revision')==row['commit'] and launchable(app, current['pin'].get('version')))
+    # A binary that release metadata revoked is never current, whatever its pin says.
+    is_revoked = bool(current['owned'] and current['sha256'] in revoked)
+    up_to_date = bool(current['owned'] and current['pin'].get('revision')==row['commit'] and launchable(app, current['pin'].get('version'))
+                      and not is_revoked)
     blocked = (f"{app}: {current['path']} exists but {current['reason']}; move it aside before setup will touch this path"
                if current['exists'] and not current['owned'] else
+               f"{app}: the installed binary is revoked by release metadata; pass --upgrade to replace it with {row['tag']}"
+               if is_revoked and not upgrade else
                f"{app}: installed at a different pin ({current['pin'].get('version')}); pass --upgrade to move to {row['tag']}"
                if current['exists'] and not up_to_date and not upgrade else None)
     if catalog[app]['confinement']=='os_only' and not acknowledge_unconfined:
@@ -1001,7 +998,8 @@ def provenance_gate(plat: str, bundled: bool, cosign: str | None, trust_upstream
     return f'{why}, so the provenance check refuses it unless --trust-upstream-sums is passed'
 
 def preview(apps: list[str], report: dict, paths: dict, plat: str, targets: list[str], *, releases: dict, signatures: dict, catalog: dict,
-            acknowledge_unconfined: bool, skip_probe: bool, upgrade: bool, replace: bool, trust_upstream_sums: bool, env: dict, home: Path) -> dict:
+            acknowledge_unconfined: bool, skip_probe: bool, upgrade: bool, replace: bool, trust_upstream_sums: bool, env: dict, home: Path,
+            revoked: frozenset[str] = frozenset()) -> dict:
     """--dry-run: the same decisions as a real run from read-only checks, with each app's predicted status. Nothing is created or run."""
     problems = layout_problems(paths)
     report.setdefault('warnings', []).extend('the real run would stop before any app: '+p for p in problems)
@@ -1015,7 +1013,7 @@ def preview(apps: list[str], report: dict, paths: dict, plat: str, targets: list
             recovery, current = predicted_binary(paths, catalog, app)
             decision = ({'action': 'refuse', 'reason': f'{app}: an interrupted upgrade left its recovery marker {recovery}; setup refuses until that is resolved'}
                         if recovery in {'ambiguous', 'corrupt'} else
-                        binary_decision(app, current, row, catalog, upgrade=upgrade, acknowledge_unconfined=acknowledge_unconfined))
+                        binary_decision(app, current, row, catalog, upgrade=upgrade, acknowledge_unconfined=acknowledge_unconfined, revoked=revoked))
         except (OSError, ValueError) as exc:
             recovery, decision = 'unknown', {'action': 'refuse', 'reason': f'{app}: {str(exc)[:300]}'}
         fetches = decision['action'] in {'install', 'upgrade'}
@@ -1037,18 +1035,33 @@ def preview(apps: list[str], report: dict, paths: dict, plat: str, targets: list
         stopped = stopped or decision['action']=='refuse' or bool(gate)  # the real run stops at its first failure
     report['would_pass'] = not report.get('warnings') and all(a['predicted_status'] in SUCCESS for a in report['apps'])
     report['preview_limits'] = ('Registrations are judged from the hosts\' user-scope files; downloads, notarization, Sigstore verification '
-                                'and probes are not attempted, so a real run can still fail there.')
+                                '(of release metadata too) and probes are not attempted, so a real run can still fail there.')
     return report
 
 def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | None, skip_probe: bool, upgrade: bool,
           replace: bool, dry_run: bool, timeout: float, env: dict, home: Path, trust_upstream_sums: bool = False,
           system: str = platform.system(), machine: str = platform.machine(), fetch: Fetcher = fetch, run: Runner = default_runner,
           which: Which = shutil.which, log: Logger = default_log, releases: dict | None = None, signatures: dict | None = None,
-          catalog: dict | None = None, **overrides: str | None) -> dict:
-    releases = releases or load_releases(); catalog = catalog or load_catalog()
-    signatures = signatures if signatures is not None else load_signatures(releases=releases)
+          catalog: dict | None = None, release_metadata: Path | None = None, now: datetime | None = None, **overrides: str | None) -> dict:
+    bundled = releases or load_releases(); catalog = catalog or load_catalog()
+    given_signatures = signatures
+    bundled_signatures = (lambda: given_signatures) if given_signatures is not None else (lambda: load_signatures(releases=bundled))
     plat = platform_key(system, machine)
     paths = resolve_paths(env, home, system, **overrides)
+    now = now or datetime.now(timezone.utc)
+
+    # The release data this run uses: an operator-supplied signed document, else the accepted one, else the bundled manifest.
+    # A supplied document is verified before anything else happens (in --dry-run every check but its signature, so nothing
+    # runs) and is kept as the accepted one only under the run lock.
+    checked = None
+    if release_metadata is not None:
+        checked = check_metadata(Path(release_metadata), state_dir=paths['state_dir'], bundled=bundled, run=run, which=which, now=now,
+                                 verify=not dry_run)
+        releases, signatures, metadata_info = checked['doc']['releases'], checked['doc']['signatures'], checked['info']
+    else:
+        releases, found_signatures, metadata_info = resolve_metadata(paths['state_dir'], bundled, bundled_signatures, now=now)
+        signatures = found_signatures()
+    revoked = frozenset(metadata_info['revoked'])
     # Staging, the probe venv and the binaries are as sensitive as the lock: none may sit where the apps can write.
     require(not any(within(paths[k], paths['work_root']) for k in ('lock', 'evidence_dir', 'state_dir', 'bin_dir')),
             'lock, evidence, setup state and binaries must stay outside the native workspace')
@@ -1056,22 +1069,31 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
     require(not within(paths['work_root'], paths['bin_dir']), 'the native workspace must not be inside the binary directory')
     targets = plan_hosts(hosts, which)
     report = {'schema_version': 1, 'dry_run': dry_run, 'platform': platform_id(), 'platform_key': plat, 'cosign': which('cosign'),
-              'paths': {k: str(v) for k, v in paths.items()}, 'hosts': targets, 'apps': [],
+              'paths': {k: str(v) for k, v in paths.items()}, 'hosts': targets, 'apps': [], 'release_metadata': metadata_info,
               'notice': 'Hosts load MCP servers when a session starts: open a new Claude Code or Codex session afterwards.'}
     # An explicitly named host that cannot be registered is an unmet request, so the run cannot pass (other hosts are still registered).
     missing_hosts = [h for h in hosts or [] if h not in targets]
     if missing_hosts:
         report['warnings'] = [f'requested host CLI not on PATH, so nothing was registered there: {", ".join(missing_hosts)}']
+    if metadata_info.get('expired') and metadata_info['source']=='refreshed':
+        warning = (f"release metadata serial {metadata_info['serial']} expired at {metadata_info['expires']}: setup will not install from it; "
+                   'pass a newer signed document with --release-metadata')
+        report.setdefault('warnings', []).append(warning)
+        require(dry_run, warning)
     if dry_run:
         return preview(apps, report, paths, plat, targets, releases=releases, signatures=signatures, catalog=catalog,
                        acknowledge_unconfined=acknowledge_unconfined, skip_probe=skip_probe, upgrade=upgrade, replace=replace,
-                       trust_upstream_sums=trust_upstream_sums, env=env, home=home)
+                       trust_upstream_sums=trust_upstream_sums, env=env, home=home, revoked=revoked)
     # Checked before the state directory, bin directory or anything else is created; ensure_layout checks again under the lock.
     problems = layout_problems(paths)
     require(not problems, '; '.join(problems) + '; nothing was changed')
     private_dir(paths['state_dir'], log)
     with single_run(paths['state_dir']):
         ensure_layout(paths, log)
+        if checked is not None:
+            metadata_info = report['release_metadata'] = store_metadata(paths['state_dir'], checked, log=log)
+            revoked = frozenset(metadata_info['revoked'])
+        log(f'release data: {text_summary(metadata_info)}')
         python_exe = None
         for app in apps:
             row = releases['apps'][app]; entry = {'app': app, 'release': row['tag']}
@@ -1080,7 +1102,10 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
                 recovered = reconcile(paths, catalog, app, log)
                 if recovered['state']!='none': entry['recovery'] = recovered['state']
                 current = managed_binary(paths, catalog, app)
-                decision = binary_decision(app, current, row, catalog, upgrade=upgrade, acknowledge_unconfined=acknowledge_unconfined)
+                bundle = signatures.get('bundles', {}).get(row['assets'][plat]['name'], {})
+                require(not revoked_hit(revoked, row['assets'][plat]['sha256'], bundle.get('binary_sha256')),
+                        f"{app}: {row['tag']} is revoked by release metadata; nothing was downloaded")
+                decision = binary_decision(app, current, row, catalog, upgrade=upgrade, acknowledge_unconfined=acknowledge_unconfined, revoked=revoked)
                 if decision['action']=='refuse': raise StorytoldError(decision['reason'])
                 if decision['action']=='skip':
                     # Preflight, and therefore any probe, needs the acknowledgement; without it nothing is downloaded or promoted.
@@ -1103,6 +1128,8 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
                     clear_staging(paths, app, log)
                     staged = stage_candidate(app, plat, releases, signatures, catalog, paths, fetch=fetch, run=run, which=which,
                                              trust_upstream_sums=trust_upstream_sums, log=log)
+                    require(not revoked_hit(revoked, staged['sha256'], staged['archive_sha256']),
+                            f'{app}: the downloaded release is revoked by release metadata; it was not installed')
                     entry['candidate'] = {k: staged[k] for k in ('candidate', 'sha256', 'bytes', 'archive_sha256', 'label') if k in staged}
                     # Candidate verification: preflight and probe against the staged path; this evidence stays the candidate's.
                     preflight(Path(staged['bin_dir']), paths['work_root'], paths['output_root'], Path(staged['lock']), [app], catalog, acknowledge_unconfined)
@@ -1114,9 +1141,10 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
                                                              bin_dir=Path(staged['bin_dir']), lock=Path(staged['lock']),
                                                              output=paths['evidence_dir']/(app+'-candidate.json'))
                     staged_sha = staged['sha256']
-                    if current['owned'] and current['sha256']!=staged_sha:
+                    if current['owned'] and current['sha256']!=staged_sha and current['sha256'] not in revoked:
                         # Existing registrations launch the active path, so an upgrade that fails the probe there is
-                        # rolled back; the previous bytes stay in staging until that probe has passed.
+                        # rolled back; the previous bytes stay in staging until that probe has passed. A revoked
+                        # previous binary is never kept for that: a failed probe leaves the new one unverified instead.
                         previous_copy = staging_dir(paths, app)/('previous-'+exe_name(catalog, app))
                         create_new(previous_copy, snapshot(Path(current['path']), body=True)[2] or b'', mode=0o700)
                     if current['owned'] and current['sha256']==staged_sha:
@@ -1154,7 +1182,9 @@ def setup(apps: list[str], *, acknowledge_unconfined: bool, hosts: list[str] | N
                         else:
                             entry['status'] = 'promoted_unverified'
                             entry['next'] = (f'{app} is installed and pinned but failed the probe at its active path; it was not registered. '
-                                             f'Re-run setup to probe again, or `setup --remove --app {app}`.')
+                                             f'Re-run setup to probe again, or `setup --remove --app {app}`.'
+                                             + (' The previous binary was not restored because release metadata revokes it.'
+                                                if current['owned'] and current['sha256'] in revoked else ''))
                         report['apps'].append(entry); log(f'{app}: FAILED after promotion: {exc}')
                         try: clear_staging(paths, app, lambda _: None)
                         except OSError: pass
@@ -1394,9 +1424,13 @@ def registration_state(targets: list[str], app: str, run: Runner, which: Which, 
     return {'registered': registered, 'registration_unknown': unknown}
 
 def status(*, hosts: list[str] | None, env: dict, home: Path, system: str = platform.system(), run: Runner = default_runner,
-           which: Which = shutil.which, releases: dict | None = None, catalog: dict | None = None, **overrides: str | None) -> dict:
-    releases = releases or load_releases(); catalog = catalog or load_catalog()
+           which: Which = shutil.which, releases: dict | None = None, catalog: dict | None = None, now: datetime | None = None,
+           **overrides: str | None) -> dict:
+    """`setup --list`. It asks each host CLI for its registration (`claude mcp get` health-checks, so it may start the
+    server); the passive view that starts nothing is `doctor`."""
+    bundled = releases or load_releases(); catalog = catalog or load_catalog()
     paths = resolve_paths(env, home, system, **overrides); targets = plan_hosts(hosts, which)
+    releases, _, metadata_info = resolve_metadata(paths['state_dir'], bundled, lambda: {}, now=now or datetime.now(timezone.utc))
     rows = []
     for app in APP_IDS:
         managed = managed_binary(paths, catalog, app); pinned = managed['pin']
@@ -1409,4 +1443,5 @@ def status(*, hosts: list[str] | None, env: dict, home: Path, system: str = plat
                      'probe_evidence': evidence_status(evidence),
                      'recovery': recovery_state(paths, catalog, app)['state'],
                      **registration_state(targets, app, run, which, env, home)})
-    return {'schema_version': 1, 'paths': {k: str(v) for k, v in paths.items()}, 'hosts': targets, 'cosign': which('cosign'), 'apps': rows}
+    return {'schema_version': 1, 'paths': {k: str(v) for k, v in paths.items()}, 'hosts': targets, 'cosign': which('cosign'),
+            'release_metadata': metadata_info, 'apps': rows}

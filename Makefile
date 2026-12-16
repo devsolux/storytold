@@ -8,7 +8,7 @@ export PYTHONDONTWRITEBYTECODE := 1
 PLUGIN := storytold@devsolux-storytold
 REPOSITORY := devsolux/storytold
 
-.PHONY: help setup setup-probe lock-probe doctor refresh-releases sign-releases setup-confined check lint test test-sdk build verify-build publish-check dist package package-dsh source release clean host-validate install-claude install-codex install-claude-local install-codex-local install-antigravity-local
+.PHONY: help setup setup-probe lock-probe doctor refresh-releases sign-releases release-metadata setup-confined check lint test test-sdk build verify-build publish-check dist package package-dsh source release clean host-validate install-claude install-codex install-claude-local install-codex-local install-antigravity-local
 
 help: ## Show maintenance targets; no tools installed or started
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-23s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -34,6 +34,9 @@ refresh-releases: ## Maintainer network step: rewrite config/releases.json from 
 sign-releases: ## Workflow step: download pinned CLIs and sign them keyless with cosign into config/signatures.json
 	@command -v cosign >/dev/null || { echo "cosign is required (https://docs.sigstore.dev/cosign/system_config/installation/)" >&2; exit 1; }
 	"$(PYTHON)" scripts/sign_releases.py
+
+release-metadata: ## Write dist/storytold-release-metadata.json from the reviewed pins (unsigned locally; the workflow signs it with SIGN=1); publishes nothing
+	"$(PYTHON)" scripts/publish_metadata.py --output dist/storytold-release-metadata.json $(if $(SIGN),--sign)
 
 setup-confined: ## Explicit host/app-state change: install, pin, probe and register the twelve root-confined apps
 	"$(PYTHON)" storytold.py setup --app photocraft --app vectorcraft --app effectcraft --app wordcraft --app soundcraft --app pdfcraft --app deckcraft --app designcraft --app figcraft --app materialcraft --app texturecraft --app anicraft

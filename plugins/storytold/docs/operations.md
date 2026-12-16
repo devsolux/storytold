@@ -600,6 +600,41 @@ the earlier release by hand (section 0, with its hash in the lock) or run
 `setup --app <app> --upgrade` from a checkout of the Storytold commit whose
 manifest pinned it. `setup --remove` never touches the workspace or outputs.
 
+### Newer pins without a plugin update: signed release metadata
+
+A maintainer can publish newer reviewed pins as one signed document
+(`storytold-release-metadata.json` and, beside it, `storytold-release-metadata.json.sigstore.json`);
+[ADR-003](architecture.md#adr-003--release-data-refreshed-apart-from-the-software) explains
+what it may and may not change. An installed Storytold adopts it only when you pass it:
+
+```bash
+python3 "$STORYTOLD/storytold.py" setup --app soundcraft --upgrade --release-metadata ~/Downloads/storytold-release-metadata.json --dry-run
+python3 "$STORYTOLD/storytold.py" setup --app soundcraft --upgrade --release-metadata ~/Downloads/storytold-release-metadata.json
+```
+
+The preview checks everything but the signature and runs nothing. The real run needs
+`cosign` on every platform (macOS included). It verifies the signature against the release
+identity this build pins and stores the document in the setup state folder, so later
+`setup`, `setup --list` and `doctor` runs use the same pins. It is refused when the identity
+does not match, when it lists other apps or another smoke tool, when it pins a release outside
+an app's version window (a held app beyond its reviewed release included), when it is expired,
+older than this build's bundled review or not newer than the accepted document, or when it
+pins an artifact it or an earlier accepted document revokes (revocations accumulate and are
+not lifted by a later document). A revoked installed binary shows as outdated and is replaced only
+with `--upgrade`; a failed upgrade does not restore it. When the accepted document expires,
+`setup` stops installing until you pass a newer one or update the plugin; `doctor` names
+this in `release_metadata.next`. `make release-metadata` writes an unsigned document for
+review; only the signing workflow (`SIGN=1`) produces one a client accepts. Nothing
+downloads or publishes a document for you.
+
+`doctor` reports where the release data came from (`release_metadata.source`: `bundled` or
+`refreshed`, with serial, expiry and revocations) and, per app, `observations`: whether the
+CLI is present, its trust record, eligibility (`held` with its reviewed ceiling, or
+`eligible`), registrations, the active version, the last probe and its freshness
+(`cached` when the evidence describes the pinned binary, `stale` when another), and
+`connection` and `acceptance` as `not_checked`, because only a host session shows a live
+connection and native acceptance is not recorded per installation.
+
 The helpers check paths before operations but do not defeat concurrent malicious
 same-user file replacement. Use trusted private parents and OS-enforced isolation.
 No launch wrapper continuously enforces hashes after configuration. Preflight

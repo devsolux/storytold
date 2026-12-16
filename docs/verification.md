@@ -11,6 +11,28 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
+## Signed release metadata and passive status, unreleased — December 16, 2026
+
+[ADR-003](architecture.md#adr-003--release-data-refreshed-apart-from-the-software) lets an
+installed build adopt newer reviewed pins from a signed document without a Storytold
+release. macOS (Darwin 27, arm64) with Python **3.11.18**:
+
+| Gate | Result |
+|---|---|
+| `make check` | Passed, **101 checks**, 249 local links. |
+| `make test` | **342 tests**, no failures or skips; 20 new in `tests/test_release_metadata.py`. With synthetic archives, cosign, probes and host CLIs, an unchanged build moves SoundCraft from its bundled pin to a newer one through `setup --upgrade --release-metadata`, verifying the document with the bundled identity (one cosign call) and keeping it for the next run, which re-downloads and re-verifies nothing. Refused, with nothing downloaded or stored: another identity's signature (unparseable bytes included), a missing bundle or cosign, changed signers, a changed smoke tool, an `args` field, a missing app, AniCraft at 0.4.0 or 0.2.9, an expired document, a 181-day lifetime, an issue date before the bundled review, a lower serial and other bytes under the same serial. A tampered accepted copy stops setup. An expired accepted document stops installs (its preview fails) until a newer one arrives. Revocations: a document cannot pin what it or an accepted one revoked; a revoked installed binary needs `--upgrade`, is not restored when the upgrade's probe fails, and a revoked archive is not downloaded after a newer bundled manifest supersedes the document. `doctor` with `subprocess.run` and `Popen` patched to fail reports the refreshed source, `cached`, `stale` and `not_checked` evidence, `held` through 0.3.0 for AniCraft, a revoked pin as outdated, and an expired or tampered document, and leaves every state file byte-identical. `make release-metadata` builds a valid document from this checkout and refuses a pin the ledger does not record. |
+| `make build`, `make verify-build` | Passed; the plugin carries `storytold_tools/release_metadata.py`, the Skill and safety guidance, ADR-003 and the operations section. |
+| `make release-metadata` | Wrote an unsigned `dist/storytold-release-metadata.json`: 16 apps, 45 Sigstore bundles, serial = issue time, 45-day expiry. |
+| CLI in a scratch home | Under `env -i` with a scratch `HOME`, `setup --app soundcraft --release-metadata <that file> --dry-run` predicted `install` of the pinned v0.21.0 with `signature_verified: false`, wrote no file and ran nothing; the same run without `--dry-run` stopped at "no Sigstore bundle beside the release metadata" before creating any folder. |
+| `doctor` on this Mac | Read-only: `schema_version` 2, `release_metadata.source` `bundled`; PhotoCraft's last probe `cached` (evidence of November 13 for the pinned binary), its connection and acceptance `not_checked`. |
+
+**Not run:** a document signed by the release workflow (signing needs its GitHub OIDC
+identity, so no client has verified a real signature), any publication of a document,
+and the real-upstream demonstration: every pin is its app's newest release today and the
+seven holds exclude what their `main` branches would bring, so no real newer compatible
+release exists to adopt. That criterion stays **pending**; the fixtures prove the
+lifecycle logic only. Linux and Windows ran no part of this change.
+
 ## Six non-headless apps held at their reviewed pins, unreleased — December 16, 2026
 
 FilmCraft, PdfCraft, EffectCraft, GridCraft, DesignCraft and CADCraft join AniCraft in

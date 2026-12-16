@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- Release data can be refreshed without a Storytold release (ADR-003):
+  `setup --release-metadata FILE` adopts newer reviewed pins from a signed
+  `storytold-release-metadata.json`. setup verifies the Sigstore bundle beside it
+  with cosign against the release identity this build pins, before parsing, then
+  refuses a document that changes the app set, signers or a smoke tool, pins a
+  release outside an app's version window (holds included), is expired, predates
+  the bundled review, does not raise the serial, or pins what it revokes. The
+  accepted copy lives in the setup state folder for later runs; its revocations
+  make an installed binary outdated, are never downloaded or restored by a
+  rollback, accumulate across documents and outlast a newer bundled manifest. `make release-metadata` builds
+  the document from the reviewed pins and refuses pins the source ledger does not
+  record; signing (`SIGN=1`) needs the release workflow's OIDC identity, and no
+  workflow publishes it yet. Proven with fixtures only: no real upstream release
+  is newer than its pin today.
+- `doctor` output is versioned (`schema_version` 2) and adds `release_metadata`
+  and, per app, `observations` (executable, trust, eligibility, registration,
+  active version, connection, last probe, acceptance), each with its freshness.
+  It still reads files only. `setup --list` names the release data it used; its
+  help now says it asks each host CLI, which may start a server.
 - AniCraft v0.3.0 passed `setup` once on macOS in a scratch home: notarized
   (team DJ6XS33FX8), discovery found five tools and the read-only
   `anicraft_document` call answered. Linux, Windows, root denials and its

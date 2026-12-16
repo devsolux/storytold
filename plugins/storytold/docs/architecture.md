@@ -123,6 +123,85 @@ explicit operator command. Both create a testable candidate, not an assertion
 that M0–M3 passed. The native review checklist still owns
 headless/isolation/fidelity evidence.
 
+## ADR-003 — release data refreshed apart from the software
+
+**Status:** accepted in source on 2026-12-16; nothing publishes a document yet.
+
+**Problem.** A pin lives in `config/releases.json`, inside the software. Moving one to a
+newer, compatible upstream release meant a Storytold patch release, a plugin rebuild and
+a plugin update on every machine, although the integration contract (launch arguments,
+roots, smoke tool, version gates) had not changed.
+
+**Decision.** Three lifecycles stay apart. The *software* (code, `config/apps.json`, the
+version gates in `storytold_tools/catalog.py`, the signer identity) changes only with a
+Storytold release. *Release data* (pins, archive hashes, Sigstore bundles, revocations) may
+also arrive as one signed document, `storytold-release-metadata.json`, which
+`scripts/publish_metadata.py` builds from the reviewed `config/releases.json` and
+`config/signatures.json` and refuses to build while the source ledger does not name each
+pinned tag with its commit. *Local state* (the lock, probe evidence, the accepted
+document) stays in the operator's private setup folder.
+
+An installed build adopts a document only on `setup --release-metadata FILE`, and
+`storytold_tools/release_metadata.py` checks, in this order:
+
+1. **Identity.** `cosign verify-blob` over a private copy of the exact bytes, with the
+   bundle beside the file, against the identity and issuer the *bundled* manifest pins
+   (the release workflow on `main`). The bytes are parsed only after that. Keys are
+   Fulcio's ephemeral per-signature keys, so they rotate with every signature; the
+   identity itself is the software's trust root and changes only with a Storytold release.
+2. **Schema and policy.** The same validators as the bundled files; the app set, signers
+   and every smoke tool must equal the build's, and every pin must pass `launchable`
+   (`ROOTS_SINCE`, `HEADLESS_SINCE`, `WINDOWLESS_THROUGH`). A row has no field for
+   arguments, origins or URLs (download URLs are built in code), so a document cannot
+   lift a hold, add an app, widen roots or change the trust policy.
+3. **Freshness.** Issued no earlier than the bundled manifest's review date, valid for at
+   most 180 days (45 by default) and not expired.
+4. **Rollback and replay.** The serial must exceed the accepted one; an equal serial only
+   for the identical bytes.
+5. **Revocation.** A document may list archive or binary SHA-256 values. It may not pin
+   what it revokes. setup never downloads, keeps or restores a revoked artifact: a revoked
+   installed binary is outdated (replaced only with `--upgrade`), and a failed upgrade
+   probe does not roll back onto it. Revocations accumulate: a later document that pins
+   an artifact an accepted one revoked is refused, and one that merely omits the
+   revocation does not lift it. They also stay in force after a newer build bundles newer
+   pins.
+
+Accepted documents are stored under the run lock. Later runs read the stored copy (its
+digest must match the recorded state, or setup and doctor refuse) until a newer document
+arrives or a newer build bundles a later review. An expired accepted document stops
+installs until a newer one is supplied: a frozen channel is not silently trusted, and
+there is no silent fallback to older pins.
+
+**Status reporting.** `doctor` stays passive (files only, no process, no host CLI). It
+reports the release-data source and, per app, independent observations (executable,
+trust, eligibility, registration, active version, connection, last probe and acceptance),
+each with its freshness: `observed`, `cached`, `stale`, `failed`, `not_checked` or `unknown`.
+A registration is not reported as a connection, and probe evidence is not reported as
+workflow acceptance. `setup --list` asks each host CLI (`claude mcp get` health-checks,
+so it may start a server) and is therefore not the passive view.
+
+**Not chosen.** TUF would add delegated roles, threshold signing and root rotation. That
+earns its cost when several parties sign or the root must rotate without a software
+release. Here one workflow identity signs and the trust root ships with the software, so
+Sigstore keyless signing plus serial, expiry and revocation covers rollback, freeze,
+mix-and-match (one signed document) and compromise of the transport. No custom
+cryptography, updater service, daemon or background check was added. Nothing fetches a
+document: the operator supplies the file.
+
+**Publication (proposal, not active).** The release workflow could run
+`make release-metadata SIGN=1` after its verify jobs and attach the document and bundle
+to a fixed release. That changes a live release channel, so it waits for the operator's
+decision. Until then a document comes only from a maintainer who runs the target in the
+signing workflow.
+
+**Consequence.** A compatible upstream release that the existing contract can launch (a
+newer SoundCraft, a newer root-and-headless PhotoCraft) needs only a review, a ledger
+entry and a signed document. A held app, a new flag, a new smoke tool or a new app still
+needs a software change. As of 2026-12-16 no real upstream candidate exists: every pin is
+the newest published release, and the seven held apps' newer `main` branches are exactly
+what the holds exclude. The adoption path is therefore proven with fixtures only
+(`tests/test_release_metadata.py`); the real-upstream demonstration is pending.
+
 ## Ownership
 
 | Component | Owns | Does not own |

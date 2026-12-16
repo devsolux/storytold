@@ -52,7 +52,12 @@ instructions, not an authorization layer, execution service or new agent.
    each app's `pinned_version` beside `manifest_release` and reports an install
    behind that pin as `registered_outdated`. An older installed binary may lack
    what its card describes: its live tool list wins, and the `--upgrade` command
-   doctor names is offered only when the user wants it.
+   doctor names is offered only when the user wants it. `doctor` is the passive
+   status (it starts nothing); read its per-app `observations` as separate facts
+   with their freshness: a registration is not a connection, an old probe is not
+   current reachability, and neither is workflow acceptance. Newer pins may come
+   from signed release metadata the operator passes to `setup --release-metadata`
+   (see [safety](references/safety.md)).
 4. Inspect document structure and warnings before mutation. Work from a staged
    copy or a new headless document. Keep originals outside writable scope. Root
    flags cover only some apps; sensitive work in an unconfined process is blocked

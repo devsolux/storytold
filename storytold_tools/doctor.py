@@ -4,8 +4,18 @@ Nothing is executed, installed, downloaded or edited. Host configuration is only
 parsed to list which Craft servers are registered and whether their commands
 exist. A registration found here is not proof that the host loaded or approved it.
 Every `next` step is the explicit setup command; doctor never runs it.
+
+Each app also gets `observations`: independent dimensions (executable, trust,
+eligibility, registration, active version, connection, last probe, acceptance),
+each with the freshness of what backs it. `observed` was read just now;
+`cached` is a record (lock, probe evidence, accepted release metadata) of an
+earlier verification of the same artifact; `stale` is a record about another
+artifact or an expired document; `failed` is a recorded failure; `not_checked`
+means nothing recorded it; `unknown` means a record exists but cannot be read
+or matched. Doctor never infers a live connection or workflow acceptance.
 """
 from __future__ import annotations
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import platform
@@ -14,8 +24,9 @@ import shutil
 import subprocess
 import tomllib
 from typing import Mapping
-from .catalog import APP_IDS, launchable, load_catalog
+from .catalog import APP_IDS, WINDOWLESS_THROUGH, launchable, load_catalog
 from .common import MAX_JSON, ROOT, StorytoldError, parse_json, require, snapshot
+from .release_metadata import resolve as resolve_metadata, text_summary
 from .releases import load_releases
 from .setup import load_state, resolve_paths
 
@@ -78,7 +89,7 @@ def pins(lock_path: Path) -> tuple[dict, str | None]:
         return {}, str(exc)[:300]
     apps = lock.get('apps') if isinstance(lock, dict) else None
     if not isinstance(apps, dict): return {}, 'the lock has no apps object'
-    return {a: {'revision': r.get('revision'), 'version': r.get('version')} for a, r in apps.items() if isinstance(r, dict)}, None
+    return {a: {'revision': r.get('revision'), 'version': r.get('version'), 'sha256': r.get('sha256')} for a, r in apps.items() if isinstance(r, dict)}, None
 
 def up_to_date(app: str, pin: dict | None, row: dict) -> bool | None:
     """Whether the lock pins the manifest release, as `setup` decides it; None when the lock has no entry for the app.
@@ -89,8 +100,48 @@ def up_to_date(app: str, pin: dict | None, row: dict) -> bool | None:
     if pin is None: return None
     return pin['revision']==row['commit'] and launchable(app, pin['version'])
 
-def report(env: Mapping[str,str], cwd: Path, home: Path, app_dirs: list[Path], plugin_root: Path = ROOT) -> dict:
-    catalog = load_catalog(); releases = load_releases(); found = {}; errors = []
+PROBE_PASSED = {'discovery_passed', 'discovery_and_call_passed'}
+
+def last_probe(path: Path | None, pin: dict | None) -> dict:
+    """The recorded active-path probe, judged against the pinned binary; the file is read, nothing is started."""
+    if path is None or not path.is_file(): return {'value': None, 'freshness': 'not_checked'}
+    try:
+        ev = parse_json(snapshot(path, limit=MAX_JSON, body=True)[2] or b'')
+        require(isinstance(ev, dict), 'evidence is not an object')
+    except (OSError, ValueError) as exc:
+        return {'value': 'unreadable', 'freshness': 'unknown', 'error': str(exc)[:200]}
+    status, binary = ev.get('status'), ev.get('binary_sha256')
+    out = {'value': status if isinstance(status, str) else 'unreadable', 'captured_at': ev.get('captured_at') if isinstance(ev.get('captured_at'), str) else None,
+           'evidence': str(path)}
+    if not (pin and isinstance(pin.get('sha256'), str) and isinstance(binary, str)): out['freshness'] = 'unknown'
+    elif binary != pin['sha256']: out['freshness'] = 'stale'      # evidence about another binary than the one pinned now
+    else: out['freshness'] = 'cached' if status in PROBE_PASSED else 'failed'
+    return out
+
+def observations(app: str, *, cli: str | None, pin: dict | None, row: dict, metadata: dict, regs: list, status: str, evidence: Path | None) -> dict:
+    revoked = set(metadata.get('revoked', []))
+    ceiling = WINDOWLESS_THROUGH.get(app)
+    data_freshness = ('unknown' if metadata['source']=='unreadable' else
+                      'stale' if metadata['source']=='refreshed' and metadata.get('expired') else
+                      'cached' if metadata['source']=='refreshed' else 'observed')
+    return {
+        'executable': {'value': 'present' if cli else 'absent', 'path': cli, 'freshness': 'observed'},
+        # The lock records the hash setup verified (notarization or Sigstore) before it pinned; `storytold inventory` rehashes.
+        'trust': {'value': (None if not pin else 'revoked' if pin.get('sha256') in revoked else 'verified_at_install'),
+                  'freshness': 'cached' if pin else 'not_checked'},
+        'eligibility': {'value': 'held' if ceiling else 'eligible', 'release': row['tag'],
+                        'through': '.'.join(map(str, ceiling)) if ceiling else None, 'release_data': metadata['source'], 'freshness': data_freshness},
+        'registration': {'value': [r['host'] for r in regs], 'freshness': 'unknown' if status=='registration_unknown' else 'observed'},
+        'active_version': {'value': pin and pin.get('version'), 'freshness': 'cached' if pin else 'not_checked'},
+        'connection': {'value': None, 'freshness': 'not_checked',
+                       'note': 'a registration is not a live connection; only the host session can show one (Codex /mcp, Claude Code /mcp)'},
+        'last_probe': last_probe(evidence, pin),
+        'acceptance': {'value': None, 'freshness': 'not_checked',
+                       'note': 'native workflow acceptance (tests/native/acceptance.json) is not recorded per installation'},
+    }
+
+def report(env: Mapping[str,str], cwd: Path, home: Path, app_dirs: list[Path], plugin_root: Path = ROOT, now: datetime | None = None) -> dict:
+    catalog = load_catalog(); bundled = load_releases(); found = {}; errors = []
     for host, path, key in host_configs(env, cwd, home):
         if not path.is_file(): continue
         try:
@@ -104,8 +155,19 @@ def report(env: Mapping[str,str], cwd: Path, home: Path, app_dirs: list[Path], p
     bin_dir = env.get('CRAFT_BIN_DIR') or (paths and str(paths['bin_dir']))
     pinned, lock_error = pins(paths['lock']) if paths else ({}, None)
     if lock_error: errors.append({'host': 'installation_lock', 'config': str(paths['lock']), 'error': lock_error})
+    # Accepted release metadata is a file in the setup state folder: read, never re-verified or refreshed here.
+    releases, metadata = bundled, {'source': 'bundled', 'bundled_reviewed': bundled['reviewed'], 'revoked': []}
+    if paths:
+        try:
+            releases, _, metadata = resolve_metadata(paths['state_dir'], bundled, lambda: {}, now=now or datetime.now(timezone.utc))
+        except (OSError, ValueError) as exc:
+            errors.append({'host': 'release_metadata', 'config': str(paths['state_dir']), 'error': str(exc)[:300]})
+            metadata = {'source': 'unreadable', 'bundled_reviewed': bundled['reviewed'], 'revoked': []}
+    metadata = {**metadata, 'summary': text_summary(metadata) if metadata['source']!='unreadable' else 'accepted release metadata is unreadable'}
+    if metadata['source']=='refreshed' and metadata.get('expired'):
+        metadata['next'] = 'The accepted release metadata has expired, so setup will not install from it: pass a newer signed document with --release-metadata.'
     # A host file that failed to parse may hold any registration: absence there is unknown, not "not registered".
-    unreadable_hosts = any(e['host'] not in {'setup_state', 'installation_lock'} for e in errors)
+    unreadable_hosts = any(e['host'] not in {'setup_state', 'installation_lock', 'release_metadata'} for e in errors)
     rows = []
     for app in APP_IDS:
         exe = catalog[app]['executable'] + ('.exe' if os.name=='nt' else '')
@@ -116,6 +178,8 @@ def report(env: Mapping[str,str], cwd: Path, home: Path, app_dirs: list[Path], p
         regs = [{'host': host, 'config': str(path), 'command': servers[app], 'command_runnable': runnable(servers[app])}
                 for host, (path, servers) in found.items() if app in servers]
         row = releases['apps'][app]; pin = pinned.get(app); current = up_to_date(app, pin, row)
+        # setup treats a revoked binary as outdated whatever its pin says, and replaces it only with --upgrade.
+        if current and pin.get('sha256') in set(metadata['revoked']): current = False
         status = (('registered_outdated' if current is False else 'registered') if regs and all(r['command_runnable'] for r in regs) else
                   'registered_command_missing' if regs else
                   'registration_unknown' if unreadable_hosts else
@@ -128,8 +192,10 @@ def report(env: Mapping[str,str], cwd: Path, home: Path, app_dirs: list[Path], p
         rows.append({'app': app, 'desktop_app': desktop, 'cli': cli, 'registrations': regs, 'status': status,
                      'manifest_release': row['tag'], 'pinned_version': pin and pin['version'], 'up_to_date': current,
                      'setup_command': cmd, 'next': NEXT[status].format(cmd=fix, exe=catalog[app]['executable'],
-                                                                        pinned=pin and pin['version'], tag=row['tag'])})
-    return {'apps': rows, 'host_config_errors': errors, 'setup_state_recorded': bool(state),
+                                                                        pinned=pin and pin['version'], tag=row['tag']),
+                     'observations': observations(app, cli=cli, pin=pin, row=row, metadata=metadata, regs=regs, status=status,
+                                                  evidence=paths and paths['evidence_dir']/(app+'.json'))})
+    return {'schema_version': 2, 'apps': rows, 'host_config_errors': errors, 'setup_state_recorded': bool(state), 'release_metadata': metadata,
             'scopes_inspected': [host for host, _, _ in host_configs(env, cwd, home)],
             'notice': 'Static view of registration files only (Codex user and project scope, Claude user and project scope). '
                       'A host loads MCP servers at session start and may still need approval; this is not a probe or a confinement check.'}

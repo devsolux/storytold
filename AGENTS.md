@@ -18,7 +18,11 @@ main` (or `make github-pull`) before reading or editing. Upstream references in
 app cards, the catalog's documentation links and the docs point at each Craft
 repository's main branch, never at a release tag or version number; release
 pins belong only in config/releases.json and config/signatures.json, which the
-workflow regenerates and nobody edits by hand.
+workflow regenerates and nobody edits by hand. Signed release metadata
+(scripts/publish_metadata.py, ADR-003 in docs/architecture.md) carries exactly those
+two files after review: it is built only when docs/source-ledger.md names every pinned
+tag with its commit, it may never carry launch arguments, origins, signers or a new
+smoke tool, and publishing a document is an operator decision like a release.
 
 A merged pin move is not finished until each moved app is rechecked at its new
 tag: the CLI's `mcp` parser, MCP docs and tool definitions, the smoke tool,

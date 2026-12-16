@@ -11,6 +11,10 @@ mechanics; they do not silently replace its decisions or prove native behavior.
 | [Native MCP Project Plan](sources/Claude_Code_Craft_Native_MCP_Project_Plan.md) | `fabea9691589f563c6f9f7a8df89d2d8b835ea933315ad4d6c1ad5b8dfd0cbc1` | Architecture authority: twelve direct, local headless stdio servers; one craft Skill; deterministic checks. |
 | [CLI/MCP Integration Reference](sources/Crafting_Apps_CLI_MCP_Integration_Reference.md) | `3f0ec5724b801db503d10947c2e06c5a0c79e68f0996cb7684f10a77ef92f45c` | App facts and pitfalls only. Its proposed gateway/remote architecture is superseded by the Native MCP plan. |
 
+A pin recheck is recorded as `<App> v<version> (`<short commit>`)`. `make release-metadata`
+reads that form: it refuses to build signed release metadata (ADR-003) for a pin this
+ledger does not record.
+
 Engineer **1.91.0 source** was inspected for AGENTS, Makefile, canonical build,
 verification, cleanup and isolated-test patterns. Storytold adopts the useful
 patterns, not Engineer's domain commands, server code, license or agents.

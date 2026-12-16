@@ -50,7 +50,11 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument('--replace',action='store_true',help='Replace a differing existing host registration of the same name; the previous entry is restored if the new one cannot be added')
     s.add_argument('--dry-run',action='store_true',help='Preview: with install, the downloads, paths and registrations; with --remove, exactly what would be unregistered or deleted. Changes nothing')
     s.add_argument('--remove',action='store_true',help='Unregister and delete the selected apps that Storytold provably manages (workspace is kept); combine with --dry-run for a preview that changes nothing on disk (`claude mcp get` still starts the registered server for its health check)')
-    s.add_argument('--list',action='store_true',help='Show manifest, installed, pinned and registered state')
+    s.add_argument('--release-metadata',metavar='FILE',help='Adopt newer reviewed release pins from a signed storytold-release-metadata.json '
+                                                          '(its Sigstore bundle beside it as FILE.sigstore.json); verified with cosign against '
+                                                          'this build\'s release identity and kept for later runs')
+    s.add_argument('--list',action='store_true',help='Show manifest, installed, pinned and registered state (asks each host CLI, which may start '
+                                                     'the registered server; `doctor` is the passive view)')
     s.add_argument('--timeout',type=probe_timeout,default=60,help='Probe timeout in seconds, at most 120')
     for flag,key in (('--bin-dir','bin_dir'),('--work-root','work_root'),('--lock','lock'),('--evidence-dir','evidence_dir')):
         s.add_argument(flag,help=f'Override the recorded/default {key}')
@@ -116,8 +120,8 @@ def main(argv: list[str] | None=None) -> int:
         elif cmd=='setup':
             common=dict(hosts=args.host,env=dict(os.environ),home=Path.home(),bin_dir=args.bin_dir,work_root=args.work_root,
                         lock=args.lock,evidence_dir=args.evidence_dir)
-            chosen={name for name in ('app','all','remove','dry_run','upgrade','replace','skip_probe','trust_upstream_sums','acknowledge_unconfined')
-                    if getattr(args,name)}
+            chosen={name for name in ('app','all','remove','dry_run','upgrade','replace','skip_probe','trust_upstream_sums','acknowledge_unconfined',
+                                      'release_metadata') if getattr(args,name)}
             if args.list:
                 require(not chosen,'--list is read-only and takes no other setup flags')
                 result=setup_status(**common)
@@ -126,13 +130,14 @@ def main(argv: list[str] | None=None) -> int:
                 require(not (args.app and args.all),'--all and --app select differently; choose one')
                 apps=selected(args.app)
                 if args.remove:
-                    clash=sorted(chosen&{'upgrade','replace','skip_probe','trust_upstream_sums','acknowledge_unconfined'})
+                    clash=sorted(chosen&{'upgrade','replace','skip_probe','trust_upstream_sums','acknowledge_unconfined','release_metadata'})
                     require(not clash,'--remove cannot be combined with --'+', --'.join(c.replace('_','-') for c in clash))
                     result=setup_remove(apps,dry_run=args.dry_run,**common)
                     code=0 if result['status']=='ok' else 1
                 else:
                     result=run_setup(apps,acknowledge_unconfined=args.acknowledge_unconfined,skip_probe=args.skip_probe,upgrade=args.upgrade,
-                                     replace=args.replace,dry_run=args.dry_run,timeout=args.timeout,trust_upstream_sums=args.trust_upstream_sums,**common)
+                                     replace=args.replace,dry_run=args.dry_run,timeout=args.timeout,trust_upstream_sums=args.trust_upstream_sums,
+                                     release_metadata=local(args.release_metadata) if args.release_metadata else None,**common)
                     # A preview exits like the run it predicts, as --remove --dry-run does; a missing status never reads as success.
                     passed=result.get('would_pass') is True if args.dry_run else result.get('status')=='passed'
                     code=0 if passed else 1

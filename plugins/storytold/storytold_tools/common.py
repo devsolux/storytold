@@ -170,6 +170,17 @@ def child(root: Path, relative: str) -> Path:
     require(candidate.is_relative_to(root), 'path escapes root')
     return candidate
 
+def replace_file(path: Path, data: bytes, mode: int = 0o600) -> None:
+    """Atomic rewrite of operator-owned state (lock, markers, setup state, accepted release metadata); never partial."""
+    absolute(path); directory(path.parent)
+    fd, name = tempfile.mkstemp(prefix='.storytold-replace-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data); f.flush(); os.fsync(f.fileno())
+        os.chmod(name, mode); os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True); raise
+
 def create_new(path: Path, data: bytes, mode: int = 0o600) -> Path:
     """Publish a new file without replacement using a same-directory hard link.
 
