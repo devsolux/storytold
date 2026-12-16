@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.6.13 — 2026-12-16
+
+AniCraft as the sixteenth app, held at its reviewed 0.3.0; six more apps held at
+their reviewed pins; `--headless` for six launches; release pins refreshable
+through signed release metadata without a Storytold release (ADR-003); and a
+versioned, passive `doctor` report. No pin moved: each of the sixteen pins is its
+app's latest release on 2026-12-16.
 
 - Release data can be refreshed without a Storytold release (ADR-003):
   `setup --release-metadata FILE` adopts newer reviewed pins from a signed

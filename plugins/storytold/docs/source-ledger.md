@@ -5406,7 +5406,7 @@ evidence file's launch fingerprint and binary hash match what `preflight` comput
 catalog, so every probe ran `mcp --headless`. The run used a scratch home, state, install
 folder, lock and workspace, with no `claude` or `codex` on `PATH` and writes to the real home
 denied by a macOS sandbox: nothing was registered. Details in
-[verification](verification.md#--headless-for-six-launches-unreleased--december-14-2026).
+[verification](verification.md#--headless-for-six-launches--december-14-2026).
 
 ## AniCraft added; five Craft-named apps reviewed — 2026-12-16
 
@@ -5560,3 +5560,11 @@ apps with `--headless` (with its `HEADLESS_SINCE` entry) drops its hold; until t
 updates wait. SoundCraft and DeckCraft keep moving with the refresh. Their next card recheck
 must confirm that a launch with roots stays headless, and `tests/test_catalog.py` requires
 every app to be launched headless, held, or one of these two.
+
+## No pin moved for 1.6.13 — 2026-12-16
+
+1.6.13 changes no pin: the sixteen rows are those of 1.6.12 plus AniCraft v0.3.0
+(`e2e8a68`), and each is its app's latest GitHub release on 2026-12-16. The seven held
+apps (AniCraft, FilmCraft, PdfCraft, EffectCraft, GridCraft, DesignCraft, CADCraft) stay
+at their reviewed releases. AniCraft's three archives still have no Sigstore bundle; the
+next release-refresh run signs them.

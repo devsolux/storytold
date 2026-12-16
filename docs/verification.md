@@ -1,4 +1,4 @@
-# Verification status — 1.6.11
+# Verification status — 1.6.13
 
 Native application and host *acceptance* (M0–M4) remain **not run**: this
 repository neither ships nor executes Craft binaries. The first fifteen CLIs have
@@ -11,7 +11,19 @@ PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are t
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
 
-## Signed release metadata and passive status, unreleased — December 16, 2026
+## Executed for 1.6.13 — December 16, 2026
+
+macOS (Darwin 27, arm64) with Python **3.11.18**, plus GitHub:
+
+| Gate | Result |
+|---|---|
+| `make release` | `make check` passed (101 checks), **342 tests** with no failures or skips, build and verify-build, and the 1.6.13 plugin ZIP, source ZIP and DSH tarball with their checksums. |
+| `make test-sdk` | The 8 synthetic-fixture checks passed with `mcp` 2.3.0 from the hash-locked `.venv`. |
+| `make host-validate` (Claude Code 2.1.282) | `claude plugin validate --strict` passed for the repository marketplace and the 1.6.13 plugin. |
+| Pins | All sixteen pins are their app's latest GitHub release on 2026-12-16 (`gh api …/releases/latest`), so no pin moved and no Craft binary ran for the release. |
+| CI | At the operator's request the release commit was pushed with `[skip ci]` and the tag and GitHub release were created without a CI run of their own, so `make github-release`'s CI gate was not used. The last CI run on main, 49795061575 for `bca42aa` (the release commit's parent), passed on Linux, macOS and Windows with Python 3.11 and 3.13; the release commit changes only the version, the changelog, this report, the source ledger and the regenerated plugin. |
+
+## Signed release metadata and passive status — December 16, 2026
 
 [ADR-003](architecture.md#adr-003--release-data-refreshed-apart-from-the-software) lets an
 installed build adopt newer reviewed pins from a signed document without a Storytold
@@ -35,7 +47,7 @@ release exists to adopt. That criterion stays **pending**; the fixtures prove th
 lifecycle logic only. On Linux and Windows only those offline fixture tests ran (in CI); no
 native binary, real cosign verification or `setup` against a real release ran there for this change.
 
-## Six non-headless apps held at their reviewed pins, unreleased — December 16, 2026
+## Six non-headless apps held at their reviewed pins — December 16, 2026
 
 FilmCraft, PdfCraft, EffectCraft, GridCraft, DesignCraft and CADCraft join AniCraft in
 `WINDOWLESS_THROUGH`, each at its current pin; SoundCraft and DeckCraft stay free. The
@@ -52,7 +64,7 @@ No pin, launch or binary changed. macOS (Darwin 27, arm64) with Python **3.11.18
 **Not run:** no binary was downloaded or executed for this change; the open-window routes on
 the main branches rest on the source review.
 
-## AniCraft in the catalog, unreleased — December 16, 2026
+## AniCraft in the catalog — December 16, 2026
 
 AniCraft v0.3.0 joins the catalog with both roots; the source review, the version window
 (`ROOTS_SINCE` 0.3.0, `WINDOWLESS_THROUGH` 0.3.0) and why Craft Anything, SolidCraft,
@@ -91,7 +103,7 @@ refusal of `--headless`, Linux and Windows, any host registration or host sessio
 AniCraft acceptance scenario. This is M0 protocol evidence for one macOS binary, not native
 acceptance.
 
-## `--headless` for six launches, unreleased — December 14, 2026
+## `--headless` for six launches — December 14, 2026
 
 The reviewed catalog change launches FigCraft, PhotoCraft, TextureCraft, WordCraft,
 MaterialCraft and LightCraft with `mcp --headless`; the source review is in the
@@ -130,7 +142,7 @@ review; root denials were not repeated; Linux and Windows run these launches in 
 release workflow's `verify` jobs on its next run from `main`. Existing installs on this
 Mac were not re-registered.
 
-## Plugin ZIP, workflow policy and runtime fixes, unreleased — December 14, 2026
+## Plugin ZIP, workflow policy and runtime fixes — December 14, 2026
 
 macOS (Darwin 27, arm64) with Python **3.11.18**. The app cards were rechecked
 at the six newer tags ahead of the pin move; findings are in the
@@ -153,7 +165,7 @@ downloaded or run, so the six launches still lack `--headless`. `zizmor` and
 `actionlint` were not fetched. The Windows quoting and `cmd.exe` refusals ran
 only against synthetic Windows state on macOS. No host installed the plugin.
 
-## Multi-host modernization, unreleased — December 14, 2026
+## Multi-host modernization — December 14, 2026
 
 macOS (Darwin 27, arm64) with Python **3.11.18**. Contracts and sources are in
 the [source ledger](source-ledger.md#multi-host-contract-register--2026-12-14).
