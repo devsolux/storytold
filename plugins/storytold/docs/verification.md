@@ -1,4 +1,4 @@
-# Verification status — 1.6.13
+# Verification status — 1.6.14
 
 Native application and host *acceptance* (M0–M4) remain **not run**: this
 repository neither ships nor executes Craft binaries. The first fifteen CLIs have
@@ -10,6 +10,26 @@ That is M0-level evidence, not acceptance.
 PdfCraft's, MaterialCraft's, TextureCraft's and PhotoCraft's app scenarios are the acceptance
 runs so far (November 13, 2026, below); they do not make any M gate pass. This report separates the checks actually executed for each
 release from documentary evidence.
+
+## Executed for 1.6.14 — December 17, 2026
+
+1.6.14 is the release workflow's own: run 50080936023 refreshed and signed the pins, merged
+pull request #27 as `3a73a7e`, tagged it `v1.6.14` and published the release. The app cards
+were rechecked at the two new tags ahead of the pin move; findings are in the
+[source ledger](source-ledger.md#release-tag-recheck-of-figcraft-and-vectorcraft-moved-by-pull-request-27--2026-12-17).
+macOS (Darwin 27, arm64) with Python **3.11.18**, plus GitHub:
+
+| Gate | Result |
+|---|---|
+| Release workflow | Run 50080936023 passed refresh, publish, verify on `ubuntu-latest`, `windows-latest` and `macos-latest` (`setup --all` with cosign), merge, assets and release. It moved FigCraft 0.20.0 → 0.21.0 and VectorCraft 0.25.3 → 0.26.0, held CADCraft at 0.21.0 below its 0.22.1, and signed the new archives and AniCraft's: all 48 pinned archives now have a Sigstore bundle. |
+| First run | Run 50079135256, on `f6fea20`, failed in its test step: `tests/test_release_metadata.py` used a fixed clock (2026-12-20) and fixed issue dates, so the refreshed manifest's review date (2026-12-17) refused the expiry case's document as older than the manifest. `9461086` runs that file's clock from the bundled review date; it passes with the refreshed manifest and with a review date of 2027-03-01. Nothing was merged or released by the failed run. |
+| `make release` at `3a73a7e` | `make check` passed (102 checks), **344 tests** with no failures or skips, build and verify-build, and the 1.6.14 plugin ZIP, source ZIP and DSH tarball, each byte-identical to the asset of that name on the v1.6.14 release (SHA-256 `4b8b9689…`, `06448048…`, `3ba4bb20…`). |
+| `make test-sdk` | The 8 synthetic-fixture checks passed with `mcp` 2.3.0 from the hash-locked `.venv`. |
+| `make host-validate` (Claude Code 2.1.282) | `claude plugin validate --strict` passed for the repository marketplace and the 1.6.14 plugin. |
+| CI | Local, since GitHub Actions runs only the release workflow: the pre-push hook ran `make ci` and `make security` before each push of the commits in this release (`2b1fde1` to `f6fea20`, then `9461086`), and both passed. `make ci-linux` ran on the combined local-CI, workspace and changelog changes before they were split into commits. |
+
+**Not run:** no Craft binary was downloaded or run on this machine for the release; the two
+moved CLIs ran only in the workflow's verify jobs.
 
 ## Executed for 1.6.13 — December 16, 2026
 

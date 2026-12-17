@@ -5569,19 +5569,23 @@ apps (AniCraft, FilmCraft, PdfCraft, EffectCraft, GridCraft, DesignCraft, CADCra
 at their reviewed releases. AniCraft's three archives still have no Sigstore bundle; the
 next release-refresh run signs them.
 
-## Release-tag recheck of FigCraft and VectorCraft ahead of the pin move — 2026-12-17
+## Release-tag recheck of FigCraft and VectorCraft, moved by pull request #27 — 2026-12-17
 
-FigCraft v0.21.0 and VectorCraft v0.26.0 (both 2026-12-16) are newer than their pins (0.20.0
-and 0.25.3); every other pin is its app's latest release except CADCraft, whose v0.22.1
-(2026-12-17) stays held at 0.21.0 by `WINDOWLESS_THROUGH`: its plain `mcp` now serves the
-person's open window, and only a reviewed catalog change launching it with `--headless`
-lifts the hold. `scripts/refresh_releases.py`, run locally and then reverted (`config/`
-unchanged, since only the release workflow signs with the identity `scripts/check.py`
-trusts and drops the bundles of the archives it unpins), passed its guards, held CADCraft,
-and took the two new tags with the commits named below, a macOS CLI zip, a Linux tarball and
-a Windows portable zip each (FigCraft 122,560,796, 144,344,396 and 146,404,401 bytes;
-VectorCraft 206,137,811, 283,589,888 and 292,261,378 bytes), with their hashes from each
-release's `SHA256SUMS.txt`. The pins move with the next release workflow run.
+Pull request #27 (release 1.6.14, run 50080936023, merged as `3a73a7e`) moved FigCraft
+0.20.0 → 0.21.0 and VectorCraft 0.25.3 → 0.26.0 and signed AniCraft's three archives; the
+other fourteen pins did not move. Each is its app's latest release except CADCraft, whose
+v0.22.1 (2026-12-17) stays held at 0.21.0 by `WINDOWLESS_THROUGH`: its plain `mcp` now serves
+the person's open window, and on 2026-12-17 the operator chose to keep the hold rather than
+seed the 0.22.1 pin outside the release workflow, which a `--headless` launch would need in the
+same commit. The recheck below was done before that run, because only the release workflow
+signs with the identity `scripts/check.py` trusts and drops the bundles of the archives it
+unpins: `scripts/refresh_releases.py`, run locally and then reverted (`config/` unchanged),
+passed its guards, held CADCraft, and took the two new tags with the commits named below, a
+macOS CLI zip, a Linux tarball and a Windows portable zip each (FigCraft 122,560,796,
+144,344,396 and 146,404,401 bytes; VectorCraft 206,137,811, 283,589,888 and 292,261,378
+bytes), with their hashes from each release's `SHA256SUMS.txt`. The workflow pinned the same
+tags, commits and assets, and its verify jobs ran `setup --all` with them on Linux, Windows
+and macOS runners (download, checksum, cosign, pin and probe) before the merge.
 
 Method as in the sections above: blob-less clones read with `git log`, `git diff`, `git
 show` and `gh release view`, one reviewer per app, each diff from the pinned tag; nothing
