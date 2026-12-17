@@ -118,25 +118,25 @@
     "figcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 126501899,
-          "name": "figcraft-0.20.0-linux-x86_64.tar.gz",
-          "sha256": "f94ac94d4415ed53d8807207d9cc4506162fec7dd57809c4a19904457f2af826"
+          "bytes": 144344396,
+          "name": "figcraft-0.21.0-linux-x86_64.tar.gz",
+          "sha256": "89efe1ee3cfdd1db99afe319428045041509a1dec1e64addcdd3e06662e567b7"
         },
         "macos": {
-          "bytes": 106934503,
-          "name": "figcraft-cli-0.20.0-macos-universal.zip",
-          "sha256": "18afa7cce8e246f7c4e243cb190f4238d6cf29cb74e49a9e9dde4afad6e589bd"
+          "bytes": 122560796,
+          "name": "figcraft-cli-0.21.0-macos-universal.zip",
+          "sha256": "e07575ec28a6d822f2233983c6024c3457c151a453e27b486255443e1289a21f"
         },
         "windows-x64": {
-          "bytes": 127923745,
-          "name": "figcraft-0.20.0-windows-x64-portable.zip",
-          "sha256": "c7e8b6b2b9e8ba8696b2411c9e11d826f36d41b6d200939b9d97127013d095c6"
+          "bytes": 146404401,
+          "name": "figcraft-0.21.0-windows-x64-portable.zip",
+          "sha256": "a0ba90562c0c6da8fed9af85f46ecf089701b22d29655f084de6756af457b109"
         }
       },
-      "commit": "7caa0f2a188a0ce83e7d50562dfff50d81705d20",
+      "commit": "8484515ecdaaeb1da86e4a452cad52b4d9bd5857",
       "smoke_tool": "inspect_document",
-      "tag": "v0.20.0",
-      "version": "0.20.0"
+      "tag": "v0.21.0",
+      "version": "0.21.0"
     },
     "filmcraft": {
       "assets": {
@@ -325,25 +325,25 @@
     "vectorcraft": {
       "assets": {
         "linux-x86_64": {
-          "bytes": 248772600,
-          "name": "vectorcraft-0.25.3-linux-x86_64.tar.gz",
-          "sha256": "e7c331b266273792843144bbbda589ad95cdbcb79c210ff33d5e10ff353995f1"
+          "bytes": 283589888,
+          "name": "vectorcraft-0.26.0-linux-x86_64.tar.gz",
+          "sha256": "46af105429dbf799e1150123ed19e40c546ecfe2a77a9b790a29b7438ce48691"
         },
         "macos": {
-          "bytes": 177859228,
-          "name": "vectorcraft-cli-0.25.3-macos-universal.zip",
-          "sha256": "b5ade5891b24b27aed8a4f854d8a06fe95c24c2031d334a6e579f82bd0fc3631"
+          "bytes": 206137811,
+          "name": "vectorcraft-cli-0.26.0-macos-universal.zip",
+          "sha256": "10a773d0fe76f002b8636823c1a4b1018235e650273530e0c2fe3c782de72b0e"
         },
         "windows-x64": {
-          "bytes": 260146508,
-          "name": "vectorcraft-0.25.3-windows-x64-portable.zip",
-          "sha256": "50eb9d6138d41836ed98fd36b428a51e3784a0ff9c4e25ef96089d14064eb8f2"
+          "bytes": 292261378,
+          "name": "vectorcraft-0.26.0-windows-x64-portable.zip",
+          "sha256": "ec1311ff6348cc181fab9789f03f8b9efcce1495ff723554d8baf63d7285d764"
         }
       },
-      "commit": "c390b247d77ec5ee50ac5e2bde6acb41c7fa8b9d",
+      "commit": "8b3e132210d20a4a8fbeb26c6a13215ad2b0c005",
       "smoke_tool": "doc_inspect",
-      "tag": "v0.25.3",
-      "version": "0.25.3"
+      "tag": "v0.26.0",
+      "version": "0.26.0"
     },
     "wordcraft": {
       "assets": {
@@ -370,7 +370,7 @@
     }
   },
   "basis": "Latest GitHub releases of storytold/<app> on the review date; archive hashes copied from each release's SHA256SUMS.txt; smoke tools verified in the tag's MCP source. Reviewed pins, not binary execution evidence. Sigstore bundles for the extracted CLIs live in config/signatures.json.",
-  "reviewed": "2026-12-14",
+  "reviewed": "2026-12-17",
   "schema_version": 2,
   "signers": {
     "apple_team_id": "DJ6XS33FX8",
