@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Workspace: `setup` now creates the workspace at `~/storytold` on macOS and
+  Linux and `%USERPROFILE%\storytold` on Windows, instead of
+  `~/craft-work-storytold`. `--work-root`, `CRAFT_WORK_ROOT` and the root
+  recorded in `setup.json` still come first, so an existing install keeps its
+  workspace and registrations. `setup --work-root ~/storytold --replace`
+  re-registers one with a new workspace there; files in the old workspace are
+  not moved. An existing `~/storytold` that is not a workspace, such as a clone of
+  this repository, is refused as before, and the refusal now names
+  `CRAFT_WORK_ROOT`.
 - CI runs locally; GitHub Actions runs only the on-demand release workflow.
   `ci.yml` is gone. What it ran on every push and pull request (the suite on
   Linux, macOS and Windows under Python 3.11 and 3.13, the three packages and

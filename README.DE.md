@@ -535,7 +535,7 @@ und eine installierte Kopie beiden Hosts dient. `python3 storytold.py setup
 | `~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/`, ebenso unter `~/.claude` | ebenso unter `%USERPROFILE%` | Das Plugin: `craft`-Skill, Doku, `storytold.py`, `config/releases.json`, `config/signatures.json`. Keine Binärdateien. | `codex plugin add` / `claude plugin install` |
 | `~/.local/opt/craft/bin/` | `%LOCALAPPDATA%\Storytold\craft\bin\` | Die sechzehn Craft-CLIs (`photocraft-cli` … `anicraft-cli`, je 9–263 MB, je nach App und Plattform). Beide Hosts starten diese, z. B. `…/cadcraft-cli mcp`. | `setup` |
 | `~/.local/state/storytold/` (`$XDG_STATE_HOME/storytold` unter Linux) | `%LOCALAPPDATA%\Storytold\state\` | Privater Zustand: `installations.lock.json` (gepinnte Hashes), `evidence/` (Prüfbelege je App), `venv/` (offizielles MCP-SDK für die Prüfung), `setup.json` (gemerkte Pfade). | `setup` |
-| `~/craft-work-storytold/` | `%USERPROFILE%\craft-work-storytold\` | Der Workspace: `inputs/`, `outputs/` (Exporte landen hier), `receipts/`. | `setup` legt ihn an; die Apps füllen `outputs/` |
+| `~/storytold/` | `%USERPROFILE%\storytold\` | Der Workspace: `inputs/`, `outputs/` (Exporte landen hier), `receipts/`. | `setup` legt ihn an; die Apps füllen `outputs/` |
 | `~/.codex/config.toml` und `~/.claude.json` | ebenso | Eine MCP-Registrierung im Benutzerbereich je App und Host, die auf den absoluten CLI-Pfad oben zeigt. | `codex mcp add`, `claude mcp add --scope user`, ausgeführt von `setup` |
 
 Die vollständigen Unix-Startvorlagen unter `config/` sind nur Beispiele, keine

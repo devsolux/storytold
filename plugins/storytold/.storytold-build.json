@@ -18,7 +18,7 @@
     "cordis.patch.yml": "50ad4ba7ff945f0f0ed6ad1ad3ebda0dbf7bee2ab2bdf751235b549a89e1a4dc",
     "docs/acceptance.md": "f3ad27fe8074d89c77b8dae8ab13f241e04c6faa0da9e0f8a6357e80b3985d3b",
     "docs/architecture.md": "d0a27efd70a125ce6958da0771fe86b2ffe13057312fdfaade5f8caaea1a0512",
-    "docs/operations.md": "d3eb34a376c472b1ae523b8d9712ceabefebfa7d02e54d5ae0026685f8ab9e32",
+    "docs/operations.md": "3e3028fc69e7efa8ff7b291234377e73012b640c9b484922d4c6a5070dd7d97c",
     "docs/source-ledger.md": "fec79505f076c67791af1afcb2173e38bf3579797f61a5a797f8c4be52dc2fab",
     "docs/sources/Claude_Code_Craft_Native_MCP_Project_Plan.md": "fabea9691589f563c6f9f7a8df89d2d8b835ea933315ad4d6c1ad5b8dfd0cbc1",
     "docs/sources/Crafting_Apps_CLI_MCP_Integration_Reference.md": "3f0ec5724b801db503d10947c2e06c5a0c79e68f0996cb7684f10a77ef92f45c",
@@ -58,7 +58,7 @@
     "storytold_tools/probe.py": "c122ed2aacd8381c937215882f5562cd5a977bd011674ef529694f73caba9895",
     "storytold_tools/release_metadata.py": "69e71858cf415481277b9ccac72fed13abcc82ab24674cb2b614993d82e5d940",
     "storytold_tools/releases.py": "db8ce965dfe9ba07cefae16c369d5546859d006c08bb3c6c7e72b86272ffa524",
-    "storytold_tools/setup.py": "fce29caaa7a5d51687f270959e5a2003dc2f3e1530cd86f93ee0659628fe13cc",
+    "storytold_tools/setup.py": "a1d1bd783096b660c01448a95050ae1de8a0e60c98a4639616bfbe196ed087c7",
     "storytold_tools/workspace.py": "5b8649d463950d0afa5ab6eb86d81f4a128861772c38e3d4d57c95bacd13e7b0"
   },
   "generator": "storytold_tools.build",

@@ -18,12 +18,17 @@ python3 "$STORYTOLD/storytold.py" setup --all --acknowledge-unconfined
 at the first failure, and prints a JSON report:
 
 1. Paths: `~/.local/opt/craft/bin` (binaries; Windows:
-   `%LOCALAPPDATA%\Storytold\craft\bin`), `~/craft-work-storytold` (workspace,
-   created with `workspace-init` if absent), and `~/.local/state/storytold/`
+   `%LOCALAPPDATA%\Storytold\craft\bin`), `~/storytold` (workspace on every OS;
+   Windows: `%USERPROFILE%\storytold`; created with `workspace-init` if absent and
+   refused if that folder exists but is not a workspace), and `~/.local/state/storytold/`
    (Linux honours `$XDG_STATE_HOME`; Windows: `%LOCALAPPDATA%\Storytold\state`)
    for the lock, evidence, probe venv and `setup.json`. `CRAFT_*` variables or
    `--bin-dir/--work-root/--lock/--evidence-dir` override them; later commands
-   read `setup.json`, so no exports are needed.
+   read `setup.json`, so no exports are needed. A recorded `setup.json` also
+   outranks the default: an install made with the earlier default keeps
+   `~/craft-work-storytold` until `setup` runs again with `--work-root ~/storytold
+   --replace`, which re-registers each app with the new roots; files in the old
+   workspace are not moved.
 2. Download of the archive pinned for your platform in `config/releases.json`
    (macOS: `<app>-cli-<v>-macos-universal.zip`; Linux: the `-linux-x86_64.tar.gz`
    tarball, standalone CLI when upstream publishes one; Windows:
@@ -321,7 +326,7 @@ In the source repository (POSIX example):
 ```bash
 export STORYTOLD="$PWD"
 export CRAFT_BIN_DIR="$HOME/.local/opt/craft/bin"
-export CRAFT_WORK_ROOT="$HOME/craft-work-storytold"
+export CRAFT_WORK_ROOT="$HOME/storytold"
 export CRAFT_OUTPUT_ROOT="$CRAFT_WORK_ROOT/outputs"
 python3 "$STORYTOLD/storytold.py" workspace-init --root "$CRAFT_WORK_ROOT"
 ```

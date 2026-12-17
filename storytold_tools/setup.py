@@ -99,7 +99,10 @@ def resolve_paths(env: dict, home: Path, system: str = platform.system(), **over
         bin_default = Path(env.get('LOCALAPPDATA') or home/'AppData/Local')/'Storytold/craft/bin'
     else:
         bin_default = home/'.local/opt/craft/bin'
-    defaults = {'bin_dir': bin_default, 'work_root': home/'craft-work-storytold',
+    # The workspace is the one folder a person opens, so it sits in the home folder under the same name on every
+    # OS: ~/storytold on macOS and Linux, %USERPROFILE%\storytold on Windows. Recorded state outranks this default,
+    # so an install made with an earlier default keeps its workspace and registrations.
+    defaults = {'bin_dir': bin_default, 'work_root': home/'storytold',
                 'lock': sd/'installations.lock.json', 'evidence_dir': sd/'evidence'}
     envkeys = {'bin_dir': 'CRAFT_BIN_DIR', 'work_root': 'CRAFT_WORK_ROOT', 'lock': 'CRAFT_LOCK', 'evidence_dir': 'CRAFT_EVIDENCE_DIR'}
     paths = {}
@@ -156,7 +159,7 @@ def workspace_problem(work: Path) -> str | None:
     """Why `ensure_layout` would refuse this work root, without creating or changing anything."""
     if not work.exists():
         return None if work.parent.is_dir() else f'the parent of {work} does not exist'
-    if not (work/MARKER).is_file(): return f'{work} exists but is not a Storytold workspace; choose another --work-root'
+    if not (work/MARKER).is_file(): return f'{work} exists but is not a Storytold workspace (a clone of this repository, for example); choose another --work-root or set CRAFT_WORK_ROOT'
     try:
         open_workspace(work)
     except (OSError, ValueError) as exc:
@@ -176,7 +179,7 @@ def ensure_layout(paths: dict, log: Logger) -> None:
     if not work.exists():
         directory(work.parent); init_workspace(work); log(f'created workspace {work}')
     else:
-        require((work/MARKER).is_file(), f'{work} exists but is not a Storytold workspace; choose another --work-root')
+        require((work/MARKER).is_file(), f'{work} exists but is not a Storytold workspace (a clone of this repository, for example); choose another --work-root or set CRAFT_WORK_ROOT')
         open_workspace(work)
     state = {'schema_version': 1, 'bin_dir': str(bin_dir), 'work_root': str(work), 'output_root': str(paths['output_root']),
              'lock': str(paths['lock']), 'evidence_dir': str(paths['evidence_dir']),

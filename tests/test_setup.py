@@ -172,7 +172,7 @@ class MacSetupTests(SetupCase):
         candidate=load_json(self.paths['evidence_dir']/'photocraft-candidate.json');self.assertEqual(candidate['probed_bin_dir'],str(self.paths['state_dir']/'staging/photocraft/bin'))
         self.assertEqual(entry['candidate_probe']['bin_dir'],str(self.paths['state_dir']/'staging/photocraft/bin'));self.assertEqual(entry['probe']['bin_dir'],str(self.bin))
         self.assertFalse((self.paths['state_dir']/'staging/photocraft').exists());self.assertFalse(s.recovery_marker(self.paths,'photocraft').exists())
-        work=self.home/'craft-work-storytold';expected=['mcp','--headless','--automation-read-root',str(work),'--automation-write-root',str(work/'outputs')]
+        work=self.home/'storytold';expected=['mcp','--headless','--automation-read-root',str(work),'--automation-write-root',str(work/'outputs')]
         for host in ('codex','claude'):
             self.assertEqual(self.world.hosts[host]['photocraft'],{'command':str(binary),'args':expected})
         self.assertEqual(sorted(x['host'] for x in entry['registrations']),['claude','codex'])
@@ -345,7 +345,7 @@ class MacSetupTests(SetupCase):
         r=self.remove(['photocraft']);entry=r['apps'][0];self.assertEqual(r['status'],'ok')
         self.assertEqual([x['action'] for x in entry['registrations']],['unregister','unregister']);self.assertEqual(entry['binary']['action'],'delete')
         self.assertFalse(self.installed('photocraft').exists());self.assertEqual(load_json(self.lock)['apps'],{})
-        self.assertTrue((self.home/'craft-work-storytold/outputs').is_dir());self.assertEqual(self.world.hosts,{'codex':{},'claude':{}})
+        self.assertTrue((self.home/'storytold/outputs').is_dir());self.assertEqual(self.world.hosts,{'codex':{},'claude':{}})
         self.assertFalse((self.paths['evidence_dir']/'photocraft.json').exists());self.assertTrue(any((self.paths['evidence_dir']/'archive').iterdir()))
 
     def test_remove_keeps_a_binary_storytold_cannot_prove_it_owns(self):
@@ -381,20 +381,35 @@ class MacSetupTests(SetupCase):
         self.assertEqual(s.resolve_paths({'CRAFT_BIN_DIR':str(other)},self.home,'Darwin')['bin_dir'],other)
         self.assertEqual(s.resolve_paths(self.env,self.home,'Darwin',bin_dir=str(other))['bin_dir'],other)
 
+    def test_the_default_workspace_is_storytold_in_the_home_folder_on_every_os(self):
+        for system in ('Darwin','Linux','Windows'):
+            with self.subTest(system=system):
+                paths=s.resolve_paths({},self.home,system)
+                self.assertEqual(paths['work_root'],self.home/'storytold');self.assertEqual(paths['output_root'],self.home/'storytold'/'outputs')
+        other=self.home/'elsewhere'
+        self.assertEqual(s.resolve_paths({'CRAFT_WORK_ROOT':str(other)},self.home,'Linux')['work_root'],other)
+        self.assertEqual(s.resolve_paths({},self.home,'Windows',work_root=str(other))['work_root'],other)
+        # An install made with the earlier default keeps the workspace its registrations point at.
+        state=s.state_dir(self.env,self.home,'Darwin');state.mkdir(parents=True,mode=0o700)
+        old=self.home/'craft-work-storytold'
+        (state/s.STATE_FILE).write_bytes(encoded({'schema_version':1,'bin_dir':str(self.bin),'work_root':str(old),'output_root':str(old/'outputs'),
+                                                  'lock':str(state/'installations.lock.json'),'evidence_dir':str(state/'evidence'),'updated_at':'2026-12-01T00:00:00+00:00'}))
+        self.assertEqual(s.resolve_paths(self.env,self.home,'Darwin')['work_root'],old)
+
 class PathsWithSpacesTests(SetupCase):
     home_name='home with spaces'
     def test_claude_user_scope_arguments_keep_their_boundaries(self):
         r=self.setup(['photocraft']);entry=r['apps'][0];self.assertEqual(r['status'],'passed',entry)
         self.assertIn(' ',str(self.home));self.assertEqual(entry['registrations'][1]['status'],'registered')
         current=s.host_get('claude','photocraft',self.world.run,self.world.which,self.env,self.home)
-        self.assertEqual(current['args'],['mcp','--headless','--automation-read-root',str(self.home/'craft-work-storytold'),'--automation-write-root',str(self.home/'craft-work-storytold/outputs')])
+        self.assertEqual(current['args'],['mcp','--headless','--automation-read-root',str(self.home/'storytold'),'--automation-write-root',str(self.home/'storytold/outputs')])
         r=self.setup(['photocraft']);self.assertEqual(r['apps'][0]['registrations'][1]['status'],'already_registered')
     def test_text_only_claude_output_is_compared_whole_not_split(self):
         self.world.claude_json=False
         r=self.setup(['photocraft']);self.assertEqual(r['status'],'passed',r['apps'][0])
         current=s.host_get('claude','photocraft',self.world.run,self.world.which,self.env,self.home)
-        self.assertIsNone(current['args']);self.assertIn('--automation-read-root '+str(self.home/'craft-work-storytold'),current['args_text'])
-        launch={'command':str(self.installed('photocraft')),'args':['mcp','--headless','--automation-read-root',str(self.home/'craft-work-storytold'),'--automation-write-root',str(self.home/'craft-work-storytold/outputs')]}
+        self.assertIsNone(current['args']);self.assertIn('--automation-read-root '+str(self.home/'storytold'),current['args_text'])
+        launch={'command':str(self.installed('photocraft')),'args':['mcp','--headless','--automation-read-root',str(self.home/'storytold'),'--automation-write-root',str(self.home/'storytold/outputs')]}
         self.assertTrue(s.registration_matches(current,launch['command'],launch['args']))
         self.assertFalse(s.registration_matches(current,launch['command'],launch['args'][:-1]))
         # Setup stays idempotent on the whole-line match, but removal needs exact argument identity, which text output cannot prove.

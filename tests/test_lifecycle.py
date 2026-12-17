@@ -311,8 +311,10 @@ class OperatorIntentTests(SetupCase):
         r=self.setup(['vectorcraft'],dry_run=True,replace=True);self.assertEqual(r['apps'][0]['registrations']['codex'],'replace');self.assertTrue(r['would_pass'])
 
     def test_a_work_root_setup_would_refuse_is_caught_before_anything_is_created(self):
-        (self.home/'craft-work-storytold').mkdir()
+        # The default ~/storytold may already hold something else, such as a clone of this repository: never adopted.
+        (self.home/'storytold').mkdir()
         r=self.setup(['photocraft'],dry_run=True);self.assertFalse(r['would_pass']);self.assertIn('not a Storytold workspace',r['warnings'][0])
+        self.assertIn('CRAFT_WORK_ROOT',r['warnings'][0])
         self.assertEqual(r['apps'][0]['predicted_status'],'not_reached')
         with self.assertRaisesRegex(StorytoldError,'not a Storytold workspace'): self.setup(['photocraft'])
         self.assertFalse(self.paths['state_dir'].exists());self.assertFalse(self.bin.exists());self.assertEqual(self.world.calls,[])

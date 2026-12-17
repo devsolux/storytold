@@ -532,7 +532,7 @@ setup --list` kullanılan yolları yazdırır.
 | `~/.codex/plugins/cache/devsolux-storytold/storytold/<version>/`, `~/.claude` altında da aynı | `%USERPROFILE%` altında aynı | Eklenti: `craft` Skill'i, belgeler, `storytold.py`, `config/releases.json`, `config/signatures.json`. İkili dosya yok. | `codex plugin add` / `claude plugin install` |
 | `~/.local/opt/craft/bin/` | `%LOCALAPPDATA%\Storytold\craft\bin\` | On altı Craft CLI'si (`photocraft-cli` … `anicraft-cli`, uygulamaya ve platforma göre her biri 9–263 MB). Her iki host da bunları başlatır, örn. `…/cadcraft-cli mcp`. | `setup` |
 | `~/.local/state/storytold/` (Linux'ta `$XDG_STATE_HOME/storytold`) | `%LOCALAPPDATA%\Storytold\state\` | Özel durum: `installations.lock.json` (sabitlenmiş özetler), `evidence/` (uygulama başına yoklama makbuzları), `venv/` (yoklama için resmi MCP SDK), `setup.json` (kaydedilen yollar). | `setup` |
-| `~/craft-work-storytold/` | `%USERPROFILE%\craft-work-storytold\` | Çalışma alanı: `inputs/`, `outputs/` (dışa aktarımlar buraya düşer), `receipts/`. | `setup` oluşturur; uygulamalar `outputs/` dizinini doldurur |
+| `~/storytold/` | `%USERPROFILE%\storytold\` | Çalışma alanı: `inputs/`, `outputs/` (dışa aktarımlar buraya düşer), `receipts/`. | `setup` oluşturur; uygulamalar `outputs/` dizinini doldurur |
 | `~/.codex/config.toml` ve `~/.claude.json` | aynı | Uygulama ve host başına, yukarıdaki mutlak CLI yoluna işaret eden tek bir kullanıcı kapsamlı MCP kaydı. | `codex mcp add`, `claude mcp add --scope user`; `setup` çalıştırır |
 
 Tam Unix başlatma şablonları `config/` altındadır; yalnızca örnektirler, etkin
