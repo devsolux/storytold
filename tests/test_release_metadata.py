@@ -4,7 +4,7 @@ Everything is synthetic: archives, cosign, probes and host CLIs are the fakes of
 tests/test_setup.py. These tests prove the lifecycle logic only; they say nothing
 about any real upstream release.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 import json
 from pathlib import Path
 import subprocess
@@ -19,7 +19,11 @@ from storytold_tools.doctor import report as doctor_report
 from storytold_tools.releases import load_releases, load_signatures
 from tests.test_setup import SetupCase, synthetic_tar, synthetic_zip
 
-NOW = datetime(2026, 12, 20, 12, 0, 0, tzinfo=timezone.utc)
+# A document must be issued on or after the bundled manifest's review date, and every pin refresh moves that date, so the
+# clock here runs from it (noon six days later; 2026-12-20 for a manifest reviewed on 2026-12-14) instead of from a fixed
+# day the next refresh would overtake.
+REVIEWED = date.fromisoformat(load_releases()['reviewed'])
+NOW = datetime.combine(REVIEWED + timedelta(days=6), time(12), tzinfo=timezone.utc)
 GOOD_BUNDLE = {'mediaType': 'application/vnd.dev.sigstore.bundle.v0.3+json', 'verificationMaterial': {'x': 1}, 'messageSignature': {'y': 2}}
 
 
@@ -160,9 +164,9 @@ class RefusalTests(MetadataSetupCase):
 
     def test_expiry_lifetime_and_issue_time_are_enforced(self):
         rel, sigs = self.newer()
-        self.refused(self.document(rel, sigs, issued=datetime(2026, 12, 15, tzinfo=timezone.utc), lifetime=timedelta(days=2)), 'expired')
+        self.refused(self.document(rel, sigs, issued=NOW - timedelta(days=5), lifetime=timedelta(days=2)), 'expired')
         self.refused(self.document(rel, sigs, lifetime=timedelta(days=181)), 'within 180 days')
-        self.refused(self.document(rel, sigs, issued=datetime(2026, 12, 1, tzinfo=timezone.utc), lifetime=timedelta(days=60)),
+        self.refused(self.document(rel, sigs, issued=NOW - timedelta(days=19), lifetime=timedelta(days=60)),
                      'older than the manifest this build bundles')
 
     def test_rollback_and_replay_are_refused(self):
@@ -237,7 +241,7 @@ class RevocationTests(MetadataSetupCase):
         r = self.setup(['photocraft'], release_metadata=self.write(self.document(rel, sigs, revoked=[archive])))
         self.assertEqual(r['status'], 'passed', r['apps'][0]); self.assertEqual(r['apps'][0]['release'], 'v0.25.0')
         # A later build bundles newer reviewed pins (still naming that archive): its manifest wins, the revocation still applies.
-        newer_build = json.loads(json.dumps(self.world.releases)); newer_build['reviewed'] = '2026-12-30'
+        newer_build = json.loads(json.dumps(self.world.releases)); newer_build['reviewed'] = (NOW + timedelta(days=10)).date().isoformat()
         self.world.calls.clear()
         r = self.setup(['photocraft'], releases=newer_build, upgrade=True, now=NOW + timedelta(days=11))
         self.assertTrue(r['release_metadata'].get('superseded')); self.assertEqual(r['release_metadata']['source'], 'bundled')
