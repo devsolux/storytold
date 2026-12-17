@@ -120,7 +120,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(re.findall(r'cron:',text),[])
         # The Sigstore identity names the file path, so the workflow's name is free to change but the file is not.
         self.assertIn(r'\.github/workflows/releases\.yml@refs/heads/main',load_releases()['signers']['sigstore_identity_regexp'])
-    def test_ci_ignores_the_files_the_workflow_owns(self):
-        text=(ROOT/'.github/workflows/ci.yml').read_text(encoding='utf-8');ignore=text[text.index('paths-ignore:'):text.index('workflow_dispatch:')]
-        for name in ('config/releases.json','config/signatures.json','plugins/storytold/**','packaging/project.json','CHANGELOG.md'):
-            self.assertIn('- '+name+'\n',ignore)
+    def test_only_the_release_workflow_runs_on_github(self):
+        # CI runs locally (make ci, make security, the git hooks): the bot's pull request starts no other workflow,
+        # and a manual release is gated by make audit on the pushed commit, not by a CI run on GitHub.
+        self.assertEqual(sorted(p.name for p in (ROOT/'.github/workflows').iterdir()),['releases.yml'])
+        self.assertFalse(any((ROOT/'.github'/name).exists() for name in ('dependabot.yml','dependabot.yaml')))
+        make=(ROOT/'Makefile').read_text(encoding='utf-8');release=make[make.index('\ngithub-release:'):]
+        self.assertNotIn('gh run list',release);self.assertLess(release.index('$(AUDIT_MAKE) audit'),release.index('gh release create'))
+        # make -n runs a recipe line that names $(MAKE) directly, which would publish during a dry run.
+        self.assertNotIn('$(MAKE)',release);self.assertNotIn('${MAKE}',release)

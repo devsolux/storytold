@@ -125,13 +125,23 @@ class BuildTests(WorkspaceCase):
              'must run no repository code'),
             ('.github/workflows/releases.yml',once('--latest "$@"','--latest'),'publishes them with the release'),
             # Template injection: ${{ }} is pasted into the script before the shell parses it.
-            ('.github/workflows/ci.yml',once('      - run: python scripts/check.py\n','      - run: echo "${{ github.event.head_commit.message }}"\n'),
+            ('.github/workflows/releases.yml',once('      - run: python scripts/test.py\n','      - run: echo "${{ github.event.head_commit.message }}"\n'),
              'inside a run script on line'),
             ('.github/workflows/releases.yml',once('          python scripts/build.py source\n','          python scripts/build.py source\n          echo "${{ github.ref_name }}"\n'),
              'inside a run script on line'),
-            ('.github/workflows/ci.yml',once('  pull_request:\n','  workflow_run:\n    workflows: [x]\n  pull_request:\n'),'workflow_run'),
-            ('.github/workflows/ci.yml',once('    runs-on: ${{ matrix.os }}\n','    runs-on: [self-hosted, ${{ matrix.os }}]\n'),'self-hosted'),
+            ('.github/workflows/releases.yml',once('on:\n  workflow_dispatch:\n','on:\n  workflow_run:\n    workflows: [x]\n  workflow_dispatch:\n'),'workflow_run'),
+            ('.github/workflows/releases.yml',once('    runs-on: ${{ matrix.os }}\n','    runs-on: [self-hosted, ${{ matrix.os }}]\n'),'self-hosted'),
             ('.github/workflows/releases.yml',once("permissions:\n  contents: read\nconcurrency:","concurrency:"),'no top-level permissions'),
+            ('.github/workflows/releases.yml',once('concurrency:\n  group: storytold-releases\n  cancel-in-progress: false\n',''),'no top-level concurrency'),
+            # CI runs locally: a workflow starts only on demand or on a pushed tag, never on a branch push, pull request or schedule.
+            ('.github/workflows/releases.yml',once('on:\n  workflow_dispatch:\n','on:\n  pull_request:\n  workflow_dispatch:\n'),'pull_request trigger'),
+            ('.github/workflows/releases.yml',once('on:\n  workflow_dispatch:\n',"on:\n  workflow_dispatch:\n  schedule:\n    - cron: '0 3 * * *'\n"),'schedule trigger'),
+            ('.github/workflows/releases.yml',once('on:\n  workflow_dispatch:\n','on:\n  workflow_dispatch:\n  push:\n'),'push trigger beyond tags'),
+            ('.github/workflows/releases.yml',once('on:\n  workflow_dispatch:\n',"on:\n  push:\n    tags: ['v*']\n    branches: [main]\n  workflow_dispatch:\n"),
+             'push trigger beyond tags'),
+            ('.github/workflows/releases.yml',once('on:\n  workflow_dispatch:\n','on: [push, workflow_dispatch]\n'),'push trigger beyond tags'),
+            ('.github/workflows/releases.yml',once('on:\n  workflow_dispatch:\n','on:\n  workflow_dispatch:\n# not the end of on:\n  pull_request:\n'),
+             'pull_request trigger'),
             ('.github/workflows/releases.yml',once('          python scripts/build.py dsh\n',''),'built read-only'),
             ('README.DE.md',once('- [Installation](#installation)\n',''),'table of contents must link'),
             ('README.TR.md',once('### Diğer host\'lar\n','### Diğer\n'),'installation hosts must be'),
@@ -182,6 +192,10 @@ class BuildTests(WorkspaceCase):
             with self.subTest(path=path,message=message):
                 r=self.check_with(path,edit)
                 self.assertEqual(r.returncode,1,r.stdout[-300:]);self.assertIn(message,r.stderr)
+    def test_a_release_workflow_may_start_on_a_pushed_tag(self):
+        r=self.check_with('.github/workflows/releases.yml',
+                          lambda t:t.replace('on:\n  workflow_dispatch:\n',"on:\n  push:\n    tags:\n      - 'v*'\n  workflow_dispatch:\n",1))
+        self.assertEqual(r.returncode,0,r.stderr)
     def test_check_refuses_a_vscode_workspace_file(self):
         # chat.agentSkillsLocations served only VS Code's deprecated Local harness; VS Code installs the plugin.
         (self.repo/'.vscode').mkdir();(self.repo/'.vscode/settings.json').write_bytes(b'{"editor.tabSize": 2}\n')
@@ -217,13 +231,23 @@ class BuildTests(WorkspaceCase):
         sys.path.insert(0,str(ROOT/'scripts'))
         try: from check import workflow_problems
         finally: sys.path.remove(str(ROOT/'scripts'))
-        safe=('permissions:\n  contents: read\njobs:\n  a:\n    runs-on: ${{ matrix.os }}\n    steps:\n'
+        safe=('on:\n  workflow_dispatch:\n    inputs:\n      x:\n        type: string\n'
+              'permissions:\n  contents: read\nconcurrency:\n  group: a\njobs:\n  a:\n    runs-on: ${{ matrix.os }}\n    steps:\n'
               '      - uses: actions/checkout@'+'a'*40+'\n      - env:\n          T: ${{ github.event.pull_request.title }}\n'
               '        run: |\n          echo "$T"\n      - name: after\n        with:\n          x: ${{ inputs.x }}\n')
         self.assertEqual(workflow_problems(safe),[])
         self.assertTrue(workflow_problems(safe.replace('echo "$T"','echo "$T"\n          echo ${{ inputs.x }}')))
         self.assertTrue(workflow_problems(safe.replace('@'+'a'*40,'@v4')))
         self.assertTrue(workflow_problems(safe+'      - run: >\n          ${{ github.head_ref }}\n'))
+        # Triggers: on demand or a pushed tag only, in block, list or scalar form; anything else runs locally instead.
+        block=safe[:safe.index('permissions:\n')];self.assertTrue(block.startswith('on:\n'))
+        for on in ("on:\n  push:\n    tags:\n      - 'v*'\n  workflow_dispatch:\n",'on: workflow_dispatch\n','on: [workflow_dispatch]\n',
+                   "on:\n  # a release\n  push:\n    tags: ['v*']\n"):
+            with self.subTest(on=on):self.assertEqual(workflow_problems(safe.replace(block,on,1)),[])
+        for on in ('on: push\n','on: [workflow_dispatch, pull_request]\n','on:\n  - push\n','on: {push: {tags: [v1]}}\n',
+                   "'on':\n  merge_group:\n",'on:\n  push:\n    tags: [v1]\n    paths: [x]\n','on:\n',
+                   'on:\n  workflow_dispatch:\n# a comment does not end the block\n  schedule:\n    - cron: x\n'):
+            with self.subTest(on=on):self.assertTrue(workflow_problems(safe.replace(block,on,1)))
     def test_schema_evaluator_fails_closed_with_ecma_anchors(self):
         sys.path.insert(0,str(ROOT/'scripts'))
         try: from check import schema_errors
@@ -358,12 +382,13 @@ class BuildTests(WorkspaceCase):
         self.assertEqual(r.returncode,0,r.stderr)
         for word in ('git push','git commit','gh repo','gh release','plugin install','plugin add'):
             self.assertNotIn(word,r.stdout)
-        # A manual release publishes only the pushed main commit, and only once CI passed on it.
+        # A manual release publishes only the pushed main commit, and only once make audit passed on it.
+        # The dry run must print the recipe, not run it: a line naming $(MAKE) directly would run under make -n.
         r=subprocess.run(['make','-n','github-release','PYTHON='+sys.executable],cwd=self.repo,capture_output=True,text=True)
         self.assertEqual(r.returncode,0,r.stderr)
-        for word in ('scripts/check.py','git rev-parse origin/main','git ls-remote --exit-code --tags','--commit "$SHA"','--target "$SHA"'):
+        for word in ('scripts/check.py','git rev-parse origin/main','git ls-remote --exit-code --tags','--target "$SHA"'):
             self.assertIn(word,r.stdout)
-        self.assertLess(r.stdout.index('"completed success"'),r.stdout.index('gh release create "v$VERSION"'))
+        self.assertLess(r.stdout.index(' audit || '),r.stdout.index('gh release create "v$VERSION"'))
         # The release carries the archives built at that commit, each with its checksum.
         self.assertLess(r.stdout.index('scripts/build.py $KIND'),r.stdout.index('gh release create "v$VERSION"'))
         for name in ('plugin.zip','source.zip','dsh.tgz'):

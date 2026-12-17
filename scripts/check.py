@@ -189,6 +189,53 @@ def run_scripts(text: str) -> list[tuple[int, str]]:
     return found
 
 
+def trigger_problems(text: str) -> list[str]:
+    """Events beyond workflow_dispatch and a tag push in a workflow's top-level on: block, read without a YAML parser.
+
+    CI runs on the maintainer's machine (make ci, make security, the git hooks), so a branch push, pull request,
+    schedule or any other event would only spend GitHub-hosted minutes on what those gates already ran."""
+    lines = text.splitlines()
+    start = next((n for n, line in enumerate(lines) if re.match(r'''(on|'on'|"on")\s*:''', line)), None)
+    if start is None:
+        return ['no top-level on: block']
+    inline = lines[start].split(':', 1)[1].split('#', 1)[0].strip()
+    block = []
+    for line in lines[start + 1:]:
+        if line.strip() and not line[0].isspace() and not line.startswith('#'):
+            break
+        if line.strip() and not line.lstrip().startswith('#'):
+            block.append(line)
+    events: dict[str, list[str]] = {}
+    if inline:
+        # on: workflow_dispatch, on: [push, workflow_dispatch]; a flow mapping is refused rather than half-read.
+        if inline.startswith('{'):
+            return ['on: written as a flow mapping; write it as a block']
+        events = {e.strip().strip('\'"'): [] for e in inline.strip('[]').split(',') if e.strip()}
+    elif block:
+        indent = len(block[0]) - len(block[0].lstrip())
+        current = None
+        for line in block:
+            depth = len(line) - len(line.lstrip())
+            if depth <= indent:
+                key, _, value = line.strip().removeprefix('- ').partition(':')
+                current = key.strip().strip('\'"')
+                events[current] = [value.strip()] if value.strip() else []
+            elif current is not None:
+                events[current].append(line)
+    why = 'CI runs locally; a workflow starts only on workflow_dispatch or a pushed v* tag'
+    problems = []
+    for event, body in sorted(events.items()):
+        if event == 'workflow_dispatch':
+            continue
+        if event == 'push' and body and not body[0].startswith(('{', '[')):
+            top = min(len(b) - len(b.lstrip()) for b in body)
+            keys = {b.strip().partition(':')[0] for b in body if len(b) - len(b.lstrip()) == top}
+            if keys == {'tags'}:
+                continue
+        problems.append(f'{event} trigger beyond tags ({why})' if event == 'push' else f'{event} trigger ({why})')
+    return problems or ([] if events else ['empty on: block'])
+
+
 def workflow_problems(text: str) -> list[str]:
     """The GitHub Actions rules every workflow here keeps, named by the attack each one closes."""
     problems = [f'action not pinned to a full commit: {x}' for x in re.findall(r'uses:\s*(\S+)', text)
@@ -199,6 +246,9 @@ def workflow_problems(text: str) -> list[str]:
         ('actions/cache', 'cache shared with untrusted branches')) if word in text]
     if not re.search(r'^permissions:', text, re.M):
         problems.append('no top-level permissions (the token would get the repository default)')
+    if not re.search(r'^concurrency:', text, re.M):
+        problems.append('no top-level concurrency group (two release runs could overlap)')
+    problems += trigger_problems(text)
     # ${{ }} expands into the script text before the shell starts; values reach a script through env: instead.
     problems += [f'${{{{ }}}} inside a run script on line {n}' for n, line in run_scripts(text) if '${{' in line]
     return problems
@@ -372,18 +422,14 @@ def check() -> dict:
     require(all(s['status'] == 'not_run' and len(s['required_evidence']) >= 5 for s in scenarios),
             'scenario definitions are not execution evidence')
     checks.append('native-scenarios-remain-unexecuted-definitions')
-    workflow = files['.github/workflows/ci.yml'].decode('utf-8')
-    uses = re.findall(r'uses:\s*(\S+)', workflow)
-    require(len(uses) == 4 and all(re.fullmatch(r'actions/[a-z-]+@[0-9a-f]{40}', x) for x in uses),
-            'CI actions must be full-commit pinned')
-    require('contents: read' in workflow and 'persist-credentials: false' in workflow,
-            'CI must retain read-only repository authority')
-    require('pull_request_target' not in workflow and 'write-all' not in workflow and 'secrets.' not in workflow,
-            'CI must not acquire publishing/secrets authority')
-    checks.append('ci-policy-subset-pinned-read-only-no-secrets')
-    # No YAML parser in the standard library: catch the one slip that broke ci.yml on GitHub
+    # CI runs locally (make ci, make security, the git hooks); GitHub runs only the release workflow, on demand.
+    # Dependabot would open pull requests whose checks no longer run anywhere but here.
+    require(not any(n.startswith('.github/') and PurePosixPath(n).stem == 'dependabot' for n in names),
+            'no Dependabot configuration: dependency and vulnerability checks run locally (make security)')
+    checks.append('ci-runs-locally-no-dependabot')
+    # No YAML parser in the standard library: catch the one slip that broke the former ci.yml on GitHub
     # (a plain `run:` value containing ": " is read as a mapping and the whole workflow fails to load).
-    for name in ('.github/workflows/ci.yml', '.github/workflows/releases.yml'):
+    for name in sorted(n for n in files if n.startswith('.github/workflows/')):
         bad = [n for n, line in enumerate(files[name].decode('utf-8').splitlines(), 1)
                if (m := re.match(r'\s*(?:-\s+)?run:\s+(\S.*)$', line)) and m.group(1)[0] not in '"\'|>' and re.search(r':(\s|$)', m.group(1))]
         require(not bad, f'{name}: quote the run value on line(s) {bad}; an unquoted ": " makes the workflow unparseable')

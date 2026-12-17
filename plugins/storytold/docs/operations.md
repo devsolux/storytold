@@ -250,14 +250,18 @@ Apple team are data in the manifest's `signers`, and `make check` pins them to
 this repository's release workflow on `main` and the Apple team; the
 signature store names the archive it was made for.
 
-Three repository settings make the automation hands-off; `devsolux/storytold`
-has all three:
+Two repository settings make the automation hands-off; `devsolux/storytold`
+has both:
 
 | Setting | Why |
 |---|---|
 | Actions › General › *Allow GitHub Actions to create and approve pull requests* | lets the workflow open `bot/releases` pull requests with `github.token`; without it the branch is still pushed and a warning gives the compare URL. |
-| Actions › General › approval policy *first-time contributors who are new to GitHub* | the pull request author is `github-actions[bot]`; the stricter default holds its CI runs "awaiting approval" until a maintainer clicks. Observed on pull requests #1 to #5: the offline-checks run on the bot's pull request still never started a job and turned to failure when the merge deleted the branch. Since 1.5.2 `ci.yml` ignores pull requests that change only `config/releases.json`, `config/signatures.json` and `plugins/storytold/**` (plus `packaging/project.json` and `CHANGELOG.md`, which the workflow's release bump touches), so no such run is created; the release workflow's own `check`, `test` and three-OS verify jobs are the gate. |
 | Repository variable `STORYTOLD_AUTO_MERGE=true` | the `merge` job squash-merges the pull request once the three-OS verify matrix is green. Delete the variable to go back to manual review. |
+
+The approval policy for first-time contributors no longer matters: CI runs
+locally (`make ci`, `make security`, the git hooks), and no workflow starts on a
+pull request, so the bot's pull request starts none. The release workflow's own
+`check`, `test` and three-OS verify jobs are its gate.
 
 ## 0. Manual path: get each app's CLI yourself
 
@@ -376,8 +380,8 @@ make test-sdk
 Only this setup target accesses a package index. Core maintenance is offline.
 `requirements-probe.txt` pins the reviewed direct SDK version and
 `requirements-probe.lock` its complete graph for every platform (Python 3.11 and
-later), each wheel with its SHA-256. `make setup-probe`, `setup`'s probe venv and
-the CI SDK job install only from that lock with `--isolated --require-hashes
+later), each wheel with its SHA-256. `make setup-probe` and `setup`'s probe venv
+install only from that lock with `--isolated --require-hashes
 --only-binary=:all:`: no source builds, and no `PIP_*` variable or pip
 configuration file can redirect the index. `make lock-probe` (uv, network)
 re-resolves it against PyPI's current index (`--refresh`: uv's cached index

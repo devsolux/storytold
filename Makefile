@@ -83,6 +83,84 @@ release: ## Ordered core verification and packages; no publish/native acceptance
 	"$(PYTHON)" scripts/build.py source
 	"$(PYTHON)" scripts/build.py dsh
 
+# -----------------------------------------------------------------------------
+# Local CI and security gates. GitHub Actions runs only the on-demand release
+# workflow; no workflow starts on a branch push, pull request or schedule, and
+# scripts/check.py refuses one that would. What CI used to run on GitHub-hosted
+# runners runs here: by name, from the git hooks (make hooks) and in
+# make github-release. The scanners are tools installed on this machine; these
+# targets install nothing. Windows is not covered locally.
+# -----------------------------------------------------------------------------
+CI_PYTHONS ?= 3.11 3.13
+CI_PLATFORM ?= linux/arm64
+TRIVY_SEVERITY ?= HIGH,CRITICAL
+
+.PHONY: ci ci-linux security secrets vulnerabilities workflow-lint act-release audit hooks
+
+ci: ## Local CI on this host: check, tests, plugin drift, the three packages and the SDK contract (needs make setup-probe)
+	"$(PYTHON)" scripts/check.py
+	"$(PYTHON)" scripts/test.py
+	"$(PYTHON)" scripts/build.py check
+	@# The packages build in a throwaway copy: dist/ may hold earlier archives, which the build never replaces.
+	@# set -eu here too: macOS's GNU make 3.81 ignores .SHELLFLAGS. The builder refuses a symlinked path (/var).
+	@set -eu; COPY=$$(mktemp -d "$${TMPDIR:-/tmp}/storytold-ci.XXXXXX"); trap 'rm -rf "$$COPY"' EXIT; \
+	COPY=$$(cd "$$COPY" && pwd -P); \
+	tar --exclude=./.git --exclude=./.venv --exclude=./.build --exclude=./dist -cf - . | tar -C "$$COPY" -xf -; \
+	for KIND in dist source dsh; do "$(PYTHON)" scripts/build.py $$KIND --root "$$COPY"; done
+	"$(PYTHON)" scripts/test_sdk.py
+
+# Each Python in CI_PYTHONS gets a fresh container with no network, running as an unprivileged user on a
+# copy of the tree (no .git, .venv, .build or dist). The full python image carries git and GNU make, as
+# GitHub's Ubuntu runners did, so the git and make tests run. CI_PLATFORM=linux/amd64 emulates x86_64.
+ci-linux: ## Local CI on Linux in Docker without network: the core suite and packages under each of CI_PYTHONS (3.11 3.13)
+	@command -v docker >/dev/null && docker info >/dev/null 2>&1 || { echo "error: a running Docker daemon is required" >&2; exit 1; }
+	@for v in $(CI_PYTHONS); do \
+		echo "== Linux ($(CI_PLATFORM)), Python $$v"; \
+		docker run --rm --platform "$(CI_PLATFORM)" --network none --user 65534:65534 \
+			-e HOME=/tmp/home -e PYTHONDONTWRITEBYTECODE=1 -v "$(CURDIR):/src:ro" "python:$$v" sh -euc \
+			'mkdir -p "$$HOME" /tmp/work && tar -C /src --exclude=./.git --exclude=./.venv --exclude=./.build --exclude=./dist -cf - . | tar -C /tmp/work -xf - \
+			&& cd /tmp/work && python scripts/check.py >/dev/null && python scripts/test.py && python scripts/build.py check \
+			&& python scripts/build.py dist && python scripts/build.py source && python scripts/build.py dsh' || exit 1; \
+	done
+
+security: ## Local security scans: gitleaks over the history, trivy over the tree and probe lock, actionlint and zizmor
+	$(MAKE) secrets
+	$(MAKE) vulnerabilities
+	$(MAKE) workflow-lint
+
+secrets: ## gitleaks over every commit, findings redacted (the pre-commit hook scans what is staged)
+	@command -v gitleaks >/dev/null || { echo "error: gitleaks is required (brew install gitleaks)" >&2; exit 1; }
+	gitleaks git --redact --no-banner --verbose .
+
+# requirements-probe.lock is the SDK graph setup installs; trivy reads it as pip input only when named.
+vulnerabilities: ## trivy over the working tree: known vulnerabilities in the probe lock, secrets, misconfigurations (fails at TRIVY_SEVERITY)
+	@command -v trivy >/dev/null || { echo "error: trivy is required (brew install trivy)" >&2; exit 1; }
+	trivy fs --scanners vuln,secret,misconfig --severity "$(TRIVY_SEVERITY)" --exit-code 1 \
+		--skip-dirs .venv --skip-dirs .build --skip-dirs dist --file-patterns 'pip:requirements-probe\.(lock|txt)' .
+
+workflow-lint: ## actionlint and zizmor (offline) over .github/workflows
+	@command -v actionlint >/dev/null && command -v zizmor >/dev/null || { echo "error: actionlint and zizmor are required (brew install actionlint zizmor)" >&2; exit 1; }
+	actionlint
+	zizmor --offline .github/workflows
+
+# The image is named so act never stops at its first-run picker; --dryrun starts no container and the
+# image is not pulled. act still fetches each pinned action once into its cache to read its action.yml.
+ACT_IMAGE ?= catthehacker/ubuntu:act-latest
+act-release: ## List and dry-run the release workflow's jobs with act (linux/amd64): runs no step, pulls no image
+	@command -v act >/dev/null || { echo "error: act is required (brew install act)" >&2; exit 1; }
+	act workflow_dispatch -W .github/workflows/releases.yml --container-architecture linux/amd64 --list
+	act workflow_dispatch -W .github/workflows/releases.yml --container-architecture linux/amd64 \
+		-P ubuntu-latest=$(ACT_IMAGE) --pull=false --action-offline-mode --dryrun
+
+audit: ## Every local gate before a release: make ci, make ci-linux (Docker) and make security
+	$(MAKE) ci
+	$(MAKE) ci-linux
+	$(MAKE) security
+
+hooks: ## Local git state: install the pre-commit (check, verify-build, gitleaks) and pre-push (ci, security) hooks
+	@command -v pre-commit >/dev/null || { echo "error: pre-commit is required (brew install pre-commit)" >&2; exit 1; }
+	pre-commit install
+
 clean: ## Remove only marked .build/ and dist/; preserve workspaces and .venv
 	"$(PYTHON)" scripts/build.py clean
 
@@ -319,9 +397,13 @@ github-allow-action: github-check ## Repo setting: let the release workflow open
 github-run-workflow: github-check ## Start the release refresh, which runs only on demand (refresh, sign, three-OS verify, PR, auto-merge if enabled)
 	gh workflow run releases.yml --repo $(GITHUB_FULL)
 
-# A release names one commit that CI has already passed: tagging before the run on main finished
-# left v1.6.10 on a commit whose Windows tests failed. Same tag, title and notes as the release workflow.
-github-release: github-check publish-check ## Publishes: tag the pushed main commit v<version> and create its GitHub release with the built files, only after CI passed on it
+# A release names one commit that the gates have already passed: tagging before CI on main finished
+# left v1.6.10 on a commit whose Windows tests failed. CI now runs here, so make audit runs on exactly
+# the clean, pushed commit before the tag; Windows is not part of it. Same tag, title and notes as the
+# release workflow. The audit is called through AUDIT_MAKE, never a literal $(MAKE): make -n runs every
+# recipe line that names $(MAKE) directly, which here would publish the release during a dry run.
+AUDIT_MAKE = $(MAKE)
+github-release: github-check publish-check ## Publishes: tag the pushed main commit v<version> and create its GitHub release with the built files, only after make audit passed on it
 	@BRANCH=$$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true); \
 	if [ "$$BRANCH" != "main" ]; then echo "error: github-release expects branch main (current: $${BRANCH:-detached})"; exit 1; fi; \
 	if [ -n "$$(git status --porcelain)" ]; then echo "error: the working tree has changes; release only a pushed commit"; exit 1; fi; \
@@ -334,10 +416,9 @@ github-release: github-check publish-check ## Publishes: tag the pushed main com
 	fi; \
 	NOTES=$$(awk -v v="$$VERSION" '/^## /{p=($$2==v)} p' CHANGELOG.md); \
 	if ! printf '%s\n' "$$NOTES" | grep -q "^## $$VERSION "; then echo "error: CHANGELOG.md has no $$VERSION section"; exit 1; fi; \
-	CI=$$(gh run list --repo $(GITHUB_FULL) --workflow ci.yml --branch main --event push --commit "$$SHA" \
-		--json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"'); \
-	if [ "$$CI" != "completed success" ]; then \
-		echo "error: CI on main at $$SHA is '$${CI:-not started}', not 'completed success'; release after it passes"; exit 1; \
+	$(AUDIT_MAKE) audit || { echo "error: make audit failed on main at $$SHA; release after it passes"; exit 1; }; \
+	if [ -n "$$(git status --porcelain)" ] || [ "$$(git rev-parse HEAD)" != "$$SHA" ]; then \
+		echo "error: the tree changed while make audit ran; release only the commit it checked"; exit 1; \
 	fi; \
 	for KIND in dist source dsh; do "$(PYTHON)" scripts/build.py $$KIND >/dev/null; done; \
 	DIST=dist/storytold-$$VERSION; \

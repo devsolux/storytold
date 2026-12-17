@@ -12,7 +12,6 @@ sunum, CAD, ses, hareketli grafik, arayüz tasarımı, prosedürel malzeme, 3D d
 boyama ve 2D animasyon) hazırlanmış kopyalar ve doğrulanmış dışa aktarımlar
 üzerinden yönetir.
 
-[![CI](https://github.com/devsolux/storytold/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devsolux/storytold/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/devsolux/storytold)](https://github.com/devsolux/storytold/releases/latest)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -590,11 +589,24 @@ make verify-build
 | `make package` / `make source` | Deterministik eklenti ZIP'ini ve eksiksiz kaynak ZIP'ini, her birini sağlama toplamıyla oluşturur. |
 | `make package-dsh` | Deterministik DeepSeek Harness paketini, `dist/storytold-<version>-dsh.tgz`, sağlama toplamıyla oluşturur. |
 | `make release` | Sıralı denetimler, çekirdek testler ve yeniden üretilebilir paketleme; yayımlama ya da yerel kabul iddiası yoktur. |
+| `make ci` | Bu makinede yerel CI: denetimler, çekirdek testler, eklenti sapması, üç paket ve SDK sözleşmesi. |
+| `make ci-linux` | Çekirdek test takımını ve paketleri Docker içinde Linux'ta, ağ olmadan, Python 3.11 ve 3.13 ile çalıştırır. |
+| `make security` | Git geçmişi üzerinde gitleaks, ağaç ve yoklama kilidi üzerinde trivy, sürüm iş akışı üzerinde actionlint ve zizmor. |
+| `make audit` | Sırasıyla `make ci`, `make ci-linux` ve `make security`; `make github-release` bunu etiketlediği commit üzerinde çalıştırır. |
+| `make hooks` | Git kancalarını kurar: her commit öncesi `make check`, `make verify-build` ve gitleaks, her push öncesi `make ci` ve `make security`. |
 | `make setup` / `make setup-probe` | Yerel bir `.venv` oluşturur; ardından açık bir ağ tercihi olarak özet kilitli resmi MCP SDK'yı (`mcp==2.3.0`) kurar. |
 | `make test-sdk` | Gerçek SDK'yı Craft uygulamalarına değil, sentetik bir stdio fikstürüne karşı sınar. |
 | `make refresh-releases` / `make sign-releases` | Sürüm iş akışının çalıştırdığı ağ adımları (imzalama cosign gerektirir). |
 | `make setup-confined` | Kök sınırlı on iki uygulamayı bu makinede kurar, sabitler, yoklar ve kaydeder. |
 | `make clean` | Yalnızca işaretli `.build/` ve `dist/` dizinlerini kaldırır; çalışma alanları ve `.venv` kalır. |
+
+GitHub Actions yalnızca isteğe bağlı sürüm iş akışını çalıştırır: hiçbir iş
+akışı bir dal push'unda, pull request'te ya da zamanlamayla başlamaz ve `make
+check` böyle bir iş akışını reddeder. Sürekli entegrasyon bunun yerine bakımcının
+makinesinde, yukarıdaki hedefler ve git kancaları üzerinden çalışır. Tarayıcılar
+(gitleaks, trivy, actionlint, zizmor, pre-commit) ve Docker, bu hedeflerin
+kullandığı ama asla kurmadığı yerel araçlardır. Windows yerelde kapsanmaz:
+orada `setup`'ı yalnızca sürüm iş akışının doğrulama işi çalıştırır.
 
 Derlemeler ve testler asla commit, push ya da kurulum yapmaz; yalnızca adıyla
 çağrılan `make github-*` hedefleri commit ya da push yapar. [Makefile](Makefile)
@@ -622,14 +634,14 @@ ya da Windsurf host'u eklentiyi yüklemedi.
 | `skills/craft/` | Tek yönlendirici Skill, on altı uygulama kartı ve iki iş akışı |
 | `config/` | Gözden geçirilmiş başlatma kataloğu, sürüm manifesti ve Sigstore paket deposu, pasif şablonlar, örnek kilit ve ortam |
 | `storytold_tools/`, `storytold.py` | Deterministik CLI ve isteğe bağlı kısa ömürlü SDK yoklaması |
-| `scripts/`, `Makefile` | Çevrimdışı denetimler, testler, korumalı derlemeler ve paketleme |
+| `scripts/`, `Makefile`, `.pre-commit-config.yaml` | Çevrimdışı denetimler, testler, korumalı derlemeler ve paketleme; yerel CI, güvenlik ve git kancası kapıları |
 | `tests/` | Çekirdek regresyon testleri, sentetik SDK fikstürü, yerel kabul senaryoları |
 | `docs/` | Mimari, işletim, kabul, kaynaklar ve doğrulama |
 | `plugins/storytold/` | Üretilen ortak çalışma zamanı ve DeepSeek Harness paketi; taşınabilir, Claude ve Cursor manifestleriyle; asla doğrudan düzenlemeyin |
 | `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Bu tek çalışma zamanı için Claude Code (Copilot CLI de okur), Codex ve Cursor pazar yerleri |
 | `.windsurf/`, `.gemini/` | `craft` Skill'ine Windsurf çalışma alanı yönlendirmeleri; pull request inceleme ayarları |
 | `packaging/` | Sürüm, dosya izin listeleri, eklenti README şablonu ve sabitlenmiş Agent Plugins şeması |
-| `.github/workflows/` | Çevrimdışı CI matrisi ile isteğe bağlı sürüm yenileme, imzalama ve üç işletim sisteminde doğrulama |
+| `.github/workflows/` | İsteğe bağlı sürüm yenileme, imzalama ve üç işletim sisteminde doğrulama; CI iş akışı yok |
 
 [Mimari](docs/architecture.md), yerel planın neden eski ağ geçidi
 referansından önce geldiğini ve hangi bileşenin neye sahip olduğunu kayda

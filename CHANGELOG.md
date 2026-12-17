@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- CI runs locally; GitHub Actions runs only the on-demand release workflow.
+  `ci.yml` is gone. What it ran on every push and pull request (the suite on
+  Linux, macOS and Windows under Python 3.11 and 3.13, the three packages and
+  the SDK contract) runs as `make ci` on this machine and `make ci-linux` on
+  Linux in Docker without network; `make security` adds gitleaks, trivy (the
+  probe lock included), actionlint and zizmor, and `make audit` runs all
+  three. `make hooks` installs `.pre-commit-config.yaml`: `make check`,
+  `make verify-build` and gitleaks before each commit, `make ci` and
+  `make security` before each push. `make github-release` runs `make audit` on
+  the clean, pushed commit instead of asking GitHub for its CI run. `make check`
+  refuses a workflow that starts on anything but `workflow_dispatch` or a tag
+  push, one without a top-level `concurrency` group, and any Dependabot
+  configuration. Windows is no longer tested before a manual release; the
+  release workflow's verify job still runs `setup` there.
+
 ## 1.6.13 — 2026-12-16
 
 AniCraft as the sixteenth app, held at its reviewed 0.3.0; six more apps held at

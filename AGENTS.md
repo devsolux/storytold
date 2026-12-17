@@ -65,6 +65,10 @@ Do not copy native command registries or reimplement rendering/document engines.
 Run make check, make test, make build, and make verify-build after changes. Keep
 native-host acceptance separate from offline/synthetic test results. Build input
 allowlists and generated-file ownership checks must preserve unexpected edits.
+CI runs locally (make ci, make ci-linux, make security, make audit and the git
+hooks from make hooks): GitHub Actions runs only the on-demand release
+workflow, no workflow may start on a branch push, pull request or schedule, and
+no Dependabot configuration belongs here; make check refuses either.
 Commit the regenerated plugins/storytold together with the source change that
 produced it; public installs read it from main.
 
@@ -73,9 +77,9 @@ docs/verification.md and docs/source-ledger.md together, then passes make
 release, make test-sdk and, with the Claude CLI installed, make host-validate.
 Pushing main, the lightweight `v<version>` tag and the GitHub release happen
 only when the operator asks, never as a side effect of a commit. The tag and
-release go through `make github-release`, which publishes only the pushed main
-commit whose CI run has passed, with the plugin ZIP, source ZIP and DeepSeek
-Harness tarball built at that commit. The one automated release is the
+release go through `make github-release`, which publishes only the clean, pushed
+main commit after `make audit` passed on it, with the plugin ZIP, source ZIP and
+DeepSeek Harness tarball built at that commit. The one automated release is the
 workflow's own: a refresh run that moves a pin bumps the patch version with
 scripts/bump_release.py in its pull request, its merge job merges it, and its
 release job tags the squash commit `v<version>` and publishes that release from

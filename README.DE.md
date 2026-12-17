@@ -11,7 +11,6 @@ Folien, CAD, Audio, Motion, Interface-Design, prozedurale Materialien,
 3D-Texturmalerei und 2D-Animation) über bereitgestellte Kopien und verifizierte
 Exporte.
 
-[![CI](https://github.com/devsolux/storytold/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/devsolux/storytold/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/devsolux/storytold)](https://github.com/devsolux/storytold/releases/latest)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -595,11 +594,25 @@ make verify-build
 | `make package` / `make source` | Das deterministische Plugin-ZIP und das vollständige Quell-ZIP erzeugen, jeweils mit Prüfsumme. |
 | `make package-dsh` | Das deterministische DeepSeek-Harness-Bundle als Tarball erzeugen, `dist/storytold-<version>-dsh.tgz`, mit Prüfsumme. |
 | `make release` | Geordnete Checks, Kerntests und reproduzierbare Paketierung; keine Veröffentlichung, keine Behauptung nativer Abnahme. |
+| `make ci` | Lokale CI auf diesem Rechner: Checks, Kerntests, Plugin-Abweichung, die drei Pakete und der SDK-Vertrag. |
+| `make ci-linux` | Kernsuite und Pakete unter Linux in Docker, ohne Netzwerk, mit Python 3.11 und 3.13. |
+| `make security` | gitleaks über die Git-Historie, trivy über den Baum und die Probe-Sperrdatei, actionlint und zizmor über den Release-Workflow. |
+| `make audit` | `make ci`, `make ci-linux` und `make security` nacheinander; `make github-release` führt es auf dem Commit aus, den es taggt. |
+| `make hooks` | Die Git-Hooks installieren: `make check`, `make verify-build` und gitleaks vor jedem Commit, `make ci` und `make security` vor jedem Push. |
 | `make setup` / `make setup-probe` | Eine lokale `.venv` anlegen; danach als ausdrückliches Netzwerk-Opt-in das hash-gesperrte offizielle MCP-SDK (`mcp==2.3.0`) installieren. |
 | `make test-sdk` | Das echte SDK gegen ein synthetisches stdio-Fixture prüfen, nicht gegen die Craft-Apps. |
 | `make refresh-releases` / `make sign-releases` | Die Netzwerkschritte des Release-Workflows (Signieren braucht cosign). |
 | `make setup-confined` | Die zwölf wurzelbeschränkten Apps auf diesem Rechner installieren, pinnen, prüfen und registrieren. |
 | `make clean` | Nur markierte `.build/` und `dist/` entfernen; Workspaces und `.venv` bleiben. |
+
+GitHub Actions führt nur den Release-Workflow auf Abruf aus: Kein Workflow
+startet bei einem Branch-Push, Pull Request oder Zeitplan, und `make check`
+weist einen solchen zurück. Die kontinuierliche Integration läuft stattdessen
+auf dem Rechner des Maintainers, über die Ziele oben und die Git-Hooks. Die
+Scanner (gitleaks, trivy, actionlint, zizmor, pre-commit) und Docker sind
+lokale Werkzeuge, die diese Ziele benutzen, aber nie installieren. Windows ist
+lokal nicht abgedeckt: Nur der Verify-Job des Release-Workflows führt dort
+`setup` aus.
 
 Builds und Tests committen, pushen und installieren nie; nur die ausdrücklich
 benannten `make github-*`-Ziele committen oder pushen. Das [Makefile](Makefile)
@@ -628,14 +641,14 @@ ausgeführt wurde, von dokumentarischen Belegen.
 | `skills/craft/` | Ein anleitender Skill, sechzehn App-Karten und zwei Workflows |
 | `config/` | Geprüfter Startkatalog, Release-Manifest und Sigstore-Bundle-Speicher, inaktive Vorlagen, Beispiel-Lock und -Env |
 | `storytold_tools/`, `storytold.py` | Deterministische CLI und optionale kurzlebige SDK-Prüfung |
-| `scripts/`, `Makefile` | Offline-Checks, Tests, abgesicherte Builds und Paketierung |
+| `scripts/`, `Makefile`, `.pre-commit-config.yaml` | Offline-Checks, Tests, abgesicherte Builds und Paketierung; die lokalen CI-, Sicherheits- und Git-Hook-Gates |
 | `tests/` | Kern-Regressionstests, synthetisches SDK-Fixture, native Abnahmeszenarien |
 | `docs/` | Architektur, Betrieb, Abnahme, Quellen und Verifikation |
 | `plugins/storytold/` | Generierte gemeinsame Laufzeit und DeepSeek-Harness-Bundle, mit dem portablen Manifest und denen für Claude und Cursor; niemals direkt bearbeiten |
 | `.claude-plugin/`, `.agents/plugins/`, `.cursor-plugin/` | Marketplaces für Claude Code (auch von Copilot CLI gelesen), Codex und Cursor, alle für diese eine Laufzeit |
 | `.windsurf/`, `.gemini/` | Windsurf-Arbeitsbereichs-Verweise auf den `craft`-Skill; Einstellungen für Pull-Request-Reviews |
 | `packaging/` | Version, Datei-Allowlists, die Vorlage für das Plugin-README und das gepinnte Agent-Plugins-Schema |
-| `.github/workflows/` | Offline-CI-Matrix sowie Release-Aktualisierung auf Abruf, Signierung und Verifikation auf drei Betriebssystemen |
+| `.github/workflows/` | Release-Aktualisierung auf Abruf, Signierung und Verifikation auf drei Betriebssystemen; kein CI-Workflow |
 
 [Architektur](docs/architecture.md) hält fest, warum der native Plan Vorrang vor
 der älteren Gateway-Referenz hat und welche Komponente wofür zuständig ist.

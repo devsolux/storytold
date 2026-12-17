@@ -13,6 +13,15 @@ unrelated found along the way gets its own commit.
 
 Run make check, make test, make build, make verify-build, make dist and make
 source. Every core test is discovered automatically in an isolated source copy.
+Continuous integration runs locally, not on GitHub: make ci runs the suite, the
+three packages and the SDK contract on this machine, make ci-linux runs the suite
+and packages on Linux in Docker under Python 3.11 and 3.13, and make security
+runs gitleaks, trivy, actionlint and zizmor; make audit runs all three. make
+hooks installs the git hooks (.pre-commit-config.yaml): make check, make
+verify-build and gitleaks before each commit, make ci and make security before
+each push. Nothing covers Windows locally. GitHub Actions runs only the
+on-demand release workflow, and make check refuses a workflow that starts on a
+branch push, pull request or schedule, and any Dependabot configuration.
 No native app, host install, live model or network call belongs in the core suite.
 The separate make test-sdk gate needs the pinned optional SDK and exercises a
 synthetic stdio fixture. Actual app/host gates remain in docs/acceptance.md.
@@ -33,11 +42,11 @@ at the new tag.
 A version change belongs in packaging/project.json. Update the changelog,
 verification report and source ledger; keep original source documents unchanged.
 Then run make release, make test-sdk and, with the Claude CLI installed, make host-validate.
-Push main, wait until the CI run for that push has passed, then run make
-github-release: it tags that commit v<version> and publishes its changelog section
+Push main, then run make github-release: it runs make audit on that clean,
+pushed commit, tags it v<version> and publishes its changelog section
 with the plugin ZIP, source ZIP and DeepSeek Harness tarball built at that commit
-(each with its .sha256), and refuses a dirty or unpushed tree, an existing tag, a missing section or a CI
-run that has not passed.
+(each with its .sha256), and refuses a dirty or unpushed tree, an existing tag, a missing section or a
+failed audit.
 The release workflow is the exception: when it moves a pin, scripts/bump_release.py
 bumps the patch version and writes that release's changelog section in its pull
 request, and after the merge its release job publishes the GitHub release with

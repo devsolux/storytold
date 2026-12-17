@@ -1,0 +1,51 @@
+# Local git gates; install both stages with `make hooks`. CI runs on this machine,
+# not on GitHub-hosted runners, so these hooks stand where push and pull request
+# checks stood. Every hook runs a tool already installed here: pre-commit
+# downloads no hook repository. `git commit --no-verify` and `git push
+# --no-verify` skip them, and make github-release still runs make audit.
+minimum_pre_commit_version: '4.4.0'
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+repos:
+  - repo: local
+    hooks:
+      # pre-commit: fast, the staged tree only (pre-commit stashes unstaged edits first).
+      - id: check
+        name: make check (source, catalog, links, workflow policy)
+        entry: make check
+        language: unsupported
+        pass_filenames: false
+        always_run: true
+      - id: verify-build
+        name: make verify-build (the commit carries the plugin its sources generate)
+        entry: make verify-build
+        language: unsupported
+        pass_filenames: false
+        always_run: true
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner --verbose
+        language: unsupported
+        pass_filenames: false
+        always_run: true
+      - id: workflow-lint
+        name: actionlint and zizmor (release workflow)
+        entry: make workflow-lint
+        language: unsupported
+        pass_filenames: false
+        files: ^\.github/workflows/
+      # pre-push: the full suite and the scans that ran on GitHub for every push and pull request.
+      - id: ci
+        name: make ci (tests, packages, SDK contract)
+        entry: make ci
+        language: unsupported
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: security
+        name: make security (gitleaks history, trivy, actionlint, zizmor)
+        entry: make security
+        language: unsupported
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
