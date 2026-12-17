@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- README: the English, German and Turkish READMEs introduce Storytold Video
+  Studio (`devsolux/storytold-video-studio`), the companion project for video
+  production that builds on Storytold's reviewed app catalog, before their
+  contents; the plugin README points to it too.
+
 ## 1.6.14 — 2026-12-17
 
 Automated release by the Craft release refresh (run 50080936023): 2 pins moved

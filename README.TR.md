@@ -26,6 +26,19 @@ boyama ve 2D animasyon) hazırlanmış kopyalar ve doğrulanmış dışa aktarı
 >
 > ❤️ **ArtCraft ekibi** 💚
 
+## Storytold Video Studio
+
+[Storytold Video Studio](https://github.com/devsolux/storytold-video-studio), video
+prodüksiyonu için tamamlayıcı projedir. Yapay zekâ host'unuz (Claude Code, Codex
+ve diğerleri) yönetmen rolünü üstlenir: bir brifingi onaylanmış bir plana
+dönüştürür ve yerel Craft uygulamalarını doğrudan MCP bağlantıları üzerinden
+yönetir; düzenlenebilir zaman çizelgesi ve son dışa aktarım FilmCraft'tadır.
+Video Studio, Storytold'un incelenmiş uygulama kataloğunu ve başlatma kurallarını
+devralır, kurulu her CLI'yi SHA-256 değeriyle tanır ve bir uygulamanın döndürdüğü
+her dosyayı doğrular; hiçbir uygulamayı kendisi kurmaz veya kaydetmez. İhtiyacınız
+olan uygulamaları Storytold'un `setup` komutuyla kurup kaydedin, ardından Video
+Studio'nun [hızlı başlangıç](https://github.com/devsolux/storytold-video-studio#quick-start) adımlarını izleyin.
+
 ## İçindekiler
 
 - [Genel bakış](#genel-bakış)

@@ -25,6 +25,19 @@ Exporte.
 >
 > ❤️ **ArtCraft-Team** 💚
 
+## Storytold Video Studio
+
+[Storytold Video Studio](https://github.com/devsolux/storytold-video-studio) ist das
+Begleitprojekt für die Videoproduktion. Ihr KI-Host (Claude Code, Codex und
+andere) führt Regie: Er macht aus einem Briefing einen freigegebenen Plan und
+steuert die nativen Craft-Apps über direkte MCP-Verbindungen; FilmCraft verwaltet
+dabei die bearbeitbare Timeline und den finalen Export. Video Studio übernimmt
+Storytolds geprüften App-Katalog und dessen Startregeln, erkennt jede installierte
+CLI an ihrem SHA-256 und prüft jede Datei, die eine App zurückgibt; Apps
+installiert oder registriert es nie selbst. Installieren und registrieren Sie die
+benötigten Apps mit Storytolds `setup` und folgen Sie anschließend dem
+[Schnellstart](https://github.com/devsolux/storytold-video-studio#quick-start) von Video Studio.
+
 ## Inhalt
 
 - [Überblick](#überblick)

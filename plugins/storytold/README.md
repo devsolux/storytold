@@ -18,6 +18,11 @@ reviewed release pins and `config/signatures.json` their Sigstore bundles, but
 they act only when you run `setup`. The two MCP launch files under `config/`
 are **inactive examples**.
 
+For video production, [Storytold Video Studio](https://github.com/devsolux/storytold-video-studio)
+builds on the same reviewed app catalog: your AI host directs the production
+and drives the native Craft apps over direct MCP connections, with FilmCraft
+holding the editable timeline and the final export.
+
 Start with [operations](docs/operations.md), [architecture](docs/architecture.md),
 [security](SECURITY.md) and the [acceptance gates](docs/acceptance.md).
 [Verification](docs/verification.md) distinguishes executed core checks from
