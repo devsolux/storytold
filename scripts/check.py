@@ -17,6 +17,7 @@ from storytold_tools.catalog import (APP_IDS, HEADLESS, HEADLESS_SINCE, WINDOWLE
 from storytold_tools.probe import SDK_VERSION
 from storytold_tools.releases import load_releases, load_signatures
 from storytold_tools.common import ROOT, StorytoldError, digest, encoded, parse_json, require
+from scripts.bump_release import HEAD as CHANGELOG_HEAD
 
 APPLE_TEAM = 'DJ6XS33FX8'  # the ArtCraft team that notarizes every Craft macOS CLI (docs/source-ledger.md)
 # The official Agent Plugins 1.0.0 manifest schema, kept in the repository so checks never fetch it:
@@ -384,6 +385,11 @@ def check() -> dict:
     for script in sorted(set(re.findall(r'\bscripts/[A-Za-z0-9_]+\.py\b', files['Makefile'].decode('utf-8')))):
         require(script in names, 'Makefile references a missing script: ' + script)
     checks.append('makefile-script-references')
+    # The release workflow's bump writes each new section right after this preamble and refuses any other head,
+    # so a hand edit would surface only in the next refresh run; refuse it here instead.
+    require(files['CHANGELOG.md'].decode('utf-8').startswith(CHANGELOG_HEAD),
+            'CHANGELOG.md must open with the preamble scripts/bump_release.py writes after (HEAD)')
+    checks.append('changelog-preamble')
     require(not any(PurePosixPath(n).name in ('.mcp.json', 'mcp.json', 'mcp_config.json') for n in names),
             'inactive examples only before native proof')
     # VS Code installs the portable plugin; chat.agentSkillsLocations is deprecated and served only the

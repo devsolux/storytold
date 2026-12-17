@@ -21,7 +21,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from storytold_tools.catalog import load_catalog
 from storytold_tools.common import ROOT, encoded, parse_json, require
 
-HEAD = '# Changelog\n\n'
+# The preamble CHANGELOG.md opens with; each new section goes right after it, and make check holds the file to it.
+HEAD = ('# Changelog\n\n'
+        'All notable changes to this project will be documented in this file.\n\n'
+        'The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),\n'
+        'and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n')
 UNRELEASED = '## Unreleased\n'
 WIDTH = 78
 
@@ -56,12 +60,12 @@ def section(version: str, day: str, moves: list[str], run: str | None) -> str:
 
 def changelog(text: str, version: str, day: str, moves: list[str], run: str | None) -> tuple[str, str]:
     """The changelog with the new section first; says whether Unreleased entries were kept under it."""
-    require(text.startswith(HEAD), 'CHANGELOG.md must start with "# Changelog"')
+    require(text.startswith(HEAD), 'CHANGELOG.md must start with the "# Changelog" title and its Keep a Changelog preamble')
     require(f'\n## {version} ' not in text, f'CHANGELOG.md already has a {version} section')
     body = text[len(HEAD):]
     new = section(version, day, moves, run)
     if not body.startswith(UNRELEASED):
-        require(body.startswith('## '), 'unexpected changelog layout: a section heading must follow the title')
+        require(body.startswith('## '), 'unexpected changelog layout: a section heading must follow the preamble')
         return HEAD + new + '\n' + body, 'new_section'
     after = body[len(UNRELEASED):]
     cut = after.find('\n## ')

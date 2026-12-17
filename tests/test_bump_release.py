@@ -6,7 +6,7 @@ import unittest
 from storytold_tools.catalog import load_catalog
 from storytold_tools.common import ROOT,StorytoldError
 from storytold_tools.releases import load_releases
-from scripts.bump_release import bump,changelog,next_version,pin_moves
+from scripts.bump_release import HEAD,bump,changelog,next_version,pin_moves
 
 NAMES={app:row['name'] for app,row in load_catalog().items()}
 REPORT={'reviewed':'2026-10-24','changed':['pdfcraft','cadcraft'],
@@ -38,45 +38,45 @@ class BumpTests(unittest.TestCase):
         self.project=self.root/'packaging/project.json';self.project.write_text(PROJECT,encoding='utf-8')
         self.log=self.root/'CHANGELOG.md'
     def test_unreleased_entries_follow_the_pins(self):
-        self.log.write_text('# Changelog\n\n## Unreleased\n\n- Pending entry.\n  Continued.\n\n'+PREVIOUS,encoding='utf-8')
+        self.log.write_text(HEAD+'## Unreleased\n\n- Pending entry.\n  Continued.\n\n'+PREVIOUS,encoding='utf-8')
         result=bump(self.root,REPORT,NAMES,'2026-10-24','123')
         self.assertEqual((result['previous'],result['version'],result['changelog']),('1.5.5','1.5.6','unreleased_entries_kept'))
         self.assertEqual(result['pins'],['CADCraft 0.11.0 (assets re-published)','PdfCraft 0.11.0 → 0.11.1'])
         self.assertEqual(self.project.read_text(encoding='utf-8'),PROJECT.replace('1.5.5','1.5.6'))
         text=self.log.read_text(encoding='utf-8');flat=' '.join(text.split())
-        self.assertTrue(text.startswith('# Changelog\n\n## 1.5.6 — 2026-10-24\n\nAutomated release by the Craft release refresh (run 123): 2 pins'),text)
+        self.assertTrue(text.startswith(HEAD+'## 1.5.6 — 2026-10-24\n\nAutomated release by the Craft release refresh (run 123): 2 pins'),text)
         self.assertIn('2 pins moved on 2026-10-24. Each moved app needs its card and smoke tool rechecked at the new tag.',flat)
-        self.assertNotIn('Unreleased',text);self.assertTrue(all(len(line)<=78 for line in text.splitlines()),text)
+        self.assertNotIn('Unreleased',text);self.assertTrue(all(len(line)<=78 for line in text[len(HEAD):].splitlines()),text)
         self.assertTrue(text.endswith('\n\n'+PINS+'- Pending entry.\n  Continued.\n\n'+PREVIOUS),text)
     def test_new_section_without_unreleased(self):
-        self.log.write_text('# Changelog\n\n'+PREVIOUS,encoding='utf-8')
+        self.log.write_text(HEAD+PREVIOUS,encoding='utf-8')
         result=bump(self.root,REPORT,NAMES,'2026-10-24',None)
         self.assertEqual(result['changelog'],'new_section');text=self.log.read_text(encoding='utf-8')
         self.assertNotIn('run ',text);self.assertIn('refresh: 2 pins',text)
-        self.assertTrue(text.startswith('# Changelog\n\n## 1.5.6 — 2026-10-24\n\n'));self.assertTrue(text.endswith('\n\n'+PINS+'\n'+PREVIOUS),text)
+        self.assertTrue(text.startswith(HEAD+'## 1.5.6 — 2026-10-24\n\n'));self.assertTrue(text.endswith('\n\n'+PINS+'\n'+PREVIOUS),text)
     def test_empty_unreleased_section_is_replaced(self):
-        self.log.write_text('# Changelog\n\n## Unreleased\n\n'+PREVIOUS,encoding='utf-8')
+        self.log.write_text(HEAD+'## Unreleased\n\n'+PREVIOUS,encoding='utf-8')
         self.assertEqual(bump(self.root,REPORT,NAMES,'2026-10-24',None)['changelog'],'new_section')
         text=self.log.read_text(encoding='utf-8');self.assertNotIn('Unreleased',text);self.assertTrue(text.endswith(PINS+'\n'+PREVIOUS),text)
     def test_one_moved_pin_reads_singular(self):
-        self.log.write_text('# Changelog\n\n'+PREVIOUS,encoding='utf-8')
+        self.log.write_text(HEAD+PREVIOUS,encoding='utf-8')
         bump(self.root,{'moves':{'wordcraft':{'from':'0.9.0','to':'0.9.1'}}},NAMES,'2026-10-24','7')
         text=self.log.read_text(encoding='utf-8');self.assertIn('(run 7): 1 pin moved on 2026-10-24.',' '.join(text.split()));self.assertIn('- Pins moved: WordCraft 0.9.0 → 0.9.1.\n',text)
     def test_refusals_leave_both_files_unchanged(self):
-        cases=(('## Unreleased\n','must start with'),('# Changelog\n\n## 1.5.6 — 2026-10-24\n\nTaken.\n','already has a 1.5.6 section'),
-               ('# Changelog\n\nprose first\n','unexpected changelog layout'))
+        cases=(('## Unreleased\n','must start with'),('# Changelog\n\n'+PREVIOUS,'must start with'),(HEAD+'## 1.5.6 — 2026-10-24\n\nTaken.\n','already has a 1.5.6 section'),
+               (HEAD+'prose first\n','unexpected changelog layout'))
         for text,message in cases:
             self.log.write_text(text,encoding='utf-8')
             with self.assertRaisesRegex(StorytoldError,message): bump(self.root,REPORT,NAMES,'2026-10-24',None)
             self.assertEqual((self.project.read_text(encoding='utf-8'),self.log.read_text(encoding='utf-8')),(PROJECT,text))
-        self.log.write_text('# Changelog\n\n'+PREVIOUS,encoding='utf-8')
+        self.log.write_text(HEAD+PREVIOUS,encoding='utf-8')
         with self.assertRaisesRegex(StorytoldError,'no moved pin'): bump(self.root,{'moves':{}},NAMES,'2026-10-24',None)
         with self.assertRaises(ValueError): bump(self.root,REPORT,NAMES,'24.10.2026',None)
         self.project.write_text('{"version": "1.5.5", "nested": {"version": "1.5.5"}}',encoding='utf-8')
         with self.assertRaisesRegex(StorytoldError,'exactly once'): bump(self.root,REPORT,NAMES,'2026-10-24',None)
         self.project.write_text('{"version": 155}',encoding='utf-8')
         with self.assertRaisesRegex(StorytoldError,'must be a string'): bump(self.root,REPORT,NAMES,'2026-10-24',None)
-        self.assertEqual(self.log.read_text(encoding='utf-8'),'# Changelog\n\n'+PREVIOUS)
+        self.assertEqual(self.log.read_text(encoding='utf-8'),HEAD+PREVIOUS)
 
 class WorkflowTests(unittest.TestCase):
     """The refresh job bumps before it builds and checks; after the merge, a read-only job builds the release

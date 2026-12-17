@@ -143,6 +143,8 @@ class BuildTests(WorkspaceCase):
             ('.github/workflows/releases.yml',once('on:\n  workflow_dispatch:\n','on:\n  workflow_dispatch:\n# not the end of on:\n  pull_request:\n'),
              'pull_request trigger'),
             ('.github/workflows/releases.yml',once('          python scripts/build.py dsh\n',''),'built read-only'),
+            # The release workflow's bump inserts each section after this preamble and refuses any other head.
+            ('CHANGELOG.md',once('All notable changes to this project will be documented in this file.\n\n',''),'CHANGELOG.md must open with the preamble'),
             ('README.DE.md',once('- [Installation](#installation)\n',''),'table of contents must link'),
             ('README.TR.md',once('### Diğer host\'lar\n','### Diğer\n'),'installation hosts must be'),
             ('README.TR.md',once('### Codex CLI\n','### Codex CLI\n\n`<owner>`\n'),'placeholder'),
