@@ -28,8 +28,10 @@ Roots hold only while a session stays headless. Without `--headless`, FigCraft (
 and LightCraft (0.23.0) send each tool call to the person's open window while the suite's
 experimental `AI-MCP` flag is on (off by default; `ArtCraft/flags.toml`, `CRAFT_FLAGS`,
 `CRAFT_FLAGS_FILE`) and the ArtCraft Launcher lets agents use the app (TextureCraft also by
-its own AI Agents setting; MaterialCraft by its own Let AI agents use this window even with
-the flag off). There the app's agent folders apply instead of the launch roots (LightCraft,
+its own AI Agents setting; MaterialCraft, and since 0.21.0 FigCraft, by its own Let AI agents
+use this window even with the flag off). VectorCraft does the same since 0.25.3 when started
+without its roots, since 0.26.0 also by its own Let AI agents use this window. There the
+app's agent folders apply instead of the launch roots (LightCraft,
 launched without roots, works on the person's own library), and a closed app may be started.
 The catalog therefore launches them, like VectorCraft, with `--headless`, which skips those
 settings and always serves a session without a window inside the launch roots; `setup`

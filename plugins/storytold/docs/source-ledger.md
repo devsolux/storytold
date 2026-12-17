@@ -5568,3 +5568,73 @@ every app to be launched headless, held, or one of these two.
 apps (AniCraft, FilmCraft, PdfCraft, EffectCraft, GridCraft, DesignCraft, CADCraft) stay
 at their reviewed releases. AniCraft's three archives still have no Sigstore bundle; the
 next release-refresh run signs them.
+
+## Release-tag recheck of FigCraft and VectorCraft ahead of the pin move — 2026-12-17
+
+FigCraft v0.21.0 and VectorCraft v0.26.0 (both 2026-12-16) are newer than their pins (0.20.0
+and 0.25.3); every other pin is its app's latest release except CADCraft, whose v0.22.1
+(2026-12-17) stays held at 0.21.0 by `WINDOWLESS_THROUGH`: its plain `mcp` now serves the
+person's open window, and only a reviewed catalog change launching it with `--headless`
+lifts the hold. `scripts/refresh_releases.py`, run locally and then reverted (`config/`
+unchanged, since only the release workflow signs with the identity `scripts/check.py`
+trusts and drops the bundles of the archives it unpins), passed its guards, held CADCraft,
+and took the two new tags with the commits named below, a macOS CLI zip, a Linux tarball and
+a Windows portable zip each (FigCraft 122,560,796, 144,344,396 and 146,404,401 bytes;
+VectorCraft 206,137,811, 283,589,888 and 292,261,378 bytes), with their hashes from each
+release's `SHA256SUMS.txt`. The pins move with the next release workflow run.
+
+Method as in the sections above: blob-less clones read with `git log`, `git diff`, `git
+show` and `gh release view`, one reviewer per app, each diff from the pinned tag; nothing
+from upstream was built or run and no asset was downloaded, so archive layouts rest on the
+packaging scripts and release asset lists. Both catalog launches still parse and stay
+headless, both smoke tools still exist with no required parameter and read-only, and no
+`config/apps.json` change is made. Finding that changes how an agent works: both apps now
+let agents into the open window by their own setting, without the suite's `AI-MCP` flag
+(Let AI agents use this window, `connectAgents`, off by default); with the flag the
+Launcher's switch still decides. `--headless` skips both, so the catalog's launch is
+unaffected; the cards and `safety.md` name the new setting among those never to turn on.
+
+- FigCraft v0.21.0 (`8484515`; 1,005 commits over tags v0.20.0..v0.21.0; the tag is
+  `Release: FigCraft v0.21.0 (main 4d22dc0502)`, a release-branch merge of main `4d22dc0`):
+  launch accepted unchanged. `McpArgs` (`apps/figcraft-cli/src/args.rs:283-304`) still takes
+  `--headless` (conflicting with `--attach` and `--when-closed`) and the repeatable root flags
+  (`RootArgs`, folders must exist); no `mcp` flag added, removed or renamed. `mcp_plan`
+  (`apps/figcraft-cli/src/lib.rs:191-218`) now requires both roots before choosing any route
+  but `--attach` (the usage error reads "mcp requires both …") and builds `McpPlan::Live` only
+  when `!a.headless` and agents are allowed, so `--headless` always serves the in-process
+  `figcraft_mcp::Headless` session. Changed (PR #3109): without the `AI-MCP` flag,
+  `live::allows` (`apps/figcraft-cli/src/live.rs:88-94`) takes FigCraft's own
+  `prefs.connectAgents` (Preferences › AI agents › Let AI agents use this window); each window
+  call carries the launch roots and runs only while the window's agent folders lie inside
+  them, with no headless fallback, and a window older than the CLI gets no call. Tools
+  (`crates/mcp/src/tools.rs` `TOOL_NAMES`): 25 → 27, the new `design_documents` (PR #3472,
+  read-only; `figcraft://markdown/{id}` resources) and `mermaid_to_board` (PR #3637, boards
+  only, not read-only); none removed or renamed. `agent_folders` adds `roots`; `undo`/`redo`
+  step the file's history (PR #3441); `export` adds `webm` (PR #3521) and a PDF
+  `outputIntent` (PR #3123); `document` takes `figcraft://file/{id}`; `pointer` takes `space`.
+  `FIGCRAFT_FONT_STAND_INS` (`docs/cli.md`) is new and not set by the catalog; the docs now
+  list the icons folder as unconfined. Smoke tool `inspect_document` unchanged (`required:
+  []`, readOnlyHint). Assets: the three archives and `SHA256SUMS.txt`; package.sh and dmg.sh
+  only add architecture checks, so the CLI sits where it did. Card updated.
+- VectorCraft v0.26.0 (`8b3e132`; 4,991 commits over tags v0.25.3..v0.26.0; the tag is
+  `Release: VectorCraft v0.26.0`, a release-branch merge of main `d4c259a` with v0.25.3,
+  differing from `d4c259a` only in the version in `Cargo.toml` and `Cargo.lock`): launch
+  accepted unchanged. The `mcp` arm of `apps/vectorcraft-cli/src/main.rs` keeps its flags
+  (unknown options refused) and its order: with the roots, `confine_process` and a confined
+  headless session; `--headless` alone is headless; only plain `mcp` reaches the live client;
+  `--when-closed` and `--allow-plugin-grants` are still refused beside a root. Changed:
+  `allowed_now` (`crates/mcp/src/agents.rs:51`) lets agents into the window, without the
+  `AI-MCP` flag, by VectorCraft's own Let AI agents use this window (Preferences › AI
+  Integrations, `connectAgents` in `agents.json`, off by default; Allow Agent Control off
+  still refuses), and the headless UI-tool error (`NEEDS_WINDOW`) now names that setting and
+  says to leave out `--headless` and the roots. `file_access.rs` also checks a plug-in file by
+  its real path once opened (Unix). Tools (`crates/mcp/src/tools/definitions.rs`): still 34,
+  same names; `screenshot`/`ui_screenshot` take `viewport` (window only), `save_file`'s
+  preview goes up to 1024 px, `answer_dialog` documents the Swatch Conflict case, the
+  `command_list` filter moved into the engine unchanged; `open_file` reads `.jfif`, `.jfi`
+  and `.jif`; `docs/mcp.md` adds cancelling a multi-page PDF import and a print job at their
+  checkpoints. Smoke tool `doc_inspect` unchanged (no required parameter, readOnlyHint).
+  Assets: the three archives and `SHA256SUMS.txt`, plus new FreeBSD packages; the CLI sits
+  where it did (macOS `Contents/MacOS/vectorcraft-cli` and the CLI zip, Linux `/usr/bin`);
+  Windows packages add a thumbnail handler that runs `vectorcraft-cli.exe thumbnail`. The
+  `AI-MCP` flag and launcher checks live in craft-libs, not reviewed. Card updated.
